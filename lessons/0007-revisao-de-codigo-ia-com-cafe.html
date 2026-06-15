@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lição 0007 — Revisão de Código IA com CAFE</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --accent-dark: #1d4ed8;
+      --good: #047857;
+      --good-bg: #ecfdf5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+      --code: #111827;
+      --purple: #7c3aed;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at top right, #dbeafe 0, transparent 34rem), var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+
+    main {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 52%, #2563eb 100%);
+      color: white;
+      border-radius: 28px;
+      padding: 42px 38px;
+      margin-bottom: 32px;
+      box-shadow: 0 24px 80px rgba(15, 23, 42, 0.18);
+    }
+    .hero .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      font-size: .78rem;
+      font-weight: 800;
+      color: #bfdbfe;
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      font-size: clamp(1.8rem, 4.7vw, 2.9rem);
+      line-height: 1.12;
+      margin-bottom: 14px;
+    }
+    .hero p { color: #dbeafe; max-width: 760px; font-size: 1.06rem; }
+
+    .card {
+      background: rgba(255, 255, 255, .95);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 12px 40px rgba(15, 23, 42, .06);
+    }
+    .card h2 {
+      font-size: 1.35rem;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .card h3 {
+      font-size: 1.05rem;
+      margin: 18px 0 8px;
+    }
+    p + p { margin-top: 10px; }
+    ul, ol { margin: 10px 0 0 22px; }
+    li { margin: 5px 0; }
+    a { color: var(--accent-dark); font-weight: 650; }
+
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .meta div {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px 16px;
+      background: #fff;
+    }
+    .meta strong { display: block; font-size: .86rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .meta span { font-weight: 800; }
+
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+    pre {
+      overflow: auto;
+      background: var(--code);
+      color: #f1f5f9;
+      border-radius: 16px;
+      padding: 20px 24px;
+      font-size: .84rem;
+      line-height: 1.55;
+      margin: 14px 0;
+    }
+    code.inline {
+      background: var(--line);
+      color: var(--ink);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: .88em;
+    }
+
+    .note {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 14px 18px;
+      font-size: .94rem;
+      margin-top: 14px;
+    }
+    .warning {
+      background: var(--warn-bg);
+      border-left: 4px solid var(--warn);
+      border-radius: 8px;
+      padding: 14px 18px;
+      font-size: .94rem;
+      margin-top: 14px;
+    }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 750;
+      font-size: .82rem;
+      white-space: nowrap;
+    }
+    .pill-contract { background: #dbeafe; color: #1e3a8a; }
+    .pill-arch { background: #ede9fe; color: #5b21b6; }
+    .pill-flow { background: #fef3c7; color: #92400e; }
+    .pill-evidence { background: #d1fae5; color: #065f46; }
+    .pill-bad { background: #fee2e2; color: #991b1b; }
+
+    .ladder {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .step {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+    .step::before {
+      content: attr(data-letter);
+      position: absolute;
+      right: 14px;
+      top: -18px;
+      font-size: 5rem;
+      font-weight: 900;
+      color: rgba(37, 99, 235, .08);
+    }
+    .step h3 { margin-top: 0; font-size: 1rem; }
+    .step small { color: var(--muted); font-weight: 750; }
+    .stop {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--bad-bg);
+      color: var(--bad);
+      font-size: .86rem;
+      font-weight: 700;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .91rem;
+      margin-top: 12px;
+    }
+    thead th {
+      text-align: left;
+      padding: 10px 12px;
+      background: var(--line);
+      font-weight: 800;
+    }
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+
+    .review-comment {
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--bad);
+      border-radius: 14px;
+      padding: 16px 18px;
+      background: #fff;
+      margin-top: 12px;
+    }
+    .review-comment strong { color: var(--bad); }
+
+    .scenario {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+    .scenario h3 { margin-top: 0; }
+    .scenario label {
+      display: block;
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      margin: 6px 0;
+      cursor: pointer;
+      font-size: .92rem;
+      transition: background .15s;
+    }
+    .scenario label:hover { background: var(--accent-soft); }
+    .scenario input[type="radio"] { margin-right: 8px; }
+
+    .btn {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 10px 22px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: .9rem;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .btn:hover { background: var(--accent-dark); }
+
+    .reveal {
+      margin-top: 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: .92rem;
+      line-height: 1.55;
+      display: none;
+    }
+    .reveal.show { display: block; }
+    .reveal.correct { background: var(--good-bg); border: 1px solid var(--good); }
+    .reveal.incorrect { background: var(--bad-bg); border: 1px solid var(--bad); }
+    #score {
+      display: none;
+      margin-top: 16px;
+      border-radius: 14px;
+      padding: 14px 18px;
+      background: var(--good-bg);
+      border: 1px solid var(--good);
+      font-weight: 800;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 860px) {
+      .ladder, .meta, .two-col { grid-template-columns: 1fr; }
+      main { padding: 24px 14px 60px; }
+      .hero, .card { padding: 24px; }
+    }
+
+    @media print {
+      body { background: white; }
+      main { max-width: 100%; padding: 16px; }
+      .hero { box-shadow: none; }
+      .card { box-shadow: none; break-inside: avoid; }
+      .scenario { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <div class="eyebrow">Lição 0007 · Arquitetura Laravel/Inertia</div>
+    <h1>Revisão de Código IA com CAFE</h1>
+    <p>
+      Aprenda uma passada sistemática para revisar código gerado por IA sem cair em review por “feeling”:
+      primeiro contrato, depois arquitetura, depois fluxo, por último evidência.
+    </p>
+    <div class="pill-row">
+      <span class="pill pill-contract">C · Contrato</span>
+      <span class="pill pill-arch">A · Arquitetura</span>
+      <span class="pill pill-flow">F · Fluxo</span>
+      <span class="pill pill-evidence">E · Evidência</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>🎯 Meta da aula</h2>
+    <p>
+      A habilidade de hoje: <strong>pegar um diff gerado por IA e decidir, em poucos minutos,
+      se ele pode avançar, se precisa de mudanças pontuais, ou se deve ser refeito</strong>.
+    </p>
+    <div class="meta">
+      <div><strong>Tempo</strong><span>25–30 min</span></div>
+      <div><strong>Pré-requisito</strong><span>Lições 0001–0006</span></div>
+      <div><strong>Produto</strong><span>Checklist + prompt de review</span></div>
+    </div>
+    <div class="note">
+      Esta aula está ligada diretamente à missão: avaliar código gerado por IA e identificar controller gordo,
+      regra de negócio espalhada, props excessivas e falta de testes.
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>🧭 Por que revisar IA com ordem fixa?</h2>
+    <p>
+      O erro comum é abrir o código gerado pela IA e começar por nomes, estilo ou “o que eu faria diferente”.
+      Isso desperdiça energia. Um review bom começa pelas questões de maior risco.
+    </p>
+    <p>
+      O guia de engenharia do Google recomenda olhar design, funcionalidade, complexidade e testes em code review
+      (<a href="https://google.github.io/eng-practices/review/reviewer/looking-for.html">What to look for in a code review</a>)
+      e também lembra que o objetivo não é perfeição, mas melhorar a saúde geral do sistema
+      (<a href="https://google.github.io/eng-practices/review/reviewer/standard.html">The Standard of Code Review</a>).
+      A documentação do GitHub descreve a review como análise de commits, arquivos alterados e diff entre branches
+      (<a href="https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/reviewing-proposed-changes-in-a-pull-request">GitHub PR review</a>).
+    </p>
+    <div class="warning">
+      Mesmo quando outra IA revisa o PR, trate isso como apoio. A documentação do GitHub Copilot Code Review informa
+      que os comentários do Copilot são apenas “Comment”, não “Approve” nem “Request changes”, e não bloqueiam merge por si só
+      (<a href="https://docs.github.com/en/copilot/how-tos/use-copilot-agents/request-a-code-review/use-code-review">GitHub Copilot code review</a>).
+      A decisão arquitetural continua sendo sua.
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>☕ O Review Ladder CAFE</h2>
+    <p>
+      Use sempre nesta ordem. Se uma etapa tem um bloqueador, pare de discutir detalhes finos e peça correção daquela etapa.
+    </p>
+
+    <div class="ladder">
+      <div class="step" data-letter="C">
+        <h3>Contrato</h3>
+        <small>O código faz a coisa certa?</small>
+        <ul>
+          <li>Atende ao prompt/user story?</li>
+          <li>Entrada validada no <code class="inline">FormRequest</code>?</li>
+          <li>Autorização via policy/gate?</li>
+          <li>Valores sensíveis calculados no servidor?</li>
+        </ul>
+        <div class="stop">Pare se: permite manipular preço, usuário, status, tenant ou permissão.</div>
+      </div>
+
+      <div class="step" data-letter="A">
+        <h3>Arquitetura</h3>
+        <small>Cada responsabilidade está na camada certa?</small>
+        <ul>
+          <li>Controller fino?</li>
+          <li>DTO atravessa fronteiras?</li>
+          <li>Action orquestra caso de uso?</li>
+          <li>Resource controla props?</li>
+        </ul>
+        <div class="stop">Pare se: controller/model/service virou “tudo em um”.</div>
+      </div>
+
+      <div class="step" data-letter="F">
+        <h3>Fluxo</h3>
+        <small>O caminho real é seguro?</small>
+        <ul>
+          <li>Transação em múltiplas escritas?</li>
+          <li>Sem N+1 óbvio?</li>
+          <li>Tenant/scopes aplicados?</li>
+          <li>Side effects no lugar certo?</li>
+        </ul>
+        <div class="stop">Pare se: há risco de dados inconsistentes ou vazamento entre tenants.</div>
+      </div>
+
+      <div class="step" data-letter="E">
+        <h3>Evidência</h3>
+        <small>Existe prova automatizada?</small>
+        <ul>
+          <li>Feature test do caminho feliz?</li>
+          <li>Teste de autorização/validação?</li>
+          <li>Arch test protege camada?</li>
+          <li>Fakes para mail/HTTP/queue?</li>
+        </ul>
+        <div class="stop">Pare se: mudança crítica veio sem teste proporcional.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>🧪 Exemplo: código plausível, mas perigoso</h2>
+    <p>
+      Imagine que você pediu para a IA implementar “criar pedido” em uma aplicação Laravel + Inertia. Ela gerou algo assim:
+    </p>
+
+<pre><code>&lt;?php
+
+namespace App\Http\Controllers\Orders;
+
+use App\Models\Order;
+use App\Models\Product;
+use App\Mail\OrderCreatedMail;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
+use Inertia\Inertia;
+
+final class StoreOrderController
+{
+    public function __invoke(Request $request)
+    {
+        $data = $request-&gt;all();
+
+        $order = Order::create([
+            'user_id' =&gt; $data['user_id'],
+            'status' =&gt; $data['status'] ?? 'paid',
+            'total' =&gt; $data['total'],
+        ]);
+
+        foreach ($data['items'] as $item) {
+            $product = Product::find($item['product_id']);
+
+            $order-&gt;items()-&gt;create([
+                'product_id' =&gt; $product-&gt;id,
+                'quantity' =&gt; $item['quantity'],
+                'unit_price' =&gt; $item['price'],
+            ]);
+
+            $product-&gt;decrement('stock', $item['quantity']);
+        }
+
+        Mail::to($order-&gt;user-&gt;email)-&gt;send(new OrderCreatedMail($order));
+
+        return Inertia::render('Orders/Index', [
+            'orders' =&gt; Order::with('items.product', 'user')-&gt;get(),
+            'flash' =&gt; 'Order created',
+        ]);
+    }
+}</code></pre>
+
+    <p>
+      Uma review desordenada diria “talvez renomear variável” ou “extrair método”. O CAFE encontra os bloqueadores primeiro:
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Etapa</th>
+          <th>O que você vê</th>
+          <th>Tipo de comentário</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="pill pill-contract">Contrato</span></td>
+          <td>Cliente controla <code class="inline">user_id</code>, <code class="inline">status</code>, <code class="inline">total</code> e <code class="inline">unit_price</code>; não há FormRequest nem autorização.</td>
+          <td><strong>Blocker</strong>: segurança e integridade de dados.</td>
+        </tr>
+        <tr>
+          <td><span class="pill pill-arch">Arquitetura</span></td>
+          <td>Controller valida implicitamente, persiste, reduz estoque, envia e-mail, consulta listagem e monta props.</td>
+          <td><strong>Required</strong>: extrair FormRequest, DTO, Action, Service/Job e Resource.</td>
+        </tr>
+        <tr>
+          <td><span class="pill pill-flow">Fluxo</span></td>
+          <td>Múltiplas escritas sem transação; e-mail síncrono antes de garantir consistência; risco de estoque negativo.</td>
+          <td><strong>Required</strong>: transação, invariantes e side effects depois do commit/job.</td>
+        </tr>
+        <tr>
+          <td><span class="pill pill-evidence">Evidência</span></td>
+          <td>Nenhum teste para autorização, validação, total calculado no servidor, estoque ou arch rules.</td>
+          <td><strong>Required</strong>: testes antes de aceitar.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>✍️ Como escrever o comentário de review</h2>
+    <p>
+      Bons comentários de review têm severidade, localização, regra violada, correção mínima e prova esperada.
+      Isso reduz discussão subjetiva e ajuda a IA/humano a corrigir sem refatorar o mundo.
+    </p>
+
+    <div class="review-comment">
+      <p><strong>Blocker — Contrato / integridade de dados</strong></p>
+      <p>
+        Em <code class="inline">StoreOrderController</code>, o request controla <code class="inline">user_id</code>,
+        <code class="inline">status</code>, <code class="inline">total</code> e <code class="inline">unit_price</code>.
+        Isso permite que o cliente crie pedido para outro usuário ou altere preço/status.
+      </p>
+      <p>
+        <strong>Correção mínima:</strong> usar <code class="inline">StoreOrderRequest</code> apenas para
+        <code class="inline">items.*.product_id</code> e <code class="inline">items.*.quantity</code>;
+        obter usuário autenticado no servidor; recalcular preço/total a partir de <code class="inline">Product</code>;
+        autorizar com policy.
+      </p>
+      <p>
+        <strong>Prova:</strong> feature test garantindo que <code class="inline">total/status/user_id</code> enviados pelo cliente
+        são ignorados e que usuário não autorizado recebe 403.
+      </p>
+    </div>
+
+    <h3>Escada de severidade</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Severidade</th>
+          <th>Use quando...</th>
+          <th>Exemplo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Blocker</strong></td>
+          <td>Quebra contrato, segurança, autorização, integridade de dados ou pode causar perda/vazamento.</td>
+          <td>Cliente define preço, tenant, status ou permissão.</td>
+        </tr>
+        <tr>
+          <td><strong>Required</strong></td>
+          <td>Precisa mudar antes do merge, mas não é vulnerabilidade imediata.</td>
+          <td>Controller gordo, falta de transação, ausência de teste crítico.</td>
+        </tr>
+        <tr>
+          <td><strong>Suggestion</strong></td>
+          <td>Melhora manutenção, mas não bloqueia se o PR já melhora a saúde do sistema.</td>
+          <td>Extrair um nome melhor, simplificar condicional.</td>
+        </tr>
+        <tr>
+          <td><strong>Nit</strong></td>
+          <td>Polimento pequeno ou preferência local.</td>
+          <td>Ordem de imports, micro ajuste de comentário.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>🤖 Prompt reutilizável para revisar código IA</h2>
+    <p>Use este prompt quando pedir a outro agente para revisar um diff. Ele força a IA a seguir CAFE e a não inventar refatorações fora de escopo.</p>
+
+<pre><code>You are reviewing AI-generated code in a Laravel + Inertia React + TypeScript app.
+Use the CAFE review ladder, in this exact order:
+
+1. Contract: does the diff match the requested behavior? Check validation,
+   authorization, trusted server-side values, response/props shape.
+2. Architecture: check Laravel/Inertia boundaries: Controller, FormRequest,
+   DTO, Action, Service, Model/VO, Resource, Inertia Page.
+3. Flow: check transactions, side effects, tenancy boundaries, N+1 risks,
+   external calls, queues/fakes where relevant.
+4. Evidence: check feature tests, validation/auth tests, arch tests, fakes,
+   and frontend type coverage where relevant.
+
+For each issue, return:
+- severity: Blocker | Required | Suggestion | Nit
+- file/location
+- violated rule
+- minimal fix
+- test/evidence expected
+
+Do not request broad refactors outside this PR.
+Do not comment on style unless it affects readability or project conventions.
+If context is missing, ask questions instead of guessing.</code></pre>
+  </section>
+
+  <section class="card">
+    <h2>🎮 Laboratório interativo</h2>
+    <p>
+      Responda pensando no código de exemplo. O objetivo não é memorizar nomes: é treinar a ordem da revisão.
+    </p>
+
+    <div class="scenario" data-answer="b">
+      <h3>1) Qual é a primeira coisa a fazer ao abrir um diff gerado por IA?</h3>
+      <label><input type="radio" name="q1" value="a"> Procurar nomes ruins e oportunidades de refatoração.</label>
+      <label><input type="radio" name="q1" value="b"> Comparar o diff com o pedido original e verificar o contrato esperado.</label>
+      <label><input type="radio" name="q1" value="c"> Pedir para a IA explicar o código linha por linha antes de olhar o diff.</label>
+      <button class="btn" onclick="check(this)">Verificar</button>
+      <div class="reveal" data-correct="Correto. Primeiro vem Contrato: se o código faz a coisa errada, arquitetura e estilo ainda não importam."
+           data-wrong="Ainda não. Nomes e refactors vêm depois. Em código IA, a maior ameaça inicial é uma implementação plausível do requisito errado."></div>
+    </div>
+
+    <div class="scenario" data-answer="c">
+      <h3>2) No exemplo, qual problema é Blocker na etapa Contrato?</h3>
+      <label><input type="radio" name="q2" value="a"> A variável se chama <code class="inline">$data</code>.</label>
+      <label><input type="radio" name="q2" value="b"> O controller retorna uma página Inertia.</label>
+      <label><input type="radio" name="q2" value="c"> O cliente controla <code class="inline">user_id</code>, <code class="inline">status</code>, <code class="inline">total</code> e preço unitário.</label>
+      <button class="btn" onclick="check(this)">Verificar</button>
+      <div class="reveal" data-correct="Correto. Isso é integridade de dados e autorização: o servidor deve derivar usuário, preço, total e status inicial."
+           data-wrong="Não. O problema bloqueador é confiar em valores que o cliente não deveria controlar: usuário, status, total e preço."></div>
+    </div>
+
+    <div class="scenario" data-answer="a">
+      <h3>3) Na etapa Arquitetura, qual comentário é mais útil?</h3>
+      <label><input type="radio" name="q3" value="a"> “O controller mistura HTTP, validação, persistência, estoque, e-mail, query de listagem e props; extraia FormRequest, DTO, Action, Service/Job e Resource.”</label>
+      <label><input type="radio" name="q3" value="b"> “Troque todos os nomes porque eu prefiro outra nomenclatura.”</label>
+      <label><input type="radio" name="q3" value="c"> “Use microservices para separar pedidos e estoque.”</label>
+      <button class="btn" onclick="check(this)">Verificar</button>
+      <div class="reveal" data-correct="Correto. É específico, conectado às camadas aprendidas e propõe uma correção mínima dentro do escopo."
+           data-wrong="Ainda não. Review arquitetural bom aponta responsabilidade fora de lugar e sugere a menor separação útil, sem trocar o estilo do projeto inteiro."></div>
+    </div>
+
+    <div class="scenario" data-answer="b">
+      <h3>4) Na etapa Fluxo, qual risco real precisa ser analisado?</h3>
+      <label><input type="radio" name="q4" value="a"> Se o nome <code class="inline">StoreOrderController</code> deveria ser plural.</label>
+      <label><input type="radio" name="q4" value="b"> Se pedido, itens e estoque podem ficar inconsistentes por falta de transação e invariantes.</label>
+      <label><input type="radio" name="q4" value="c"> Se o HTML da página está bonito.</label>
+      <button class="btn" onclick="check(this)">Verificar</button>
+      <div class="reveal" data-correct="Correto. Fluxo olha o caminho real: múltiplas escritas pedem consistência; estoque e side effects precisam de cuidado."
+           data-wrong="Não. A etapa Fluxo não é estética. Ela busca bugs de runtime, consistência, side effects, tenancy e performance."></div>
+    </div>
+
+    <div class="scenario" data-answer="c">
+      <h3>5) Na etapa Evidência, qual pedido é proporcional?</h3>
+      <label><input type="radio" name="q5" value="a"> “Adicione screenshots do controller.”</label>
+      <label><input type="radio" name="q5" value="b"> “Sem testes, mas parece simples; pode mergear.”</label>
+      <label><input type="radio" name="q5" value="c"> “Adicione feature tests para criação, validação e autorização, assertions no banco, fake de e-mail e arch test para controller fino.”</label>
+      <button class="btn" onclick="check(this)">Verificar</button>
+      <div class="reveal" data-correct="Correto. A evidência precisa provar comportamento, permissões, dados persistidos, side effects e limite arquitetural."
+           data-wrong="Ainda não. Uma feature que cria pedido, estoque e e-mail precisa de testes proporcionais ao risco."></div>
+    </div>
+
+    <button class="btn" onclick="showScore()">Ver pontuação</button>
+    <div id="score"></div>
+  </section>
+
+  <section class="card">
+    <h2>✅ Prática fora da aula</h2>
+    <ol>
+      <li>Escolha um diff pequeno gerado por IA em um projeto Laravel.</li>
+      <li>Escreva quatro blocos: <strong>C</strong>, <strong>A</strong>, <strong>F</strong>, <strong>E</strong>.</li>
+      <li>Em cada bloco, liste no máximo 3 achados com severidade.</li>
+      <li>Para cada <em>Blocker</em> ou <em>Required</em>, escreva correção mínima + teste esperado.</li>
+      <li>Traga o diff ou seu resumo para mim e peça: “revise minha aplicação do CAFE”.</li>
+    </ol>
+    <div class="note">
+      Se algo ficou confuso, pergunte ao agente. Ele é seu professor neste workspace: peça exemplos, contraexemplos ou uma simulação de review com um trecho real do seu código.
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>📚 Referências usadas</h2>
+    <ul>
+      <li><a href="https://google.github.io/eng-practices/review/reviewer/looking-for.html">Google Engineering Practices — What to look for in a code review</a></li>
+      <li><a href="https://google.github.io/eng-practices/review/reviewer/standard.html">Google Engineering Practices — The Standard of Code Review</a></li>
+      <li><a href="https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/reviewing-proposed-changes-in-a-pull-request">GitHub Docs — Reviewing proposed changes in a pull request</a></li>
+      <li><a href="https://docs.github.com/en/copilot/how-tos/use-copilot-agents/request-a-code-review/use-code-review">GitHub Docs — Using GitHub Copilot code review</a></li>
+      <li><a href="https://laravel.com/docs/validation">Laravel Docs — Validation</a>, <a href="https://laravel.com/docs/authorization">Authorization</a>, <a href="https://laravel.com/docs/eloquent-resources">Eloquent API Resources</a>, <a href="https://laravel.com/docs/testing">Testing</a></li>
+      <li><a href="https://inertiajs.com/responses">Inertia.js Docs — Responses</a></li>
+      <li><a href="https://pestphp.com/docs/arch-testing">Pest Docs — Arch Testing</a></li>
+      <li><a href="https://owasp.org/www-project-code-review-guide/">OWASP Code Review Guide</a></li>
+    </ul>
+  </section>
+</main>
+
+<script>
+  function check(button) {
+    const scenario = button.closest('.scenario');
+    const answer = scenario.dataset.answer;
+    const selected = scenario.querySelector('input[type="radio"]:checked');
+    const reveal = scenario.querySelector('.reveal');
+
+    reveal.className = 'reveal show';
+
+    if (!selected) {
+      reveal.classList.add('incorrect');
+      reveal.textContent = 'Escolha uma alternativa antes de verificar.';
+      scenario.dataset.correct = 'false';
+      return;
+    }
+
+    if (selected.value === answer) {
+      reveal.classList.add('correct');
+      reveal.textContent = reveal.dataset.correct;
+      scenario.dataset.correct = 'true';
+    } else {
+      reveal.classList.add('incorrect');
+      reveal.textContent = reveal.dataset.wrong;
+      scenario.dataset.correct = 'false';
+    }
+  }
+
+  function showScore() {
+    const scenarios = Array.from(document.querySelectorAll('.scenario'));
+    const answered = scenarios.filter(s => s.dataset.correct === 'true' || s.dataset.correct === 'false').length;
+    const correct = scenarios.filter(s => s.dataset.correct === 'true').length;
+    const score = document.getElementById('score');
+
+    score.style.display = 'block';
+
+    if (answered < scenarios.length) {
+      score.textContent = `Você respondeu ${answered}/${scenarios.length}. Complete todos os cenários para fechar a aula.`;
+      return;
+    }
+
+    if (correct === scenarios.length) {
+      score.textContent = `Perfeito: ${correct}/${scenarios.length}. Você aplicou CAFE na ordem certa. Próximo passo: usar em um diff real.`;
+      return;
+    }
+
+    score.textContent = `Pontuação: ${correct}/${scenarios.length}. Revise as explicações marcadas em vermelho e tente novamente.`;
+  }
+</script>
+</body>
+</html>

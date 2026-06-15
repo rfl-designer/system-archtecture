@@ -1,0 +1,1242 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lição 0005 — Feature Vertical Ponta-a-Ponta</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #7c3aed;
+      --accent-soft: #ede9fe;
+      --accent-dark: #5b21b6;
+      --good: #047857;
+      --good-bg: #ecfdf5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+      --code: #111827;
+
+      /* Layer colours */
+      --layer-http: #dbeafe;
+      --layer-validation: #fef3c7;
+      --layer-dto: #ffedd5;
+      --layer-action: #fce7f3;
+      --layer-service: #d1fae5;
+      --layer-domain: #ede9fe;
+      --layer-persistence: #e0e7ff;
+      --layer-presentation: #cffafe;
+
+      /* Pills */
+      --pill-http: #dbeafe;
+      --pill-validation: #fef3c7;
+      --pill-dto: #ffedd5;
+      --pill-action: #fce7f3;
+      --pill-service: #d1fae5;
+      --pill-domain: #ede9fe;
+      --pill-persistence: #e0e7ff;
+      --pill-presentation: #cffafe;
+      --pill-infra: #f1f5f9;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at top left, #ede9fe 0, transparent 34rem), var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+
+    main {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* ── Header ── */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #4c1d95 50%, #7c3aed 100%);
+      color: white;
+      border-radius: 28px;
+      padding: 40px 36px;
+      margin-bottom: 32px;
+      box-shadow: 0 24px 80px rgba(15, 23, 42, 0.18);
+    }
+    .hero .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      font-size: .78rem;
+      font-weight: 800;
+      color: #c4b5fd;
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      font-size: clamp(1.7rem, 4.5vw, 2.8rem);
+      line-height: 1.14;
+      margin-bottom: 14px;
+    }
+    .hero p { color: #e9d5ff; max-width: 700px; font-size: 1.06rem; }
+
+    /* ── Cards ── */
+    .card {
+      background: rgba(255, 255, 255, .94);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 12px 40px rgba(15, 23, 42, .06);
+    }
+    .card h2 {
+      font-size: 1.35rem;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .card h3 {
+      font-size: 1.05rem;
+      margin-bottom: 8px;
+      margin-top: 20px;
+    }
+
+    /* ── Pills ── */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-weight: 750;
+      font-size: .84rem;
+      white-space: nowrap;
+    }
+    .pill-http { background: var(--pill-http); color: #1e3a8a; }
+    .pill-validation { background: var(--pill-validation); color: #92400e; }
+    .pill-dto { background: var(--pill-dto); color: #9a3412; }
+    .pill-action { background: var(--pill-action); color: #9d174d; }
+    .pill-service { background: var(--pill-service); color: #065f46; }
+    .pill-domain { background: var(--pill-domain); color: #5b21b6; }
+    .pill-persistence { background: var(--pill-persistence); color: #312e81; }
+    .pill-presentation { background: var(--pill-presentation); color: #155e75; }
+    .pill-infra { background: var(--pill-infra); color: #475569; }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    /* ── Code ── */
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    pre {
+      overflow: auto;
+      background: var(--code);
+      color: #f1f5f9;
+      border-radius: 16px;
+      padding: 20px 24px;
+      font-size: .86rem;
+      line-height: 1.55;
+      margin: 14px 0;
+    }
+    code.inline {
+      background: var(--line);
+      color: var(--ink);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: .88em;
+    }
+
+    /* ── Note ── */
+    .note {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 14px 18px;
+      font-size: .93rem;
+      margin-top: 14px;
+    }
+    .note a { color: var(--accent-dark); font-weight: 600; }
+
+    /* ── Flow Diagram ── */
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin: 20px 0;
+    }
+    .flow-step {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 20px;
+      text-align: center;
+      font-weight: 700;
+      font-size: .88rem;
+      min-width: 100px;
+    }
+    .flow-arrow {
+      font-size: 1.2rem;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    /* ── Vertical trace ── */
+    .trace {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      margin: 18px 0;
+    }
+    .trace-row {
+      display: flex;
+      align-items: stretch;
+      border-bottom: 1px solid var(--line);
+    }
+    .trace-row:last-child { border-bottom: none; }
+    .trace-layer {
+      min-width: 160px;
+      max-width: 160px;
+      padding: 12px 16px;
+      font-weight: 700;
+      font-size: .84rem;
+      display: flex;
+      align-items: center;
+      border-right: 1px solid var(--line);
+      background: rgba(255,255,255,.5);
+    }
+    .trace-body {
+      flex: 1;
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: .88rem;
+    }
+    .trace-arrow {
+      min-width: 50px;
+      max-width: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 1.1rem;
+    }
+
+    /* ── Scenarios ── */
+    .scenario {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+    .scenario h3 { margin-top: 0; }
+    .scenario label {
+      display: block;
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      margin: 6px 0;
+      cursor: pointer;
+      font-size: .92rem;
+      transition: background .15s;
+    }
+    .scenario label:hover { background: var(--accent-soft); }
+    .scenario input[type="radio"] { margin-right: 8px; }
+
+    .btn {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 10px 22px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: .9rem;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .btn:hover { background: var(--accent-dark); }
+
+    .reveal {
+      margin-top: 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: .92rem;
+      line-height: 1.55;
+      display: none;
+    }
+    .reveal.show { display: block; }
+    .reveal.correct { background: var(--good-bg); border: 1px solid var(--good); }
+    .reveal.incorrect { background: var(--bad-bg); border: 1px solid var(--bad); }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: .82rem;
+    }
+
+    /* ── Checklist ── */
+    .checklist {
+      list-style: none;
+      padding: 0;
+    }
+    .checklist li {
+      padding: 8px 0;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .checklist li:last-child { border-bottom: none; }
+    .check-icon { font-size: 1.2rem; }
+
+    /* ── Tables ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .92rem;
+      margin-top: 12px;
+    }
+    thead th {
+      text-align: left;
+      padding: 10px 14px;
+      background: var(--line);
+      border-radius: 8px 8px 0 0;
+      font-weight: 700;
+    }
+    tbody td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+
+    /* ── Layers visual ── */
+    .layers {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+      margin: 18px 0;
+    }
+    .layer-block {
+      padding: 14px 18px;
+      font-size: .88rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 650;
+    }
+    .layer-block .l-num {
+      background: rgba(0,0,0,.08);
+      border-radius: 999px;
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .78rem;
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+
+<main>
+
+  <!-- ═══════════ HERO ═══════════ -->
+  <header class="hero">
+    <p class="eyebrow">Lição 0005 — Integração</p>
+    <h1>Feature Vertical<br />Ponta-a-Ponta</h1>
+    <p>
+      Juntar Controller, FormRequest, DTO, Action, Service, Value Object, Model, Scope, Resource e Inertia Page num único fluxo coeso. O capstone que transforma peças isoladas numa arquitetura que a IA consegue replicar consistentemente.
+    </p>
+  </header>
+
+  <!-- ═══════════ 1. THE BIG PICTURE ═══════════ -->
+  <article class="card">
+    <h2>1. As peças que você já conhece</h2>
+    <p>
+      Nas lições anteriores, você aprendeu cada componente isoladamente. Agora o objetivo é diferente: <strong>entender como eles se encaixam</strong> — a ordem em que cada um é chamado, que dados cada um recebe e entrega, e como uma requisição HTTP atravessa todas as camadas até renderizar uma página React.
+    </p>
+
+    <div class="layers">
+      <div class="layer-block" style="background:var(--layer-http)">
+        <span class="l-num">1</span> <strong>Route + Controller</strong> — entrada HTTP, orquestração do fluxo
+      </div>
+      <div class="layer-block" style="background:var(--layer-validation)">
+        <span class="l-num">2</span> <strong>Form Request</strong> — validação + autorização do input
+      </div>
+      <div class="layer-block" style="background:var(--layer-dto)">
+        <span class="l-num">3</span> <strong>DTO</strong> — contrato de dados validados entre camadas
+      </div>
+      <div class="layer-block" style="background:var(--layer-action)">
+        <span class="l-num">4</span> <strong>Action</strong> — caso de uso atômico (orquestra passos)
+      </div>
+      <div class="layer-block" style="background:var(--layer-service)">
+        <span class="l-num">5</span> <strong>Services</strong> — capacidades técnicas reutilizáveis
+      </div>
+      <div class="layer-block" style="background:var(--layer-domain)">
+        <span class="l-num">6</span> <strong>Domain</strong> — Model, Value Objects, Scopes, Enums
+      </div>
+      <div class="layer-block" style="background:var(--layer-persistence)">
+        <span class="l-num">7</span> <strong>Persistence</strong> — Eloquent, transações, eventos
+      </div>
+      <div class="layer-block" style="background:var(--layer-presentation)">
+        <span class="l-num">8</span> <strong>Presentation</strong> — API Resource, Inertia Page + React
+      </div>
+    </div>
+
+    <p class="note">
+      <strong>Regra de ouro:</strong> Cada camada só conhece a camada imediatamente abaixo. O Controller conhece o FormRequest e a Action. A Action conhece Services e Models. Nenhuma camada "pula" — um Controller nunca chama um Service diretamente, e um Service nunca sabe que existe HTTP.
+    </p>
+  </article>
+
+  <!-- ═══════════ 2. THE FEATURE ═══════════ -->
+  <article class="card">
+    <h2>2. A feature de exemplo: Criar Pedido</h2>
+    <p>
+      Vamos implementar <strong>Criar Pedido</strong> num e-commerce. É rica o suficiente para demonstrar todas as camadas: validação de itens e endereço, cálculo de impostos, reserva de estoque, Value Objects para dinheiro e status, e página de confirmação Inertia + React.
+    </p>
+
+    <div class="flow">
+      <div class="flow-step" style="background:var(--layer-http)">POST<br>/orders</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-step" style="background:var(--layer-validation)">Form<br>Request</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-step" style="background:var(--layer-dto)">DTO</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-step" style="background:var(--layer-action)">Action</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-step" style="background:var(--layer-service)">Services</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-step" style="background:var(--layer-domain)">Model</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-step" style="background:var(--layer-presentation)">Inertia<br>Page</div>
+    </div>
+
+    <p style="margin-top:18px;">
+      O fluxo completo em palavras: o usuário submete o carrinho → o <strong>Controller</strong> recebe o request → o <strong>FormRequest</strong> valida itens, endereço e pagamento → o Controller monta um <strong>DTO</strong> com os dados validados → dispara a <strong>Action</strong> <code class="inline">CreateOrder</code> → a Action chama <strong>Services</strong> (reserva estoque, calcula imposto) → persiste o <strong>Model</strong> Order com itens → o Controller retorna uma <strong>Inertia Page</strong> com os dados do pedido.
+    </p>
+  </article>
+
+  <!-- ═══════════ 3. LAYER BY LAYER ═══════════ -->
+  <article class="card">
+    <h2>3. Dissecando camada por camada</h2>
+
+    <!-- 3.1 Route -->
+    <h3>3.1 Route — a porta de entrada</h3>
+    <pre>// routes/web.php
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
+});</pre>
+    <p>A rota faz três coisas: <strong>autentica</strong>, <strong>aponta para o controller</strong> e <strong>nomeia</strong> (essencial para Inertia redirects). Nada de lógica aqui.</p>
+
+    <!-- 3.2 Controller -->
+    <h3>3.2 Controller — orquestrador, não executor</h3>
+    <pre>// app/Http/Controllers/OrderController.php
+final readonly class OrderController
+{
+    public function store(CreateOrderRequest $request, CreateOrder $createOrder): Response
+    {
+        // 1. Dados validados viram DTO
+        $input = CreateOrderInput::fromRequest($request);
+
+        // 2. Dispara o caso de uso
+        $order = $createOrder->execute($input);
+
+        // 3. Retorna a página Inertia com os dados
+        return Inertia::render('Orders/Confirmation', [
+            'order' => new OrderResource($order),
+        ]);
+    }
+}</pre>
+    <p class="note">
+      <strong>O Controller tem exatamente 3 linhas de lógica.</strong> Se o Controller tem mais que 10 linhas, algo escapou da camada. Ele <strong>nunca</strong> chama Service diretamente. Ele <strong>nunca</strong> escreve queries Eloquent. Ele só recebe, delega e responde.
+    </p>
+
+    <!-- 3.3 Form Request -->
+    <h3>3.3 FormRequest — validação + autorização</h3>
+    <pre>// app/Http/Requests/CreateOrderRequest.php
+final class CreateOrderRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        // Só usuários logados e verificados podem criar pedidos
+        return $this->user()?->hasVerifiedEmail() ?? false;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'items'                   => ['required', 'array', 'min:1'],
+            'items.*.product_id'      => ['required', 'exists:products,id'],
+            'items.*.quantity'        => ['required', 'integer', 'min:1', 'max:99'],
+            'shipping_address.street' => ['required', 'string', 'max:255'],
+            'shipping_address.city'   => ['required', 'string', 'max:100'],
+            'shipping_address.state'  => ['required', 'string', 'size:2'],
+            'shipping_address.zip'    => ['required', 'string', 'max:12'],
+            'payment_method'          => ['required', 'in:credit_card,pix,boleto'],
+            'coupon_code'             => ['nullable', 'string', 'exists:coupons,code'],
+        ];
+    }
+}</pre>
+    <p>
+      Aqui só vivem regras de <strong>forma</strong> (required, integer, exists, in). Regras de <strong>negócio</strong> (ex: quantidade não pode exceder estoque) vivem nos Services, porque dependem de estado do sistema que muda entre a validação e a execução.
+    </p>
+
+    <!-- 3.4 DTO -->
+    <h3>3.4 DTO — contrato tipado entre camadas</h3>
+    <pre>// app/DTOs/CreateOrderInput.php
+final readonly class CreateOrderInput
+{
+    /** @param OrderItemInput[] $items */
+    public function __construct(
+        public array $items,
+        public ShippingAddressInput $address,
+        public PaymentMethod $paymentMethod,
+        public ?string $couponCode,
+    ) {}
+
+    public static function fromRequest(CreateOrderRequest $request): self
+    {
+        $items = array_map(
+            fn (array $i) => new OrderItemInput($i['product_id'], $i['quantity']),
+            $request->validated('items'),
+        );
+
+        return new self(
+            items: $items,
+            address: new ShippingAddressInput(...$request->validated('shipping_address')),
+            paymentMethod: PaymentMethod::from($request->validated('payment_method')),
+            couponCode: $request->validated('coupon_code'),
+        );
+    }
+}
+
+// Value Object para o método de pagamento (PHP 8.1+ enum)
+enum PaymentMethod: string
+{
+    case CreditCard = 'credit_card';
+    case Pix = 'pix';
+    case Boleto = 'boleto';
+}
+
+// Sub-DTO para itens do pedido
+final readonly class OrderItemInput
+{
+    public function __construct(
+        public int $productId,
+        public int $quantity,
+    ) {}
+}
+
+// Sub-DTO para endereço
+final readonly class ShippingAddressInput
+{
+    public function __construct(
+        public string $street,
+        public string $city,
+        public string $state,
+        public string $zip,
+    ) {}
+}</pre>
+    <p class="note">
+      <strong>O DTO nunca valida.</strong> Ele pressupõe que os dados já foram validados pelo FormRequest. A responsabilidade do DTO é <strong>tipar e nomear</strong> os dados para que a Action receba um contrato explícito — se alguém mudar o request, o DTO quebra em tempo de compilação, não em tempo de execução.
+    </p>
+
+    <!-- 3.5 Action -->
+    <h3>3.5 Action — o caso de uso</h3>
+    <pre>// app/Actions/Orders/CreateOrder.php
+final readonly class CreateOrder
+{
+    public function __construct(
+        private InventoryService $inventory,
+        private TaxCalculator $taxCalculator,
+    ) {}
+
+    public function execute(CreateOrderInput $input): Order
+    {
+        // 1. Carrega os produtos (com lock para evitar race condition)
+        $products = Product::query()
+            ->whereIn('id', array_map(fn ($i) => $i->productId, $input->items))
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
+        // 2. Reserva estoque (Service — pode lançar OutOfStockException)
+        $this->inventory->reserve($input->items, $products);
+
+        // 3. Calcula totais (Service — retorna DTO de resultado)
+        $taxResult = $this->taxCalculator->calculate(
+            items: $input->items,
+            products: $products,
+            state: $input->address->state,
+            couponCode: $input->couponCode,
+        );
+
+        // 4. Persiste o pedido em transação
+        return DB::transaction(function () use ($input, $products, $taxResult) {
+            /** @var Order $order */
+            $order = Order::create([
+                'user_id' => auth()->id(),
+                'status' => OrderStatus::Confirmed,
+                'subtotal' => $taxResult->subtotal,  // Money VO (int, centavos)
+                'tax' => $taxResult->tax,
+                'discount' => $taxResult->discount,
+                'total' => $taxResult->total,
+                'shipping_address' => $input->address,
+                'payment_method' => $input->paymentMethod,
+            ]);
+
+            foreach ($input->items as $item) {
+                $product = $products[$item->productId];
+                $order->items()->create([
+                    'product_id' => $product->id,
+                    'quantity' => $item->quantity,
+                    'unit_price' => $product->current_price, // Money VO
+                ]);
+            }
+
+            // Event para side effects (notificação, log, etc.)
+            event(new OrderCreated($order));
+
+            return $order;
+        });
+    }
+}</pre>
+    <p>
+      Observe o padrão: a Action <strong>orquestra</strong> mas não contém lógica de negócio complexa. A lógica de estoque está no <code class="inline">InventoryService</code>. A lógica de imposto está no <code class="inline">TaxCalculator</code>. A Action só decide <strong>a ordem das operações</strong> e <strong>o que fazer com exceções</strong>.
+    </p>
+
+    <!-- 3.6 Services -->
+    <h3>3.6 Services — capacidades técnicas</h3>
+    <pre>// app/Services/InventoryService.php
+final readonly class InventoryService
+{
+    /**
+     * @param OrderItemInput[] $items
+     * @param Collection&lt;int, Product&gt; $products
+     * @throws OutOfStockException
+     */
+    public function reserve(array $items, Collection $products): void
+    {
+        foreach ($items as $item) {
+            $product = $products[$item->productId];
+
+            if ($product->stock_quantity < $item->quantity) {
+                throw new OutOfStockException(
+                    product: $product,
+                    requested: $item->quantity,
+                    available: $product->stock_quantity,
+                );
+            }
+
+            $product->decrement('stock_quantity', $item->quantity);
+        }
+    }
+}
+
+// app/Services/TaxCalculator.php
+final readonly class TaxCalculator
+{
+    public function calculate(
+        array $items,
+        Collection $products,
+        string $state,
+        ?string $couponCode,
+    ): TaxResult {
+        $subtotal = Money::BRL(0);
+        foreach ($items as $item) {
+            $product = $products[$item->productId];
+            $subtotal = $subtotal->add(
+                Money::BRL($product->current_price * $item->quantity)
+            );
+        }
+
+        // Imposto por estado (ex: SP = 18%, outros = 12%)
+        $taxPercent = match($state) {
+            'SP' => 18, 'RJ' => 19, 'MG' => 18,
+            default => 12,
+        };
+        $tax = Money::BRL((int) round($subtotal->inCents() * $taxPercent / 100));
+
+        // Desconto de cupom
+        $discount = Money::BRL(0);
+        if ($couponCode) {
+            $coupon = Coupon::where('code', $couponCode)->firstOrFail();
+            $discount = Money::BRL(
+                (int) round($subtotal->inCents() * $coupon->discount_percent / 100)
+            );
+        }
+
+        $total = $subtotal->add($tax)->subtract($discount);
+
+        return new TaxResult($subtotal, $tax, $discount, $total);
+    }
+}
+
+// app/DTOs/TaxResult.php — DTO de resultado (não de entrada)
+final readonly class TaxResult
+{
+    public function __construct(
+        public Money $subtotal,
+        public Money $tax,
+        public Money $discount,
+        public Money $total,
+    ) {}
+}</pre>
+
+    <!-- 3.7 Model + Value Objects + Scope -->
+    <h3>3.7 Model — persistência + domínio</h3>
+    <pre>// app/Models/Order.php
+class Order extends Model
+{
+    protected $fillable = [
+        'user_id', 'status', 'subtotal', 'tax',
+        'discount', 'total', 'shipping_address', 'payment_method',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => OrderStatus::class,
+            'subtotal' => MoneyCast::class,
+            'tax' => MoneyCast::class,
+            'discount' => MoneyCast::class,
+            'total' => MoneyCast::class,
+            'payment_method' => PaymentMethod::class,
+            'shipping_address' => \App\Casts\AsValueObject::class . ':' . ShippingAddress::class,
+        ];
+    }
+
+    public function user(): BelongsTo { return $this->belongsTo(User::class); }
+    public function items(): HasMany { return $this->hasMany(OrderItem::class); }
+
+    // Scope reutilizável — aprendeu na Lição 0001
+    public function scopeConfirmed(Builder $q): void
+    {
+        $q->where('status', OrderStatus::Confirmed);
+    }
+}
+
+// app/Models/OrderItem.php
+class OrderItem extends Model
+{
+    protected $fillable = ['order_id', 'product_id', 'quantity', 'unit_price'];
+
+    protected function casts(): array
+    {
+        return ['unit_price' => MoneyCast::class];
+    }
+}
+
+// app/Enums/OrderStatus.php — Value Object via Enum
+enum OrderStatus: string
+{
+    case Pending = 'pending';
+    case Confirmed = 'confirmed';
+    case Shipped = 'shipped';
+    case Delivered = 'delivered';
+    case Cancelled = 'cancelled';
+}
+
+// app/ValueObjects/Money.php — Value Object que já conhecemos
+final readonly class Money
+{
+    private function __construct(
+        private int $amountInCents,
+        private string $currency,
+    ) {}
+
+    public static function BRL(int $amountInCents): self
+    {
+        if ($amountInCents < 0) {
+            throw new \InvalidArgumentException('Valor monetário não pode ser negativo');
+        }
+        return new self($amountInCents, 'BRL');
+    }
+
+    public function add(self $other): self
+    {
+        if ($this->currency !== $other->currency) {
+            throw new \InvalidArgumentException('Não pode somar moedas diferentes');
+        }
+        return new self($this->amountInCents + $other->amountInCents, $this->currency);
+    }
+
+    public function subtract(self $other): self
+    {
+        return new self($this->amountInCents - $other->amountInCents, $this->currency);
+    }
+
+    public function toReais(): string
+    {
+        return 'R$ ' . number_format($this->amountInCents / 100, 2, ',', '.');
+    }
+
+    public function inCents(): int { return $this->amountInCents; }
+    public function currency(): string { return $this->currency; }
+}</pre>
+
+    <!-- 3.8 Resource + Inertia Page -->
+    <h3>3.8 API Resource + Inertia Page — apresentação</h3>
+    <pre>// app/Http/Resources/OrderResource.php
+final class OrderResource extends JsonResource
+{
+    public function toArray($request): array
+    {
+        return [
+            'id' => $this->id,
+            'status' => $this->status->value,
+            'items' => OrderItemResource::collection($this->items),
+            'subtotal' => $this->subtotal->toReais(),
+            'tax' => $this->tax->toReais(),
+            'discount' => $this->discount->toReais(),
+            'total' => $this->total->toReais(),
+            'payment_method' => $this->payment_method->value,
+            'created_at' => $this->created_at->toISOString(),
+        ];
+    }
+}
+
+// No Inertia Page (React + TypeScript)
+// resources/js/Pages/Orders/Confirmation.tsx
+import { Head } from '@inertiajs/react';
+
+interface OrderItem {
+    id: number;
+    product_name: string;
+    quantity: number;
+    unit_price: string;
+}
+
+interface Order {
+    id: number;
+    status: string;
+    items: OrderItem[];
+    subtotal: string;
+    tax: string;
+    discount: string;
+    total: string;
+    payment_method: string;
+    created_at: string;
+}
+
+export default function OrderConfirmation({ order }: { order: Order }) {
+    return (
+        &lt;&gt;
+            &lt;Head title="Pedido Confirmado" /&gt;
+            &lt;div className="max-w-2xl mx-auto py-12"&gt;
+                &lt;h1 className="text-3xl font-bold"&gt;Pedido #{order.id}&lt;/h1&gt;
+                &lt;p className="text-green-600 font-semibold mt-2"&gt;Confirmado!&lt;/p&gt;
+
+                &lt;ul className="mt-6 space-y-3"&gt;
+                    {order.items.map(item =&gt; (
+                        &lt;li key={item.id} className="flex justify-between"&gt;
+                            &lt;span&gt;{item.product_name} × {item.quantity}&lt;/span&gt;
+                            &lt;span&gt;{item.unit_price}&lt;/span&gt;
+                        &lt;/li&gt;
+                    ))}
+                &lt;/ul&gt;
+
+                &lt;div className="mt-6 border-t pt-4 space-y-1"&gt;
+                    &lt;div className="flex justify-between text-sm"&gt;
+                        &lt;span&gt;Subtotal&lt;/span&gt;&lt;span&gt;{order.subtotal}&lt;/span&gt;
+                    &lt;/div&gt;
+                    &lt;div className="flex justify-between text-sm"&gt;
+                        &lt;span&gt;Imposto&lt;/span&gt;&lt;span&gt;{order.tax}&lt;/span&gt;
+                    &lt;/div&gt;
+                    &lt;div className="flex justify-between text-sm"&gt;
+                        &lt;span&gt;Desconto&lt;/span&gt;&lt;span&gt;{order.discount}&lt;/span&gt;
+                    &lt;/div&gt;
+                    &lt;div className="flex justify-between font-bold text-lg"&gt;
+                        &lt;span&gt;Total&lt;/span&gt;&lt;span&gt;{order.total}&lt;/span&gt;
+                    &lt;/div&gt;
+                &lt;/div&gt;
+            &lt;/div&gt;
+        &lt;/&gt;
+    );
+}</pre>
+    <p class="note">
+      <strong>O Resource é o contrato entre backend e frontend.</strong> O que está no Resource <code class="inline">toArray()</code> é exatamente o que o React recebe nas props. Se você mudar o Resource, as props do TypeScript devem mudar junto — e o compilador te avisa. Esse é o poder do TypeScript na stack Laravel+Inertia: <em>type safety end-to-end</em>.
+    </p>
+  </article>
+
+  <!-- ═══════════ 4. TRACE TABLE ═══════════ -->
+  <article class="card">
+    <h2>4. Tabela de rastreamento: quem recebe o quê?</h2>
+    <p>
+      Em qualquer feature vertical, a pergunta mais importante é: <strong>que dado entra e que dado sai de cada camada?</strong> Esta tabela é sua referência para projetar ou revisar qualquer fluxo.
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Camada</th>
+          <th>Recebe</th>
+          <th>Devolve</th>
+          <th>Não pode</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><span class="pill pill-http">Route</span></td>
+          <td>HTTP Request</td>
+          <td>— (encaminha)</td>
+          <td>Ler cabeçalhos, acessar auth</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><span class="pill pill-validation">Form Request</span></td>
+          <td>Array associativo do input</td>
+          <td>Array validado ou HTTP 422</td>
+          <td>Tocar no banco (exceto exists/unique rules)</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td><span class="pill pill-dto">DTO</span></td>
+          <td>Dados validados do FormRequest</td>
+          <td>Objeto tipado e imutável</td>
+          <td>Validar — a validação já ocorreu</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td><span class="pill pill-action">Action</span></td>
+          <td>DTO de entrada</td>
+          <td>Entidade persistida ou exceção</td>
+          <td>Ler <code class="inline">$_GET</code>, <code class="inline">$_POST</code>, request()</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td><span class="pill pill-service">Service</span></td>
+          <td>Primitivos, DTOs, VOs</td>
+          <td>Resultado tipado</td>
+          <td>Orquestrar casos de uso (isso é Action)</td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td><span class="pill pill-domain">Domain</span></td>
+          <td>Depende (Model: dados DB; VO: construtor)</td>
+          <td>Objetos de domínio válidos</td>
+          <td>Conhecer HTTP, jobs, ou outras camadas externas</td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td><span class="pill pill-presentation">Resource</span></td>
+          <td>Model ou Collection</td>
+          <td>Array (JSON)</td>
+          <td>Executar queries adicionais não lazy-loaded</td>
+        </tr>
+        <tr>
+          <td>8</td>
+          <td><span class="pill pill-presentation">Inertia Page</span></td>
+          <td>Props tipadas (TypeScript)</td>
+          <td>HTML renderizado</td>
+          <td>Invocar endpoints (use form helpers do Inertia)</td>
+        </tr>
+      </tbody>
+    </table>
+  </article>
+
+  <!-- ═══════════ 5. INTERACTIVE ═══════════ -->
+  <article class="card">
+    <h2>5. Pratique: complete a feature vertical</h2>
+    <p>
+      Para cada cenário, identifique <strong>qual peça está faltando</strong> no fluxo descrito. Selecione e clique em <strong>Verificar</strong>.
+    </p>
+
+    <!-- Scenario A -->
+    <div class="scenario" id="scenarioA">
+      <h3>Cenário A — O que está faltando?</h3>
+      <pre>// O fluxo atual é:
+// Route → Controller → ??? → Action → Service → Model → Resource → Inertia
+
+// O Controller faz:
+$validated = $request->validated();
+$order = app(CreateOrder::class)->execute($validated['items'], $validated['address'], /* ... */);
+
+// Problema: o Controller passa 6 argumentos soltos para a Action.
+// Se alguém adicionar um campo novo no request, tem que mudar Controller E Action.</pre>
+      <p class="ask">Qual peça resolve esse problema?</p>
+      <label><input type="radio" name="sa" value="dto" /> <span class="pill pill-dto">DTO</span> — <code class="inline">CreateOrderInput</code> empacota os dados validados</label>
+      <label><input type="radio" name="sa" value="service" /> <span class="pill pill-service">Service</span> — extrair a lógica de orquestração para um Service</label>
+      <label><input type="radio" name="sa" value="resource" /> <span class="pill pill-presentation">Resource</span> — transformar a resposta num Resource dedicado</label>
+      <button class="btn" onclick="check('sa', 'dto', 'sa-feedback')">Verificar</button>
+      <div id="sa-feedback" class="reveal"></div>
+    </div>
+
+    <!-- Scenario B -->
+    <div class="scenario" id="scenarioB">
+      <h3>Cenário B — Código no lugar errado</h3>
+      <pre>// O Controller atual:
+public function store(CreateOrderRequest $request): Response
+{
+    // Validando estoque no Controller 😱
+    foreach ($request->items as $item) {
+        $product = Product::findOrFail($item['product_id']);
+        if ($product->stock < $item['quantity']) {
+            return back()->withErrors(['items' => 'Produto esgotado']);
+        }
+    }
+
+    // Calculando imposto no Controller 😱
+    $tax = match($request->shipping_address['state']) {
+        'SP' => 0.18, 'RJ' => 0.19, default => 0.12,
+    };
+
+    // Criando pedido direto 😱
+    $order = Order::create([...]);
+    return Inertia::render('Orders/Confirmation', ['order' => $order]);
+}</pre>
+      <p class="ask">Quais duas peças precisam ser extraídas do Controller?</p>
+      <label><input type="radio" name="sb" value="action-service" /> <span class="pill pill-action">Action</span> + <span class="pill pill-service">Service</span> — <code class="inline">CreateOrder</code> + <code class="inline">InventoryService</code> + <code class="inline">TaxCalculator</code></label>
+      <label><input type="radio" name="sb" value="dto-resource" /> <span class="pill pill-dto">DTO</span> + <span class="pill pill-presentation">Resource</span> — <code class="inline">CreateOrderInput</code> + <code class="inline">OrderResource</code></label>
+      <label><input type="radio" name="sb" value="formrequest-job" /> <span class="pill pill-validation">FormRequest</span> + Job — validação maior + processamento assíncrono</label>
+      <button class="btn" onclick="check('sb', 'action-service', 'sb-feedback')">Verificar</button>
+      <div id="sb-feedback" class="reveal"></div>
+    </div>
+
+    <!-- Scenario C -->
+    <div class="scenario" id="scenarioC">
+      <h3>Cenário C — O modelo está anêmico</h3>
+      <pre>// O Model Order atual:
+class Order extends Model
+{
+    // Só tem $fillable e relações, nada mais.
+
+    // No código, espalhado por todo lugar:
+    // - if ($order->status === 'confirmed') { ... }
+    // - $order->update(['status' => 'shipped']);
+    // - if ($order->total >= 100_00) { ... }  // 100_00 o quê? centavos? reais?
+    //
+    // Hoje um dev achou que total era em centavos e cobrou R$ 1,00 em vez de R$ 100,00.
+    // Amanhã alguém digita 'shiped' em vez de 'shipped' e o sistema quebra silenciosamente.</pre>
+      <p class="ask">Quais duas peças de domínio resolvem esses problemas?</p>
+      <label><input type="radio" name="sc" value="vo-enum" /> <span class="pill pill-domain">Value Object</span> (Money) + <span class="pill pill-domain">Enum</span> (OrderStatus)</label>
+      <label><input type="radio" name="sc" value="scope-action" /> <span class="pill pill-persistence">Scope</span> + <span class="pill pill-action">Action</span></label>
+      <label><input type="radio" name="sc" value="dto-resource" /> <span class="pill pill-dto">DTO</span> + <span class="pill pill-presentation">Resource</span></label>
+      <button class="btn" onclick="check('sc', 'vo-enum', 'sc-feedback')">Verificar</button>
+      <div id="sc-feedback" class="reveal"></div>
+    </div>
+
+    <!-- Scenario D -->
+    <div class="scenario" id="scenarioD">
+      <h3>Cenário D — Service invadindo o território da Action</h3>
+      <pre>// Um tal de OrderService com 9 métodos:
+class OrderService
+{
+    public function create(array $data): Order { /* ... */ }
+    public function cancel(int $id): void { /* ... */ }
+    public function ship(int $id, string $trackingCode): void { /* ... */ }
+    public function calculateTax(array $items, string $state): TaxResult { /* ... */ }
+    public function validateStock(array $items): void { /* ... */ }
+    public function generateInvoice(int $orderId): string { /* ... */ }
+    public function sendConfirmationEmail(Order $order): void { /* ... */ }
+    public function exportToERP(Order $order): void { /* ... */ }
+    public function applyLoyaltyPoints(User $user, Order $order): void { /* ... */ }
+}</pre>
+      <p class="ask">Qual a refatoração correta (aprendida na Lição 0003)?</p>
+      <label><input type="radio" name="sd" value="god" /> Separar em 3 Services: <code class="inline">OrderWriteService</code>, <code class="inline">OrderReadService</code>, <code class="inline">OrderNotificationService</code></label>
+      <label><input type="radio" name="sd" value="correct" /> Criar Actions para cada caso de uso (<code class="inline">CreateOrder</code>, <code class="inline">CancelOrder</code>, <code class="inline">ShipOrder</code>) + Services focados (<code class="inline">TaxCalculator</code>, <code class="inline">InventoryService</code>) + Jobs para assíncrono (<code class="inline">ExportOrderToERP</code>, <code class="inline">SendOrderConfirmation</code>)</label>
+      <label><input type="radio" name="sd" value="single" /> Manter um Service só — é mais simples e evita muitas classes</label>
+      <button class="btn" onclick="check('sd', 'correct', 'sd-feedback')">Verificar</button>
+      <div id="sd-feedback" class="reveal"></div>
+    </div>
+
+    <!-- Scenario E — the capstone -->
+    <div class="scenario" id="scenarioE">
+      <h3>Cenário E — Capstone: monte o fluxo</h3>
+      <pre>// Você recebeu a tarefa: "Implementar feature de Estornar Pedido".
+// O fluxo deve: validar o motivo do estorno → verificar se pedido é estornável →
+// devolver itens ao estoque → marcar pedido como cancelado → notificar cliente.
+
+// Ordene as camadas envolvidas (1 = primeira a ser chamada, 5 = última):</pre>
+      <p class="ask">Qual a ordem correta das camadas?</p>
+      <label><input type="radio" name="se" value="a" /> ① FormRequest → ② Controller → ③ Action → ④ Service → ⑤ Job (notificação)</label>
+      <label><input type="radio" name="se" value="b" /> ① Controller → ② FormRequest → ③ Service → ④ Model → ⑤ Job (notificação)</label>
+      <label><input type="radio" name="se" value="c" /> ① Controller → ② FormRequest → ③ Action → ④ Service → ⑤ Job (notificação)</label>
+      <button class="btn" onclick="check('se', 'c', 'se-feedback')">Verificar</button>
+      <div id="se-feedback" class="reveal"></div>
+    </div>
+
+    <script>
+      const explanations = {
+        sa: {
+          dto: '✅ Correto! O DTO resolve exatamente esse problema. Em vez de passar 6 argumentos soltos (<code class="inline">execute($a, $b, $c, $d, $e, $f)</code>), o Controller monta um <code class="inline">CreateOrderInput</code> e passa UM objeto. Se um campo novo aparece, só o DTO e o FormRequest mudam — a assinatura da Action permanece a mesma. <strong>DTO é contrato.</strong>',
+          service: '⚠️ Mover a orquestração para um Service não resolve o problema dos 6 argumentos soltos. Você só mudou o lugar da bagunça. Além disso, Service não orquestra casos de uso — essa é a função da Action.',
+          resource: '❌ Resource resolve a saída (response), não a entrada (input). O problema descrito é na fronteira Controller → Action. O Resource atua na fronteira Action → View.'
+        },
+        sb: {
+          'action-service': '✅ Correto! Esse é o anti-padrão "Controller Gordo" clássico. A solução: <strong>Action</strong> (<code class="inline">CreateOrder</code>) orquestra o caso de uso; <strong>Services</strong> (<code class="inline">InventoryService</code> e <code class="inline">TaxCalculator</code>) encapsulam a lógica de domínio. O Controller volta a ter 3 linhas: DTO → Action → Response.',
+          'dto-resource': '⚠️ Parcial. DTO e Resource são necessários, mas não resolvem a lógica de negócio no Controller. Mesmo com DTO, a validação de estoque e o cálculo de imposto continuariam no lugar errado. O problema de fundo é <strong>onde a lógica vive</strong>, não como os dados trafegam.',
+          'formrequest-job': '❌ O FormRequest já existe (está injetado). Mover a lógica para um Job não resolve — processamento assíncrono de pedido significaria que o usuário não veria a confirmação imediatamente. Além disso, Job é para side effects (ex: enviar e-mail), não para lógica transacional.'
+        },
+        sc: {
+          'vo-enum': '✅ Correto! <code class="inline">Money</code> como Value Object elimina a ambiguidade de "total é em centavos ou reais?" — o tipo carrega o significado. <code class="inline">OrderStatus</code> como Enum elimina strings mágicas — o compilador recusa <code class="inline">\'shiped\'</code> e só aceita <code class="inline">OrderStatus::Shipped</code>. <strong>Tipos fortes previnem bugs.</strong>',
+          'scope-action': '⚠️ Scope e Action resolvem outros problemas. Scope encapsula queries reutilizáveis (ex: <code class="inline">scopeConfirmed</code>). Action orquestra casos de uso. Mas nenhum dos dois resolve a ambiguidade de "o que esse inteiro significa?" — isso é trabalho do Value Object.',
+          'dto-resource': '❌ DTO e Resource transportam dados, mas não definem <strong>significado</strong>. Um DTO com campo <code class="inline">total: int</code> ainda é ambíguo (centavos? reais?). Só um Value Object como <code class="inline">Money</code> responde essa pergunta de uma vez por todas.'
+        },
+        sd: {
+          correct: '✅ Correto! Você reconheceu o anti-padrão <strong>God Service</strong> (9 métodos, múltiplas responsabilidades). A refatoração correta segue o que aprendeu na Lição 0003: cada caso de uso vira uma <strong>Action</strong> (com 1 método <code class="inline">execute()</code> no imperativo), cada capacidade técnica vira um <strong>Service</strong> coeso (foco único), e side effects assíncronos viram <strong>Jobs</strong>.',
+          god: '❌ Separar em 3 Services "por modo de operação" (write/read/notification) só muda o nome do problema. <code class="inline">OrderWriteService</code> ainda teria 5 métodos não relacionados. A divisão correta é por <strong>responsabilidade</strong>: cada caso de uso é uma Action, cada capacidade técnica é um Service.',
+          single: '❌ Funciona <strong>hoje</strong> com 9 métodos. Com 20 métodos, testar qualquer coisa vira pesadelo (o mock do Service tem que suprir 19 métodos que você não usa no teste). Com 40 métodos, ninguém sabe o que a classe faz. O God Service é um dos anti-padrões mais caros de desfazer — quanto antes refatorar, melhor.'
+        },
+        se: {
+          c: '✅ Correto! A ordem é: <strong>① Controller</strong> recebe o request → <strong>② FormRequest</strong> valida o motivo (required, string, min) → o Controller monta o DTO → <strong>③ Action</strong> (<code class="inline">RefundOrder</code>) orquestra: verifica se pedido é estornável, chama services → <strong>④ Service</strong> (<code class="inline">InventoryService::release()</code>) devolve estoque → Action marca pedido como cancelado → <strong>⑤ Job</strong> (<code class="inline">NotifyCustomer</code>) é despachado para enviar e-mail de forma assíncrona.',
+          a: '⚠️ Invertido! O FormRequest é chamado <strong>pelo framework antes</strong> do método do controller, mas ele não é a "primeira camada lógica" — o Controller é o ponto de entrada. Na prática: Laravel instancia FormRequest → valida → se passar, chama Controller. Mas no código, o Controller é o orquestrador visível. De qualquer forma, o Service não deve ser chamado diretamente — a Action orquestra.',
+          b: '❌ Dois erros: ① Service não deve ser chamado diretamente do Controller (a Action orquestra); ② O Model não é uma "camada" separada no fluxo — ele é usado pela Action/Service, não chamado como passo independente.'
+        }
+      };
+
+      function check(groupName, correctAnswer, feedbackId) {
+        const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+        const feedback = document.getElementById(feedbackId);
+        if (!selected) {
+          feedback.className = 'reveal show incorrect';
+          feedback.innerHTML = '⚠️ Selecione uma opção antes de verificar.';
+          return;
+        }
+        if (selected.value === correctAnswer) {
+          feedback.className = 'reveal show correct';
+          feedback.innerHTML = explanations[groupName][correctAnswer];
+        } else {
+          feedback.className = 'reveal show incorrect';
+          feedback.innerHTML = explanations[groupName][selected.value] + '<br><br><strong>Resposta correta:</strong> ' + explanations[groupName][correctAnswer];
+        }
+      }
+    </script>
+  </article>
+
+  <!-- ═══════════ 6. CHECKLIST ═══════════ -->
+  <article class="card">
+    <h2>6. Checklist: como projetar qualquer feature vertical</h2>
+    <p>Use este checklist ao projetar uma nova feature ou ao revisar código gerado por IA. São as 10 perguntas que garantem que sua arquitetura está íntegra.</p>
+
+    <ol class="checklist">
+      <li>
+        <span class="check-icon">🔷</span>
+        <span><strong>A rota só autentica e aponta?</strong> Se tem lógica na rota, mova para o Controller ou Middleware.</span>
+      </li>
+      <li>
+        <span class="check-icon">🔷</span>
+        <span><strong>O FormRequest tem <code class="inline">authorize()</code> implementado?</strong> Nunca retorne <code class="inline">true</code> cegamente — mesmo que seja <code class="inline">return auth()->check()</code>.</span>
+      </li>
+      <li>
+        <span class="check-icon">🔷</span>
+        <span><strong>O Controller tem ≤ 10 linhas?</strong> Se for maior, há lógica de negócio, query ou transformação que pertence a outra camada.</span>
+      </li>
+      <li>
+        <span class="check-icon">🔷</span>
+        <span><strong>Os dados validados passam por um DTO?</strong> O Controller nunca deve passar <code class="inline">$request->all()</code> ou <code class="inline">$request->validated()</code> diretamente para uma Action.</span>
+      </li>
+      <li>
+        <span class="check-icon">🔷</span>
+        <span><strong>A Action tem um único método <code class="inline">execute()</code> no imperativo?</strong> Se tem múltiplos métodos públicos, é um Service disfarçado.</span>
+      </li>
+      <li>
+        <span class="check-icon">🔷</span>
+        <span><strong>Services são injetados na Action, não chamados pelo Controller?</strong> Controller → Action → Service. Nunca pule camadas.</span>
+      </li>
+      <li>
+        <span class="check-icon">🔷</span>
+        <span><strong>Conceitos de domínio têm tipos próprios?</strong> Money, Email, CPF, Status não são strings ou ints — são Value Objects ou Enums.</span>
+      </li>
+      <li>
+        <span class="check-icon">🔷</span>
+        <span><strong>Queries complexas estão em Query Objects ou Scopes?</strong> Não no Controller, não na Action (a menos que seja a query principal do caso de uso).</span>
+      </li>
+      <li>
+        <span class="check-icon">🔷</span>
+        <span><strong>O Resource define exatamente o que o frontend recebe?</strong> Se você expôs <code class="inline">$order->toArray()</code>, está vazando campos que o frontend não deveria ver.</span>
+      </li>
+      <li>
+        <span class="check-icon">🔷</span>
+        <span><strong>As props da Inertia Page têm tipos TypeScript?</strong> O contrato Resource ↔ Page deve ser verificável pelo compilador.</span>
+      </li>
+    </ol>
+  </article>
+
+  <!-- ═══════════ 7. PROMPTING ═══════════ -->
+  <article class="card">
+    <h2>7. Como isso melhora seus prompts para IA</h2>
+    <p>
+      Um dos objetivos da sua missão é <strong>direcionar a IA para produzir código coeso e testável</strong>. Com o vocabulário e a estrutura desta lição, seu prompt deixa de ser vago e passa a ser preciso:
+    </p>
+
+    <h3>Prompt vago (antes)</h3>
+    <pre>"Cria a feature de criar pedido no Laravel com Inertia."</pre>
+
+    <h3>Prompt preciso (depois)</h3>
+    <pre style="white-space: pre-wrap;">"Implemente a feature Criar Pedido seguindo esta arquitetura:
+
+1. Route: POST /orders → OrderController@store (auth, verified)
+2. FormRequest: CreateOrderRequest — validar itens (array, min:1, product_id existe, quantity min:1 max:99), shipping_address (street, city, state 2 letras, zip), payment_method (enum: credit_card, pix, boleto), coupon_code (nullable, existe na tabela coupons)
+3. DTO: CreateOrderInput — readonly, imutável, com sub-DTOs OrderItemInput e ShippingAddressInput. Método fromRequest(CreateOrderRequest): self
+4. Action: CreateOrder — 1 método execute(CreateOrderInput): Order. Injetar InventoryService e TaxCalculator. Usar DB::transaction. LockForUpdate nos produtos. Disparar evento OrderCreated.
+5. Services: InventoryService::reserve() (lança OutOfStockException se quantidade > estoque); TaxCalculator::calculate() (retorna TaxResult com subtotal, tax, discount, total)
+6. Value Objects: Money (int centavos, BRL, imutável, add/subtract); OrderStatus (enum PHP 8.1); PaymentMethod (enum)
+7. Model: Order (casts: status OrderStatus, subtotal/tax/discount/total Money, payment_method PaymentMethod); OrderItem (casts: unit_price Money)
+8. Resource: OrderResource + OrderItemResource — retornar toReais() para campos monetários
+9. Inertia Page: Orders/Confirmation.tsx com tipagem TypeScript das props do Resource
+10. Testes: Feature test com Pest — validar 422, 200 com estrutura correta do Resource, OutOfStockException retorna erro adequado, transação é atômica
+
+O Controller deve ter NO MÁXIMO 5 linhas. Nada de query Eloquent no Controller. Nada de lógica de negócio no FormRequest."</pre>
+
+    <p class="note">
+      <strong>Resultado:</strong> com um prompt assim, a IA produz um código arquiteturalmente consistente na primeira tentativa. Você gasta 3 minutos escrevendo o prompt e 2 minutos revisando — em vez de 30 minutos corrigindo Controller gordo, Model anêmico e lógica espalhada.
+    </p>
+  </article>
+
+  <!-- ═══════════ 8. NEXT STEPS ═══════════ -->
+  <article class="card">
+    <h2>8. O que você construiu até aqui</h2>
+    <p>
+      Esta lição fecha o ciclo de fundamentos. Você agora tem:
+    </p>
+    <div class="pill-row">
+      <span class="pill pill-http">L1: Query placement</span>
+      <span class="pill pill-dto">L2: DTOs</span>
+      <span class="pill pill-action">L3: Action vs Service</span>
+      <span class="pill pill-domain">L4: Value Objects</span>
+      <span class="pill pill-http">L5: Feature Vertical</span>
+    </div>
+    <p style="margin-top:16px;">
+      Com essas 5 peças, você consegue projetar, implementar e revisar qualquer feature Laravel + Inertia com confiança arquitetural. As próximas lições podem aprofundar em temas específicos da sua missão:
+    </p>
+    <ul style="margin-top:8px; padding-left:20px; line-height:1.8;">
+      <li><strong>Multi-tenancy</strong> — como o <code class="inline">tenant_id</code> atravessa cada camada sem poluir o código</li>
+      <li><strong>Testes de arquitetura</strong> — tests que falham se alguém colocar query no Controller ou pular o DTO</li>
+      <li><strong>Jobs e filas</strong> — quando e como extrair side effects para processamento assíncrono</li>
+      <li><strong>Revisão de código IA</strong> — checklists e heurísticas para auditar código gerado</li>
+      <li><strong>Integrações externas</strong> — Actions que orquestram APIs de terceiros com retry e circuit breaker</li>
+    </ul>
+
+    <p class="note">
+      <strong>Lembrete:</strong> Este agente é seu professor. Se algo nesta lição ficou confuso, pergunte. Se quiser um exemplo com um domínio diferente (backoffice, integração, automação), peça. Se quiser pular para multi-tenancy ou testes, é só falar.
+    </p>
+  </article>
+
+</main>
+</body>
+</html>

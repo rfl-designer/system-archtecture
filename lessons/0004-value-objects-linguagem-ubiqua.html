@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lição 0004 — Value Objects e Linguagem Ubíqua</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #059669;
+      --accent-soft: #d1fae5;
+      --accent-dark: #047857;
+      --good: #047857;
+      --good-bg: #ecfdf5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+      --code: #111827;
+      --pill-vo: #d1fae5;
+      --pill-dto: #fef3c7;
+      --pill-primitive: #e2e8f0;
+      --pill-model: #dbeafe;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at top left, #d1fae5 0, transparent 34rem), var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* ── Header ── */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #065f46 50%, #059669 100%);
+      color: white;
+      border-radius: 28px;
+      padding: 40px 36px;
+      margin-bottom: 32px;
+      box-shadow: 0 24px 80px rgba(15, 23, 42, 0.18);
+    }
+    .hero .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      font-size: .78rem;
+      font-weight: 800;
+      color: #6ee7b7;
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      font-size: clamp(1.8rem, 4.5vw, 3rem);
+      line-height: 1.14;
+      margin-bottom: 14px;
+    }
+    .hero p { color: #d1fae5; max-width: 680px; font-size: 1.06rem; }
+
+    /* ── Cards ── */
+    .card {
+      background: rgba(255, 255, 255, .94);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 12px 40px rgba(15, 23, 42, .06);
+    }
+    .card h2 {
+      font-size: 1.35rem;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .card h3 {
+      font-size: 1.05rem;
+      margin-bottom: 8px;
+      margin-top: 20px;
+    }
+
+    /* ── Pills ── */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-weight: 750;
+      font-size: .84rem;
+      white-space: nowrap;
+    }
+    .pill-vo { background: var(--pill-vo); color: #065f46; }
+    .pill-dto { background: var(--pill-dto); color: #92400e; }
+    .pill-primitive { background: var(--pill-primitive); color: #475569; }
+    .pill-model { background: var(--pill-model); color: #1e3a8a; }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    /* ── Code ── */
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    pre {
+      overflow: auto;
+      background: var(--code);
+      color: #f1f5f9;
+      border-radius: 16px;
+      padding: 20px 24px;
+      font-size: .88rem;
+      line-height: 1.55;
+      margin: 14px 0;
+    }
+    code.inline {
+      background: var(--line);
+      color: var(--ink);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: .88em;
+    }
+
+    /* ── Note ── */
+    .note {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 14px 18px;
+      font-size: .93rem;
+      margin-top: 14px;
+    }
+
+    .note a { color: var(--accent-dark); font-weight: 600; }
+
+    /* ── Tables ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .92rem;
+      margin-top: 12px;
+    }
+    thead th {
+      text-align: left;
+      padding: 10px 14px;
+      background: var(--line);
+      border-radius: 8px 8px 0 0;
+      font-weight: 700;
+    }
+    tbody td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+
+    /* ── Tree ── */
+    .tree {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .tree-node {
+      padding: 14px 18px;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .tree-node .q {
+      font-weight: 800;
+      font-size: .93rem;
+      color: var(--accent-dark);
+      min-width: 220px;
+    }
+    .arrow-label {
+      font-weight: 750;
+      color: var(--accent);
+      font-size: .84rem;
+    }
+
+    /* ── Scenarios ── */
+    .scenario {
+      background: #f9fafb;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 20px 24px;
+      margin-top: 18px;
+    }
+    .scenario h3 { margin-top: 0; font-size: 1rem; }
+    .code-snippet pre {
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: .82rem;
+      padding: 14px 18px;
+      margin: 10px 0;
+    }
+    .ask {
+      font-weight: 700;
+      margin: 12px 0 8px;
+      color: var(--ink);
+    }
+
+    label {
+      display: block;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: .92rem;
+      transition: background .12s;
+      margin-bottom: 4px;
+      border: 1px solid transparent;
+    }
+    label:hover { background: var(--line); }
+
+    .btn {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 8px 20px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: .88rem;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .btn:hover { background: var(--accent-dark); }
+
+    .reveal {
+      margin-top: 14px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      font-size: .89rem;
+      line-height: 1.55;
+      display: none;
+    }
+    .reveal.show { display: block; }
+    .reveal.correct { background: var(--good-bg); border: 1px solid #6ee7b7; color: var(--good); }
+    .reveal.incorrect { background: var(--bad-bg); border: 1px solid #fca5a5; color: var(--bad); }
+
+    /* ── Badge (for feedback) ── */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 750;
+      font-size: .82rem;
+    }
+    .badge-vo { background: var(--pill-vo); color: #065f46; }
+    .badge-dto { background: var(--pill-dto); color: #92400e; }
+    .badge-primitive { background: var(--pill-primitive); color: #475569; }
+
+    /* ── Quote ── */
+    blockquote {
+      border-left: 3px solid var(--accent);
+      padding: 10px 18px;
+      margin: 16px 0;
+      font-style: italic;
+      color: var(--muted);
+      background: var(--accent-soft);
+      border-radius: 0 10px 10px 0;
+    }
+
+    /* ── Footer ── */
+    .footer-note {
+      text-align: center;
+      color: var(--muted);
+      font-size: .82rem;
+      margin-top: 40px;
+      padding: 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    /* ── Highlight grid ── */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 16px;
+    }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .grid-card {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .grid-card h4 {
+      font-size: .95rem;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ── Vo vs Dto highlight ── */
+    .vo-card { border-top: 3px solid #059669; }
+    .dto-card { border-top: 3px solid #d97706; }
+  </style>
+</head>
+<body>
+
+<main>
+
+  <!-- ═══════════ HERO ═══════════ -->
+  <header class="hero">
+    <div class="eyebrow">Lição 0004 — DDD aplicado a Laravel</div>
+    <h1>Value Objects e Linguagem Ubíqua</h1>
+    <p>
+      Como extrair conceitos do domínio para dentro do código e eliminar a "obsessão por primitivos".
+      Quando um dado tem <em>significado de negócio</em> — e não só um tipo — ele merece uma classe própria.
+    </p>
+  </header>
+
+  <!-- ═══════════ 1. LINGUAGEM UBÍQUA ═══════════ -->
+  <article class="card">
+    <h2>1. O que é Linguagem Ubíqua?</h2>
+
+    <blockquote>
+      "A Linguagem Ubíqua é um vocabulário compartilhado por desenvolvedores e especialistas de domínio. As mesmas palavras significam a mesma coisa em conversas, código, documentação e testes."
+      <br><small>— Eric Evans, <em>Domain-Driven Design</em> (2003)</small>
+    </blockquote>
+
+    <p>O problema que a Linguagem Ubíqua resolve é simples e brutal: <strong>o código diz uma coisa, o negócio diz outra.</strong> Quando o Product Owner fala em "cliente VIP", mas o código chama de <code class="inline">user.is_premium = true</code>, você tem uma <strong>falha de tradução</strong>. E cada falha dessas acumula dívida cognitiva.</p>
+
+    <h3>Exemplo concreto: um e-commerce</h3>
+
+    <table>
+      <thead>
+        <tr><th>O que o domínio diz</th><th>Código sem Linguagem Ubíqua</th><th>Código <em>com</em> Linguagem Ubíqua</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>"Pedido foi <strong>faturado</strong>"</td>
+          <td><code class="inline">$order->status = 'invoiced'</code></td>
+          <td><code class="inline">$order->markAsInvoiced()</code></td>
+        </tr>
+        <tr>
+          <td>"Cliente tem <strong>crédito</strong> de R$50"</td>
+          <td><code class="inline">$user->credit_amount = 50.00</code></td>
+          <td><code class="inline">$user->addCredit(Money::BRL(5000))</code></td>
+        </tr>
+        <tr>
+          <td>"Produto está <strong>fora de linha</strong>"</td>
+          <td><code class="inline">$product->active = false</code></td>
+          <td><code class="inline">$product->discontinue()</code></td>
+        </tr>
+        <tr>
+          <td>"<strong>Política de frete grátis</strong> acima de R$200"</td>
+          <td><code class="inline">if ($order->total > 200) ...</code></td>
+          <td><code class="inline">$order->qualifiesForFreeShipping()</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p class="note">
+      <strong>O teste da Linguagem Ubíqua:</strong> se você lesse seu código em voz alta numa reunião com o time de negócio, eles reconheceriam os termos? Se não, você está falando duas línguas diferentes — e alguém vai pagar o preço da tradução.
+    </p>
+
+    <p>Criar uma Linguagem Ubíqua não é um exercício filosófico. É o que permite que <strong>Value Objects</strong> existam — porque um Value Object só faz sentido se ele representa um conceito que o domínio <em>nomeia</em>.</p>
+  </article>
+
+  <!-- ═══════════ 2. VALUE OBJECTS ═══════════ -->
+  <article class="card">
+    <h2>2. O que é um Value Object?</h2>
+
+    <p>Um <strong>Value Object</strong> (Objeto de Valor) é um objeto que representa um conceito do domínio e é definido <em>pelos seus valores</em>, não por uma identidade. Diferente de uma <strong>Entidade</strong> (que tem ID e ciclo de vida), um Value Object é descartável e substituível.</p>
+
+    <div class="grid-2">
+      <div class="grid-card vo-card">
+        <h4><span class="pill pill-vo">VO</span> Value Object</h4>
+        <ul style="padding-left:18px; display:flex; flex-direction:column; gap:4px; font-size:.9rem;">
+          <li>Não tem <strong>ID</strong></li>
+          <li><strong>Imutável</strong> — nunca muda depois de criado</li>
+          <li>Igualdade é por <strong>valor</strong> (todos os campos)</li>
+          <li>Auto-valida — impõe <strong>invariantes</strong></li>
+          <li>Ex: <code class="inline">Money</code>, <code class="inline">Email</code>, <code class="inline">Cpf</code>, <code class="inline">Address</code></li>
+        </ul>
+      </div>
+      <div class="grid-card" style="border-top:3px solid #2563eb;">
+        <h4><span class="pill pill-model">Entity</span> Entidade</h4>
+        <ul style="padding-left:18px; display:flex; flex-direction:column; gap:4px; font-size:.9rem;">
+          <li>Tem <strong>ID</strong> (identidade persistente)</li>
+          <li><strong>Mutável</strong> — muda de estado ao longo do tempo</li>
+          <li>Igualdade é por <strong>ID</strong></li>
+          <li>Ciclo de vida gerenciado (criar, atualizar, deletar)</li>
+          <li>Ex: <code class="inline">User</code>, <code class="inline">Order</code>, <code class="inline">Product</code></li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 style="margin-top:24px;">Anatomia de um Value Object em PHP</h3>
+    <pre>// ✅ Value Object: Email — imutável, auto-validável, igual por valor
+final readonly class Email
+{
+    private function __construct(
+        private string $value,
+    ) {}
+
+    /** Factory method — valida e cria. Se inválido, lança exceção. */
+    public static function fromString(string $email): self
+    {
+        $normalized = strtolower(trim($email));
+
+        if (! filter_var($normalized, FILTER_VALIDATE_EMAIL)) {
+            throw new InvalidArgumentException("Email inválido: {$email}");
+        }
+
+        return new self($normalized);
+    }
+
+    /** Valor bruto para persistência (cast do Eloquent) */
+    public function toString(): string
+    {
+        return $this->value;
+    }
+
+    /** Domínio (ex: gmail.com) */
+    public function domain(): string
+    {
+        return substr($this->value, strrpos($this->value, '@') + 1);
+    }
+
+    public function equals(self $other): bool
+    {
+        return $this->value === $other->value;
+    }
+}
+
+// Uso:
+$email = Email::fromString('  Joao@Empresa.COM  '); // → "joao@empresa.com"
+$email->domain();  // → "empresa.com"
+$email->equals(Email::fromString('joao@empresa.com')); // → true</pre>
+
+    <p class="note">
+      <strong>Os pilares de um Value Object bem modelado:</strong> ① <code class="inline">private constructor</code> + factory method (só nasce válido); ② <code class="inline">readonly</code> (imutável — PHP 8.2+ permite <code class="inline">final readonly class</code>); ③ método <code class="inline">equals()</code> (compara por valor); ④ comportamento de domínio — não só getters.
+    </p>
+  </article>
+
+  <!-- ═══════════ 3. VO vs DTO ═══════════ -->
+  <article class="card">
+    <h2>3. Value Object vs DTO — a diferença que o código não perdoa</h2>
+
+    <p>Esta é provavelmente a confusão mais comum — e mais cara — em arquitetura Laravel. Você já viu DTOs na <strong>Lição 0002</strong>. Agora é hora de entender quando um dado vai <em>além</em> de um DTO.</p>
+
+    <div class="grid-2">
+      <div class="grid-card dto-card">
+        <h4><span class="pill pill-dto">DTO</span> Data Transfer Object</h4>
+        <ul style="padding-left:18px; display:flex; flex-direction:column; gap:4px; font-size:.9rem;">
+          <li><strong>Transporta</strong> dados entre camadas</li>
+          <li>Não impõe <strong>invariantes de negócio</strong></li>
+          <li>A validação já foi feita pelo Form Request</li>
+          <li>Pode ser mutável (embora imutável seja preferível)</li>
+          <li>Pertence à <strong>infraestrutura</strong> (camada de aplicação)</li>
+          <li>Ex: <code class="inline">CreateOrderDTO</code>, <code class="inline">UserFiltersDTO</code></li>
+        </ul>
+      </div>
+      <div class="grid-card vo-card">
+        <h4><span class="pill pill-vo">VO</span> Value Object</h4>
+        <ul style="padding-left:18px; display:flex; flex-direction:column; gap:4px; font-size:.9rem;">
+          <li><strong>Representa</strong> um conceito do domínio</li>
+          <li><strong>Impõe invariantes</strong> — nunca existe em estado inválido</li>
+          <li>A validação é <strong>parte do objeto</strong> (não delegada ao Form Request)</li>
+          <li><strong>Sempre imutável</strong></li>
+          <li>Pertence ao <strong>domínio</strong></li>
+          <li>Ex: <code class="inline">Money</code>, <code class="inline">Email</code>, <code class="inline">OrderStatus</code></li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 style="margin-top:24px;">A pergunta que decide</h3>
+
+    <blockquote>
+      "Se eu tirar este objeto do contexto HTTP (Controller, Form Request, Inertia response), ele ainda faz sentido? Ele ainda protege o domínio de dados inválidos?"
+    </blockquote>
+
+    <p><strong>DTO</strong> só faz sentido <em>entre camadas</em>. Ele nasce no Controller (a partir de um Form Request) e morre na Action. Se você remover o Controller, o DTO desaparece — o domínio nem sabe que ele existe.</p>
+
+    <p><strong>Value Object</strong> faz sentido <em>no domínio</em>. Ele pode ser usado pelo Controller, pela Action, pelo Service, pelo Model — e continua significando a mesma coisa. Se você trocar o framework, o Value Object sobrevive.</p>
+
+    <pre>// ❌ ERRO: DTO tentando ser Value Object — sem invariante de negócio
+class MoneyDto
+{
+    public function __construct(
+        public float $amount,   // float?! arredondamento vai te machucar
+        public string $currency, // "BRL"? "brl"? "R$"? sem validação
+    ) {}
+}
+
+// ✅ CERTO: Value Object de verdade
+final readonly class Money
+{
+    private function __construct(
+        private int $amountInCents,    // int elimina problema de float
+        private string $currency,      // sempre ISO 4217 (3 letras maiúsculas)
+    ) {}
+
+    public static function BRL(int $amountInCents): self
+    {
+        return new self($amountInCents, 'BRL');
+    }
+
+    public static function USD(int $amountInCents): self
+    {
+        return new self($amountInCents, 'USD');
+    }
+
+    public function add(self $other): self
+    {
+        if ($this->currency !== $other->currency) {
+            throw new InvalidArgumentException('Não pode somar moedas diferentes');
+        }
+        return new self($this->amountInCents + $other->amountInCents, $this->currency);
+    }
+
+    public function toReais(): string
+    {
+        return 'R$ ' . number_format($this->amountInCents / 100, 2, ',', '.');
+    }
+
+    public function inCents(): int { return $this->amountInCents; }
+    public function currency(): string { return $this->currency; }
+}
+
+// Uso:
+$total = Money::BRL(15000)         // R$ 150,00
+    ->add(Money::BRL(9950));       // + R$ 99,50 = R$ 249,50
+
+$total->toReais();                 // "R$ 249,50"
+$total->inCents();                 // 24950</pre>
+
+    <p class="note">
+      <strong>Dica prática:</strong> Um Value Object <strong>nunca</strong> deve aceitar dados brutos do request sem validação. O Form Request valida a <em>forma</em> (é um número? tem 2 casas decimais?), o Value Object valida o <em>significado</em> (o total pode ser negativo? posso somar BRL com USD?). São camadas diferentes de proteção.
+    </p>
+  </article>
+
+  <!-- ═══════════ 4. DECISION TREE ═══════════ -->
+  <article class="card">
+    <h2>4. O decision tree: primitivo, DTO, Value Object ou Entidade?</h2>
+    <p>Quando você encontra um dado no código e não sabe como modelá-lo, faça estas perguntas na ordem:</p>
+
+    <div class="tree">
+      <div class="tree-node">
+        <span class="q">① O dado tem identidade própria?</span>
+        <span>Precisa ser rastreado ao longo do tempo? Tem ID? É um <code class="inline">User</code>, <code class="inline">Order</code>, <code class="inline">Product</code>?</span>
+        <span class="arrow-label">→ Sim</span>
+        <span class="pill pill-model">Entidade (Model)</span>
+      </div>
+      <div class="tree-node">
+        <span class="q">② O dado impõe regras de negócio?</span>
+        <span>Ex: "CPF válido", "e-mail com formato correto", "preço nunca negativo", "data de fim ≥ data de início"?</span>
+        <span class="arrow-label">→ Sim</span>
+        <span class="pill pill-vo">Value Object</span>
+        <span style="color:var(--muted); margin-left:6px;">— o domínio protege a si mesmo</span>
+      </div>
+      <div class="tree-node">
+        <span class="q">③ O dado só transporta valores entre camadas?</span>
+        <span>Ex: payload do request, filtros de busca, dados de resposta de API? A validação já ocorreu antes (Form Request)?</span>
+        <span class="arrow-label">→ Sim</span>
+        <span class="pill pill-dto">DTO</span>
+        <span style="color:var(--muted); margin-left:6px;">— contrato de transporte</span>
+      </div>
+      <div class="tree-node">
+        <span class="q">④ É só um valor escalar sem significado de domínio?</span>
+        <span>Ex: uma string de descrição, um inteiro de contagem, um booleano de flag?</span>
+        <span class="arrow-label">→ Sim</span>
+        <span class="pill pill-primitive">Primitivo</span>
+        <span style="color:var(--muted); margin-left:6px;">— mantenha simples</span>
+      </div>
+    </div>
+
+    <p class="note" style="margin-top:20px;">
+      <strong>Hierarquia de complexidade:</strong> Primitivo → DTO → Value Object → Entidade. Conforme o dado ganha significado de domínio, ele "sobe" nessa hierarquia. A arte está em não modelar um primitivo como Value Object (overengineering) nem um Value Object como primitivo (domínio anêmico).
+    </p>
+  </article>
+
+  <!-- ═══════════ 5. VALUE OBJECTS NO LARAVEL ═══════════ -->
+  <article class="card">
+    <h2>5. Value Objects no ecossistema Laravel</h2>
+
+    <h3>5.1 Casts nativos do Eloquent</h3>
+    <p>O Laravel permite que você defina <strong>casts customizados</strong> que convertem automaticamente entre o valor no banco e o Value Object. Isso mantém o domínio rico sem poluir o Model.</p>
+
+    <pre>// Cast customizado: MoneyCast
+class MoneyCast implements CastsAttributes
+{
+    /** DB → Value Object */
+    public function get($model, string $key, $value, array $attributes): ?Money
+    {
+        if ($value === null) return null;
+        return Money::BRL((int) $value); // armazenamos em centavos (int)
+    }
+
+    /** Value Object → DB */
+    public function set($model, string $key, $value, array $attributes): ?int
+    {
+        if ($value === null) return null;
+        if (! $value instanceof Money) {
+            throw new InvalidArgumentException('Esperado Money, recebeu ' . gettype($value));
+        }
+        return $value->inCents();
+    }
+}
+
+// No Model:
+class Order extends Model
+{
+    protected function casts(): array
+    {
+        return [
+            'total' => MoneyCast::class,       // DB: 24950 → VO: Money::BRL(24950)
+            'shipping_cost' => MoneyCast::class,
+        ];
+    }
+}
+
+// Uso transparente:
+$order = Order::find(1);
+$order->total->toReais();           // "R$ 249,50"
+$order->total->add($order->shipping_cost);</pre>
+
+    <h3 style="margin-top:24px;">5.2 Casts nativos para Value Objects comuns</h3>
+    <p>O Laravel oferece casts built-in que já funcionam como Value Objects para tipos comuns. Use-os sempre que possível — não reinvente a roda.</p>
+
+    <table>
+      <thead>
+        <tr><th>Cast do Laravel</th><th>O que faz</th><th>Exemplo de uso</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code class="inline">AsEnumCollection</code></td>
+          <td>Converte coluna JSON para coleção de Enums (PHP 8.1+)</td>
+          <td><code class="inline">'roles' => AsEnumCollection::of(UserRole::class)</code></td>
+        </tr>
+        <tr>
+          <td><code class="inline">AsArrayObject</code></td>
+          <td>Garante que coluna JSON seja sempre um ArrayObject, nunca array</td>
+          <td><code class="inline">'metadata' => AsArrayObject::class</code></td>
+        </tr>
+        <tr>
+          <td><code class="inline">AsStringable</code></td>
+          <td>Converte para Stringable — permite <code class="inline">->slug()</code>, <code class="inline">->limit()</code>, etc.</td>
+          <td><code class="inline">'slug' => AsStringable::class</code></td>
+        </tr>
+        <tr>
+          <td><code class="inline">AsEncryptedCollection</code></td>
+          <td>Descriptografa automaticamente coluna JSON</td>
+          <td><code class="inline">'secrets' => AsEncryptedCollection::class</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 style="margin-top:24px;">5.3 Enums do PHP como Value Objects simples</h3>
+    <p>Enums nativos do PHP 8.1+ são o Value Object mais subestimado. Um enum <strong>já é imutável, auto-contido e validado em tempo de compilação</strong>.</p>
+
+    <pre>// ✅ Enum como Value Object para status de pedido
+enum OrderStatus: string
+{
+    case Pending = 'pending';
+    case Confirmed = 'confirmed';
+    case Shipped = 'shipped';
+    case Delivered = 'delivered';
+    case Cancelled = 'cancelled';
+
+    /** Invariante de domínio: quais transições são permitidas? */
+    public function canTransitionTo(self $target): bool
+    {
+        return in_array($target, $this->allowedTransitions(), true);
+    }
+
+    private function allowedTransitions(): array
+    {
+        return match($this) {
+            self::Pending    => [self::Confirmed, self::Cancelled],
+            self::Confirmed  => [self::Shipped, self::Cancelled],
+            self::Shipped    => [self::Delivered],
+            self::Delivered,
+            self::Cancelled  => [],
+        };
+    }
+}
+
+// No Model:
+class Order extends Model
+{
+    protected function casts(): array
+    {
+        return ['status' => OrderStatus::class];
+    }
+}
+
+// Uso:
+if (! $order->status->canTransitionTo(OrderStatus::Shipped)) {
+    throw new InvalidOrderTransitionException($order->status, OrderStatus::Shipped);
+}</pre>
+
+    <h3 style="margin-top:24px;">5.4 Pacote spatie/laravel-data</h3>
+    <p>O pacote <code class="inline">spatie/laravel-data</code> permite criar DTOs <strong>e</strong> Value Objects com regras de validação declarativas. É uma ponte prática entre o mundo DTO e o mundo VO quando você quer começar simples e evoluir.</p>
+
+    <pre>use Spatie\LaravelData\Data;
+
+// spatie/laravel-data como Value Object leve
+class Price extends Data
+{
+    public function __construct(
+        public readonly int $amount_in_cents,
+        public readonly string $currency,
+    ) {
+        // invariante no construtor
+        if ($amount_in_cents < 0) {
+            throw new InvalidArgumentException('Preço não pode ser negativo');
+        }
+    }
+}</pre>
+
+    <p class="note">
+      <strong>cite:</strong> <a href="https://matthiasnoback.nl/2022/09/is-it-a-dto-or-a-value-object/" target="_blank" rel="noopener">Matthias Noback — Is it a DTO or a Value Object?</a> é o artigo definitivo sobre essa distinção. Leitura recomendada de 8 minutos.
+    </p>
+  </article>
+
+  <!-- ═══════════ 6. SCENARIOS ═══════════ -->
+  <article class="card">
+    <h2>6. Pratique: Primitivo, DTO ou Value Object?</h2>
+    <p>Para cada cenário, escolha o destino correto e clique em <strong>Verificar</strong>.</p>
+
+    <!-- Scenario A -->
+    <div class="scenario" id="scenarioA">
+      <h3>Cenário A — CPF no cadastro de cliente</h3>
+      <div class="code-snippet"><pre>// O sistema precisa armazenar o CPF do cliente.
+// Requisitos do domínio:
+// - Deve ter 11 dígitos
+// - Dígitos verificadores devem ser válidos
+// - Armazenar sem pontuação (só números)
+// - Exibir formatado (xxx.xxx.xxx-xx)</pre></div>
+      <p class="ask">Como modelar o CPF?</p>
+      <label><input type="radio" name="sa" value="vo" /> <span class="pill pill-vo">Value Object</span> — classe <code class="inline">Cpf</code> com validação e formatação</label>
+      <label><input type="radio" name="sa" value="dto" /> <span class="pill pill-dto">DTO</span> — <code class="inline">CustomerData</code> com campo <code class="inline">cpf: string</code></label>
+      <label><input type="radio" name="sa" value="primitive" /> <span class="pill pill-primitive">Primitivo</span> — <code class="inline">string $cpf</code> com validação no Form Request</label>
+      <button class="btn" onclick="check('sa', 'vo', 'sa-feedback')">Verificar</button>
+      <div id="sa-feedback" class="reveal"></div>
+    </div>
+
+    <!-- Scenario B -->
+    <div class="scenario" id="scenarioB">
+      <h3>Cenário B — Dados do request de criação de produto</h3>
+      <div class="code-snippet"><pre>// O Controller recebe do form:
+// {
+//   "name": "Camiseta Preta",
+//   "sku": "CAM-PRE-001",
+//   "base_price": 7990,    // centavos
+//   "category_id": 12,
+//   "tags": ["algodão", "básica"]
+// }
+// A validação já foi feita pelo StoreProductRequest.
+// A Action CreateProductAction precisa receber esses dados.</pre></div>
+      <p class="ask">Como passar esses dados do Controller para a Action?</p>
+      <label><input type="radio" name="sb" value="vo" /> <span class="pill pill-vo">Value Object</span> — criar um <code class="inline">ProductData</code> que valida invariantes de negócio</label>
+      <label><input type="radio" name="sb" value="dto" /> <span class="pill pill-dto">DTO</span> — <code class="inline">CreateProductDTO</code> só transporta os dados validados</label>
+      <label><input type="radio" name="sb" value="primitive" /> <span class="pill pill-primitive">Primitivos</span> — passar cada campo como argumento separado</label>
+      <button class="btn" onclick="check('sb', 'dto', 'sb-feedback')">Verificar</button>
+      <div id="sb-feedback" class="reveal"></div>
+    </div>
+
+    <!-- Scenario C -->
+    <div class="scenario" id="scenarioC">
+      <h3>Cenário C — E-mail do usuário</h3>
+      <div class="code-snippet"><pre>// O e-mail aparece em dezenas de lugares no sistema:
+// - Cadastro (precisa ser validado)
+// - Login (usado como identificador)
+// - Recuperação de senha
+// - Envio de notificações
+// - Perfil do usuário
+// - Exportação de relatórios
+//
+// Invariantes: formato RFC 5322, sempre lowercase,
+// domínio extraível, nunca nulo depois de cadastrado.</pre></div>
+      <p class="ask">Como modelar o e-mail?</p>
+      <label><input type="radio" name="sc" value="vo" /> <span class="pill pill-vo">Value Object</span> — classe <code class="inline">Email</code> imutável, auto-validável</label>
+      <label><input type="radio" name="sc" value="dto" /> <span class="pill pill-dto">DTO</span> — campo <code class="inline">email: string</code> no <code class="inline">RegisterUserDTO</code></label>
+      <label><input type="radio" name="sc" value="primitive" /> <span class="pill pill-primitive">Primitivo</span> — <code class="inline">string $email</code> com <code class="inline">email:rfc,dns</code> no Form Request</label>
+      <button class="btn" onclick="check('sc', 'vo', 'sc-feedback')">Verificar</button>
+      <div id="sc-feedback" class="reveal"></div>
+    </div>
+
+    <!-- Scenario D -->
+    <div class="scenario" id="scenarioD">
+      <h3>Cenário D — Nome do produto</h3>
+      <div class="code-snippet"><pre>// O nome do produto é uma string como "Camiseta Algodão Premium".
+// O único requisito é que tenha entre 3 e 200 caracteres.
+// Não há formatação especial, não há invariante de domínio,
+// não há comportamento associado ao nome.
+// A validação de tamanho já está no Form Request.</pre></div>
+      <p class="ask">Como modelar o nome do produto?</p>
+      <label><input type="radio" name="sd" value="vo" /> <span class="pill pill-vo">Value Object</span> — <code class="inline">ProductName</code> com validação de tamanho</label>
+      <label><input type="radio" name="sd" value="dto" /> <span class="pill pill-dto">DTO</span> — campo <code class="inline">name: string</code> no <code class="inline">CreateProductDTO</code></label>
+      <label><input type="radio" name="sd" value="primitive" /> <span class="pill pill-primitive">Primitivo</span> — <code class="inline">string $name</code> — é só uma string, sem comportamento de domínio</label>
+      <button class="btn" onclick="check('sd', 'primitive', 'sd-feedback')">Verificar</button>
+      <div id="sd-feedback" class="reveal"></div>
+    </div>
+
+    <!-- Scenario E — tricky: Money -->
+    <div class="scenario" id="scenarioE">
+      <h3>Cenário E — Preço e moeda (armadilha clássica)</h3>
+      <div class="code-snippet"><pre>// O sistema lida com preços em múltiplos contextos:
+// - Exibição no catálogo: "R$ 79,90"
+// - Cálculo do carrinho: soma de itens + frete - desconto
+// - Integração com gateway: enviar em centavos (7990)
+// - Relatório financeiro: somar totais, garantir mesma moeda
+//
+// O código atual usa float em tudo e tem bugs de R$ 0,01.</pre></div>
+      <p class="ask">Como modelar o conceito de dinheiro?</p>
+      <label><input type="radio" name="se" value="vo" /> <span class="pill pill-vo">Value Object</span> — classe <code class="inline">Money</code> com amount em centavos (int) + currency</label>
+      <label><input type="radio" name="se" value="dto" /> <span class="pill pill-dto">DTO</span> — <code class="inline">PriceData</code> com <code class="inline">amount: float</code> e <code class="inline">currency: string</code></label>
+      <label><input type="radio" name="se" value="primitive" /> <span class="pill pill-primitive">Primitivo</span> — usar <code class="inline">int</code> para centavos e <code class="inline">string</code> para moeda em cada lugar</label>
+      <button class="btn" onclick="check('se', 'vo', 'se-feedback')">Verificar</button>
+      <div id="se-feedback" class="reveal"></div>
+    </div>
+
+    <script>
+      const explanations = {
+        sa: {
+          vo: '✅ Correto! <span class="badge badge-vo">Value Object</span>. CPF tem um invariante de domínio forte (dígitos verificadores) que vai além da validação HTTP. Além disso, o comportamento de formatação (xxx.xxx.xxx-xx vs 11 dígitos) justifica uma classe própria. Se você usar só string, o dia que alguém no front-end esperar CPF formatado e receber só números (ou vice-versa), você descobre o bug em produção.',
+          dto: '⚠️ Um DTO com campo <code class="inline">cpf: string</code> resolve o transporte, mas não protege o domínio. Se uma Action receber um CPF inválido (ex: veio de um job, não de um Form Request), não há nada impedindo o dado inválido de chegar ao banco. O Value Object garante que <strong>nenhum</strong> caminho de código cria um CPF inválido.',
+          primitive: '❌ String pura é a causa mais comum de "CPF inválido no banco". A validação no Form Request protege <strong>uma</strong> porta de entrada (HTTP). Mas se o CPF vier de uma API, de um import CSV, de um comando artisan? Cada porta de entrada precisa reimplementar a validação — e alguém <strong>vai</strong> esquecer.'
+        },
+        sb: {
+          dto: '✅ Correto! <span class="badge badge-dto">DTO</span>. Esse é o caso de uso clássico de DTO: transportar dados validados do Controller para a Action. Os dados não têm invariantes de domínio (o <code class="inline">base_price</code> em centavos já é um int, o Form Request já validou o range). O DTO só empacota e entrega. Nada mais.',
+          vo: '⚠️ Overengineering. Se você criar um Value Object para cada campo do request, seu domínio vai virar uma fábrica de classes minúsculas sem comportamento real. A pergunta é: esse dado tem <strong>comportamento de domínio</strong>? <code class="inline">base_price</code> isolado não tem — é só um número. Só vira Value Object quando combinado com <code class="inline">currency</code> (ex: <code class="inline">Money</code>).',
+          primitive: '⚠️ Funciona para 2 ou 3 parâmetros. Para 5 ou mais, passar argumentos soltos vira bagunça — você erra a ordem, o IDE não te avisa, e refatorar vira um pesadelo. O DTO existe exatamente para evitar isso: um objeto nomeado que o IDE consegue autocompletar.'
+        },
+        sc: {
+          vo: '✅ Correto! <span class="badge badge-vo">Value Object</span>. E-mail é o exemplo canônico de Value Object. Ele é usado em <strong>dezenas</strong> de lugares, tem invariante de formato, e tem comportamento associado (<code class="inline">domain()</code>, normalização lowercase). Se você usar string, cada lugar que tocar no e-mail precisa reimplementar <code class="inline">strtolower(trim())</code> — e você <strong>vai</strong> ter e-mails duplicados com capitalização diferente.',
+          dto: '⚠️ Um DTO pode <strong>conter</strong> um Value Object. Ex: <code class="inline">RegisterUserDTO(email: Email, name: string)</code>. Mas o DTO em si não valida o formato do e-mail — ele só carrega o Value Object (que já nasceu válido). O DTO é a casca; o VO é o recheio.',
+          primitive: '❌ String pura para e-mail é a causa #1 de "usuário não recebe e-mail" e "duplicata de cadastro com case diferente". A validação <code class="inline">email:rfc,dns</code> do Laravel é boa, mas só funciona no request HTTP. No momento em que o e-mail chega a um Job ou Command, a validação se perdeu.'
+        },
+        sd: {
+          primitive: '✅ Correto! <span class="badge badge-primitive">Primitivo</span>. Nem todo dado merece uma classe. O nome do produto é uma string sem invariante de domínio — ele não tem formato específico, não tem comportamento, não é usado em cálculos. Criar um <code class="inline">ProductName</code> Value Object aqui seria <strong>overengineering</strong>: uma classe com 20 linhas que só faz <code class="inline">return $this->value</code>. O Form Request já garante o tamanho mínimo e máximo.',
+          dto: '⚠️ Correto em parte — o nome <strong>vai</strong> estar dentro do <code class="inline">CreateProductDTO</code> como <code class="inline">string</code>. Mas modelar o nome como um DTO separado é exagero. O DTO é o pacote inteiro (todos os campos do request), não cada campo individual.',
+          vo: '❌ Overengineering clássico. Criar uma classe <code class="inline">ProductName</code> que só valida strlen(3, 200) é duplicar o que o Form Request já faz. Value Objects brilham quando há <strong>comportamento de domínio</strong> — e "ter entre 3 e 200 caracteres" é validação de input, não regra de negócio. Se um dia o nome do produto precisar de slug automático ou normalização Unicode, <em>aí</em> vira Value Object.'
+        },
+        se: {
+          vo: '✅ Correto! <span class="badge badge-vo">Value Object</span>. Dinheiro é o Value Object mais universal em sistemas de negócio. Três razões: ① <strong>composição</strong> — amount e currency são inseparáveis (R$ 100 + US$ 10 não faz sentido); ② <strong>invariante aritmético</strong> — somar requer mesma moeda, valor nunca negativo para preços; ③ <strong>representação múltipla</strong> — o mesmo valor é 7990 (centavos para o banco), "R$ 79,90" (tela), 79.90 (API JSON). Um Value Object encapsula essas três representações.',
+          dto: '❌ Um <code class="inline">PriceData</code> com <code class="inline">amount: float</code> é exatamente o tipo de código que gera bugs de R$ 0,01. Float não representa valores decimais com precisão — <code class="inline">0.1 + 0.2 !== 0.3</code> em float. Usar int (centavos) é obrigatório para dinheiro. Além disso, um DTO não impede que alguém some BRL com USD — o Value Object impede.',
+          primitive: '❌ Usar <code class="inline">int</code> para centavos em cada lugar <strong>funciona</strong> (e é melhor que float), mas espalha a responsabilidade de "não somar moedas diferentes" por todo o código. O Value Object centraliza essa proteção. Custo: 40 linhas de classe. Benefício: impossível criar bugs de moeda.'
+        }
+      };
+
+      function check(groupName, correctAnswer, feedbackId) {
+        const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+        const feedback = document.getElementById(feedbackId);
+        if (!selected) {
+          feedback.className = 'reveal show incorrect';
+          feedback.innerHTML = '⚠️ Selecione uma opção antes de verificar.';
+          return;
+        }
+        if (selected.value === correctAnswer) {
+          feedback.className = 'reveal show correct';
+          feedback.innerHTML = explanations[groupName][correctAnswer];
+        } else {
+          feedback.className = 'reveal show incorrect';
+          feedback.innerHTML = explanations[groupName][selected.value] + '<br><br><strong>Resposta correta:</strong> ' + explanations[groupName][correctAnswer];
+        }
+      }
+    </script>
+  </article>
+
+  <!-- ═══════════ 7. TABELA COMPARATIVA ═══════════ -->
+  <article class="card">
+    <h2>7. Tabela comparativa final</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Critério</th>
+          <th><span class="pill pill-primitive">Primitivo</span></th>
+          <th><span class="pill pill-dto">DTO</span></th>
+          <th><span class="pill pill-vo">Value Object</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Propósito</strong></td>
+          <td>Armazenar um valor simples</td>
+          <td>Transportar dados entre camadas</td>
+          <td>Representar um conceito do domínio</td>
+        </tr>
+        <tr>
+          <td><strong>Invariantes</strong></td>
+          <td>Nenhum</td>
+          <td>Nenhum — a validação já ocorreu</td>
+          <td><strong>Sim</strong> — nunca existe em estado inválido</td>
+        </tr>
+        <tr>
+          <td><strong>Mutabilidade</strong></td>
+          <td>N/A</td>
+          <td>Preferível imutável, mas tolera mutável</td>
+          <td><strong>Sempre imutável</strong></td>
+        </tr>
+        <tr>
+          <td><strong>Igualdade</strong></td>
+          <td>Por valor (PHP built-in)</td>
+          <td>Por valor (mas raramente comparado)</td>
+          <td><strong>Por valor</strong> — método <code class="inline">equals()</code></td>
+        </tr>
+        <tr>
+          <td><strong>Identidade</strong></td>
+          <td>Nenhuma</td>
+          <td>Nenhuma</td>
+          <td>Nenhuma — se tem ID, é Entidade</td>
+        </tr>
+        <tr>
+          <td><strong>Comportamento</strong></td>
+          <td>Zero</td>
+          <td>Zero (só getters/setters)</td>
+          <td><strong>Sim</strong> — métodos de domínio</td>
+        </tr>
+        <tr>
+          <td><strong>Camada</strong></td>
+          <td>Qualquer</td>
+          <td>Infraestrutura / Aplicação</td>
+          <td><strong>Domínio</strong></td>
+        </tr>
+        <tr>
+          <td><strong>Exemplo</strong></td>
+          <td><code class="inline">string $name</code></td>
+          <td><code class="inline">CreateOrderDTO</code></td>
+          <td><code class="inline">Money</code>, <code class="inline">Email</code>, <code class="inline">Cpf</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </article>
+
+  <!-- ═══════════ 8. SINAIS DE ALERTA ═══════════ -->
+  <article class="card">
+    <h2>8. Sinais de alerta: quando seu código precisa de Value Objects</h2>
+
+    <table>
+      <thead>
+        <tr><th>Sinal</th><th>Exemplo de código doente</th><th>O Value Object que resolve</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Primitive Obsession</strong></td>
+          <td><code class="inline">function checkout(float $total, string $currency, string $coupon)</code> — 3 parâmetros que sempre andam juntos</td>
+          <td><code class="inline">Money</code> (amount + currency)</td>
+        </tr>
+        <tr>
+          <td><strong>Validação duplicada</strong></td>
+          <td><code class="inline">filter_var($email, FILTER_VALIDATE_EMAIL)</code> em 8 arquivos diferentes</td>
+          <td><code class="inline">Email::fromString($input)</code> — valida uma vez</td>
+        </tr>
+        <tr>
+          <td><strong>Conversão espalhada</strong></td>
+          <td><code class="inline">number_format($cents / 100, 2, ',', '.')</code> em cada blade, controller e PDF</td>
+          <td><code class="inline">$money->toReais()</code></td>
+        </tr>
+        <tr>
+          <td><strong>Operação sem sentido</strong></td>
+          <td><code class="inline">$totalBRL + $totalUSD</code> — compila, mas é errado</td>
+          <td><code class="inline">$money->add($other)</code> — lança exceção se moedas diferentes</td>
+        </tr>
+        <tr>
+          <td><strong>String com estrutura</strong></td>
+          <td><code class="inline">$cep = '01310-100'; str_replace('-', '', $cep)</code> em todo lugar</td>
+          <td><code class="inline">Cep::fromString('01310-100')->digits()</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p class="note" style="margin-top:16px;">
+      <strong>Regra de bolso:</strong> se você está repetindo a mesma validação, conversão ou operação em mais de 2 lugares, esse dado merece uma classe. Comece com um DTO. Se você perceber que o dado tem <strong>invariantes de negócio</strong> que sobrevivem fora do request HTTP, extraia um Value Object.
+    </p>
+  </article>
+
+  <!-- ═══════════ 9. PRÓXIMOS PASSOS ═══════════ -->
+  <article class="card">
+    <h2>9. O que você aprendeu e o que vem depois</h2>
+
+    <p>Nesta lição você aprendeu:</p>
+    <ul style="padding-left:20px; display:flex; flex-direction:column; gap:6px;">
+      <li><strong>Linguagem Ubíqua</strong> é o vocabulário compartilhado entre código e negócio — sem ela, Value Objects não fazem sentido.</li>
+      <li><strong>Value Object</strong> é imutável, auto-validável, sem identidade — modela um conceito do domínio que é definido pelos seus valores.</li>
+      <li>A diferença entre <strong>DTO</strong> (transporte entre camadas, sem invariantes) e <strong>VO</strong> (conceito do domínio, com invariantes).</li>
+      <li>O <strong>decision tree</strong>: Primitivo → DTO → Value Object → Entidade — conforme o dado ganha significado de domínio.</li>
+      <li>Como implementar Value Objects no Laravel: <strong>casts customizados</strong>, <strong>enums PHP 8.1+</strong>, <strong>pacote spatie/laravel-data</strong>.</li>
+    </ul>
+
+    <p style="margin-top:14px;"><strong>O que abrimos de porta para as próximas lições:</strong></p>
+    <ul style="padding-left:20px; display:flex; flex-direction:column; gap:6px;">
+      <li><strong>Aggregates e Bounded Contexts</strong> — como agrupar Entidades e Value Objects em fronteiras de consistência.</li>
+      <li><strong>Domain Events</strong> — como Value Objects podem disparar eventos de domínio quando algo significativo acontece.</li>
+      <li><strong>Exemplo prático completo</strong> — juntar Controller, FormRequest, DTO, Value Object, Action, Service, Model e Resource num fluxo real de e-commerce.</li>
+      <li><strong>Multi-tenancy</strong> — como Value Objects (ex: TenantId) ajudam a isolar dados entre tenants.</li>
+    </ul>
+
+    <blockquote style="margin-top:18px;">
+      💬 <strong>Dúvidas?</strong> O agente é seu professor. Pergunte sobre qualquer cenário do seu projeto real onde você não sabe se deve usar um Value Object ou um DTO. Traga exemplos de código!
+    </blockquote>
+  </article>
+
+  <!-- ═══════════ FOOTER ═══════════ -->
+  <footer class="footer-note">
+    <p>
+      📄 <strong>Referência rápida:</strong> <a href="../reference/0005-value-objects-cheat-sheet.html">Cheat Sheet de Value Objects</a><br>
+      📚 <strong>Recursos:</strong> <a href="../RESOURCES.md">RESOURCES.md</a> —
+      <em>Domain-Driven Design</em> (Eric Evans), Matthias Noback, spatie/laravel-data<br>
+      👥 <strong>Comunidades:</strong> Laravel.io Forum, Laracasts Discuss, Laravel Discord
+    </p>
+  </footer>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lição 0002 — DTOs: O contrato entre camadas</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --accent-dark: #1d4ed8;
+      --good: #047857;
+      --good-bg: #ecfdf5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+      --code: #111827;
+      --pill-fr: #dbeafe;
+      --pill-dto: #fef3c7;
+      --pill-vo: #d1fae5;
+      --pill-res: #ede9fe;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at top left, #e0f2fe 0, transparent 32rem), var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* ── Header ── */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #5b21b6 50%, #a855f7 100%);
+      color: white;
+      border-radius: 28px;
+      padding: 40px 36px;
+      margin-bottom: 32px;
+      box-shadow: 0 24px 80px rgba(15, 23, 42, 0.18);
+    }
+    .hero .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      font-size: .78rem;
+      font-weight: 800;
+      color: #e9d5ff;
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      font-size: clamp(1.8rem, 4.5vw, 3rem);
+      line-height: 1.14;
+      margin-bottom: 14px;
+    }
+    .hero p { color: #e9d5ff; max-width: 680px; font-size: 1.06rem; }
+
+    /* ── Cards ── */
+    .card {
+      background: rgba(255, 255, 255, .94);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 12px 40px rgba(15, 23, 42, .06);
+    }
+    .card h2 {
+      font-size: 1.35rem;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .card h3 {
+      font-size: 1.05rem;
+      margin-bottom: 8px;
+      margin-top: 20px;
+    }
+
+    /* ── Pills ── */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-weight: 750;
+      font-size: .84rem;
+      white-space: nowrap;
+    }
+    .pill-fr { background: var(--pill-fr); color: #1e3a8a; }
+    .pill-dto { background: var(--pill-dto); color: #92400e; }
+    .pill-vo { background: var(--pill-vo); color: #065f46; }
+    .pill-res { background: var(--pill-res); color: #5b21b6; }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    /* ── Code ── */
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    pre {
+      overflow: auto;
+      background: var(--code);
+      color: #e5e7eb;
+      padding: 18px 20px;
+      border-radius: 14px;
+      line-height: 1.5;
+      font-size: .88rem;
+      margin: 14px 0;
+    }
+    code.inline {
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: .88em;
+    }
+
+    /* ── Boundary diagram ── */
+    .boundary-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 20px 0;
+      font-size: .88rem;
+    }
+    .boundary-box {
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-weight: 700;
+      border: 2px solid;
+    }
+    .boundary-box.http { background: #eff6ff; border-color: #93c5fd; color: #1e3a8a; }
+    .boundary-box.dto { background: #fefce8; border-color: #fde047; color: #92400e; }
+    .boundary-box.domain { background: #f0fdf4; border-color: #86efac; color: #065f46; }
+    .boundary-box.output { background: #f5f3ff; border-color: #c4b5fd; color: #5b21b6; }
+    .boundary-arrow { font-size: 1.3rem; color: var(--muted); }
+
+    /* ── Decision tree ── */
+    .tree {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: .94rem;
+    }
+    .tree-node {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+    }
+    .tree-node .q {
+      font-weight: 800;
+      color: var(--accent-dark);
+      min-width: 140px;
+    }
+    .tree-node .arrow-label {
+      font-weight: 700;
+      color: var(--muted);
+      margin-right: 8px;
+    }
+
+    /* ── Scenario cards ── */
+    .scenario {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 20px 22px;
+      margin-bottom: 14px;
+    }
+    .scenario .code-snippet {
+      background: var(--code);
+      color: #e5e7eb;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: .86rem;
+      margin: 10px 0 12px;
+      overflow: auto;
+    }
+    .scenario .code-snippet pre {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      font-size: .86rem;
+    }
+    .scenario .ask {
+      font-weight: 750;
+      color: var(--accent-dark);
+      margin-bottom: 10px;
+    }
+    .scenario label {
+      display: block;
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background .12s;
+    }
+    .scenario label:hover { background: var(--accent-soft); }
+    .scenario input[type="radio"] { margin-right: 8px; accent-color: var(--accent); }
+
+    .reveal {
+      margin-top: 10px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-weight: 650;
+      display: none;
+      line-height: 1.55;
+    }
+    .reveal.show { display: block; }
+    .reveal.correct { background: var(--good-bg); border: 1px solid #6ee7b7; color: #065f46; }
+    .reveal.incorrect { background: var(--bad-bg); border: 1px solid #fca5a5; color: #991b1b; }
+    .reveal .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: .78rem;
+      font-weight: 800;
+      margin-right: 6px;
+    }
+    .badge-fr { background: var(--pill-fr); color: #1e3a8a; }
+    .badge-dto { background: var(--pill-dto); color: #92400e; }
+    .badge-vo { background: var(--pill-vo); color: #065f46; }
+    .badge-res { background: var(--pill-res); color: #5b21b6; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: white;
+      font-weight: 700;
+      font-size: .9rem;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .btn:hover { background: var(--accent-dark); }
+
+    /* ── Misc ── */
+    .note {
+      border-left: 5px solid var(--accent);
+      background: #eff6ff;
+      padding: 14px 16px;
+      border-radius: 14px;
+      color: #1e3a8a;
+      font-size: .94rem;
+    }
+    .warn {
+      border-left: 5px solid var(--warn);
+      background: var(--warn-bg);
+      padding: 14px 16px;
+      border-radius: 14px;
+      color: #92400e;
+      font-size: .94rem;
+    }
+    .sources {
+      color: var(--muted);
+      font-size: .88rem;
+    }
+    .sources a { color: var(--accent); }
+    .divider {
+      border: none;
+      border-top: 1px solid var(--line);
+      margin: 28px 0;
+    }
+    .reminder {
+      text-align: center;
+      padding: 20px;
+      background: #f0f9ff;
+      border-radius: 18px;
+      font-size: .94rem;
+    }
+
+    /* ── Tables ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--paper);
+      border-radius: 16px;
+      overflow: hidden;
+      font-size: .92rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 12px 14px;
+      vertical-align: top;
+      text-align: left;
+    }
+    th {
+      background: #f1f5f9;
+      color: #334155;
+      font-size: .76rem;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+    }
+    tr:last-child td { border-bottom: 0; }
+
+    /* ── Checklist ── */
+    .checklist {
+      list-style: none;
+      padding: 0;
+    }
+    .checklist li {
+      padding: 11px 0 11px 36px;
+      border-bottom: 1px solid var(--line);
+      position: relative;
+    }
+    .checklist li:last-child { border-bottom: 0; }
+    .checklist li::before {
+      content: "☐";
+      position: absolute;
+      left: 2px;
+      top: 10px;
+      font-size: 1.1rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 700px) {
+      main { padding: 24px 14px 60px; }
+      .hero { padding: 28px 20px; }
+      .card { padding: 20px 16px; }
+      pre { font-size: .8rem; padding: 14px; }
+      .tree-node { flex-direction: column; gap: 4px; }
+      .boundary-flow { flex-direction: column; gap: 6px; }
+    }
+
+    @media print {
+      body { background: white; }
+      main { padding: 0; max-width: none; }
+      .hero, .card { box-shadow: none; }
+      .hero { color: var(--ink); background: white; border: 1px solid var(--line); }
+      .hero p, .hero .eyebrow { color: var(--muted); }
+      a { color: var(--ink); text-decoration: underline; }
+      .card { break-inside: avoid; }
+      .btn { display: none; }
+      .reveal { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+
+    <!-- ═══════════ HERO ═══════════ -->
+    <header class="hero">
+      <p class="eyebrow">Lição 0002 · ≈10 min</p>
+      <h1>DTOs: O contrato entre camadas</h1>
+      <p>Quando dados cruzam uma fronteira — HTTP → domínio, domínio → banco, domínio → resposta — eles precisam ser <strong>moldados</strong>. O DTO é essa moldura. Esta lição te ensina <em>quando</em> criar um DTO e <em>qual tipo</em> usar — para nunca mais passar arrays cegos entre camadas.</p>
+    </header>
+
+    <!-- ═══════════ O QUE É UM DTO ═══════════ -->
+    <article class="card">
+      <h2>1. O que é um DTO — e o que não é</h2>
+
+      <blockquote style="margin-bottom:18px; padding:12px 18px; background:#f1f5f9; border-radius:12px; font-style:italic; color:var(--muted);">
+        "An object that carries data between processes in order to reduce the number of method calls."<br/>
+        <span style="font-size:.82rem;">— Martin Fowler, <em>Patterns of Enterprise Application Architecture</em> (2003)</span>
+      </blockquote>
+
+      <p>O DTO nasceu para resolver um problema de <strong>rede</strong>: chamadas remotas são caras, então você empacota vários dados em um objeto só. Mas em uma aplicação Laravel local, o DTO resolve um problema diferente: <strong>acoplamento</strong>. Sem DTO, você passa arrays associativos e models entre camadas — e cada camada precisa <em>saber</em> a forma dos dados da outra.</p>
+
+      <p>Com DTO, você estabelece um <strong>contrato explícito</strong>: "deste ponto em diante, os dados têm este formato e estes tipos." Cada lado só precisa conhecer o contrato, não a implementação do outro.</p>
+
+      <h3>DTO vs Value Object — a distinção que importa</h3>
+      <p>Esta é a confusão mais comum (até em times experientes):</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            <th><span class="pill pill-dto">DTO</span></th>
+            <th><span class="pill pill-vo">Value Object</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Garante schema</strong></td>
+            <td>✅ Tipos e nomes dos campos</td>
+            <td>✅ Tipos e nomes dos campos</td>
+          </tr>
+          <tr>
+            <td><strong>Garante regras de negócio</strong></td>
+            <td>❌ Só garante que os dados <em>existem</em> com os tipos certos</td>
+            <td>✅ Garante que os valores <em>fazem sentido</em> (ex: email válido, valor positivo)</td>
+          </tr>
+          <tr>
+            <td><strong>Onde vive</strong></td>
+            <td>Nas <strong>fronteiras</strong> da aplicação (entrada/saída)</td>
+            <td>No <strong>domínio</strong> — em qualquer lugar que precise da garantia</td>
+          </tr>
+          <tr>
+            <td><strong>Exemplo</strong></td>
+            <td><code class="inline">CreateOrderDTO(name: string, email: string)</code> — garante que name e email são strings, mas não que email é válido</td>
+            <td><code class="inline">EmailAddress</code> com construtor privado e <code class="inline">fromString()</code> que lança exceção se inválido</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p class="note" style="margin-top:16px;"><strong>Regra prática:</strong> DTO diz <em>"isto é uma string"</em>. Value Object diz <em>"isto é um email válido e eu posso provar"</em>. Form Request faz validação = é a camada que transforma dados brutos em DTO.</p>
+    </article>
+
+    <!-- ═══════════ AS 3 FRONTEIRAS ═══════════ -->
+    <article class="card">
+      <h2>2. As três fronteiras onde DTOs são necessários</h2>
+
+      <p>Em uma aplicação Laravel + Inertia, os dados cruzam <strong>três fronteiras</strong>. Em cada uma, você decide: deixo os dados crus passarem ou moldo com um DTO?</p>
+
+      <div class="boundary-flow">
+        <span class="boundary-box http">🌐 HTTP Request</span>
+        <span class="boundary-arrow">→</span>
+        <span class="boundary-box dto">📦 Input DTO</span>
+        <span class="boundary-arrow">→</span>
+        <span class="boundary-box domain">🧠 Domínio<br/>(Action/Service)</span>
+        <span class="boundary-arrow">→</span>
+        <span class="boundary-box output">📤 Output DTO</span>
+        <span class="boundary-arrow">→</span>
+        <span class="boundary-box http">🌐 HTTP Response<br/>(Inertia/JSON)</span>
+      </div>
+
+      <h3>Fronteira ① — Entrada: Request → Domínio</h3>
+      <p>Dados chegam como array HTTP (<code class="inline">$_POST</code>, <code class="inline">$request->all()</code>). Você precisa transformar isso em algo tipado antes de passar para a camada de domínio. Ferramentas:</p>
+      <div class="pill-row">
+        <span class="pill pill-fr">Form Request</span>
+        <span class="pill pill-dto">Dedicated DTO</span>
+      </div>
+      <pre>// ❌ Passar array cru para a Action
+class OrderController extends Controller
+{
+    public function store(CreateOrderRequest $request): RedirectResponse
+    {
+        $action = new CreateOrderAction();
+        $action->execute($request->all()); // array cego — a Action não sabe o que esperar
+    }
+}
+
+// ✅ Form Request já é um DTO com schema validado
+class OrderController extends Controller
+{
+    public function store(CreateOrderRequest $request): RedirectResponse
+    {
+        $action = new CreateOrderAction();
+        $action->execute($request->validated()); // array, mas ao menos validado
+    }
+}
+
+// ✅✅ DTO dedicado: contrato explícito, tipado, imutável
+class OrderController extends Controller
+{
+    public function store(CreateOrderRequest $request): RedirectResponse
+    {
+        $dto = CreateOrderDTO::fromRequest($request);
+        $action = new CreateOrderAction();
+        $action->execute($dto); // a Action assina: execute(CreateOrderDTO $dto)
+    }
+}</pre>
+
+      <h3>Fronteira ② — Saída: Domínio → Resposta</h3>
+      <p>O domínio produziu models, collections, objetos. Você precisa decidir o que expor na resposta HTTP (Inertia props, JSON API). Ferramentas:</p>
+      <div class="pill-row">
+        <span class="pill pill-res">API Resource</span>
+        <span class="pill pill-dto">Dedicated Output DTO</span>
+      </div>
+      <pre>// ❌ Passar o model inteiro para o frontend
+return Inertia::render('Orders/Show', [
+    'order' => $order, // vaza todos os atributos, relacionamentos, timestamps internos
+]);
+
+// ✅ API Resource: controla exatamente o que o frontend recebe
+return Inertia::render('Orders/Show', [
+    'order' => new OrderResource($order),
+]);
+
+// ✅✅ Output DTO: quando precisa de estrutura diferente do model
+return Inertia::render('Dashboard/Index', [
+    'stats' => DashboardStatsDTO::from($orders, $revenue, $users),
+]);</pre>
+
+      <h3>Fronteira ③ — Interna: Entre Actions/Services</h3>
+      <p>Quando uma Action chama outra Action ou um Service, como os dados trafegam? Array associativo ou DTO?</p>
+      <pre>// ❌ Array entre Actions — frágil, sem tipo
+class NotifyCustomerAction
+{
+    public function execute(array $orderData): void { /* ... */ }
+}
+
+// ✅ DTO entre Actions — contrato explícito
+class NotifyCustomerAction
+{
+    public function execute(OrderSummaryDTO $dto): void { /* ... */ }
+}</pre>
+    </article>
+
+    <!-- ═══════════ DECISION TREE ═══════════ -->
+    <article class="card">
+      <h2>3. O decision tree: quando criar um DTO dedicado</h2>
+      <p>Nem todo dado que cruza fronteira precisa de uma classe DTO dedicada. Use estas perguntas na ordem:</p>
+
+      <div class="tree">
+        <div class="tree-node">
+          <span class="q">① É entrada de request?</span>
+          <span>Os dados vêm do HTTP (POST/PUT) e precisam de validação?</span>
+          <span class="arrow-label">→ Sim</span>
+          <span class="pill pill-fr">Use Form Request</span>
+          <span style="margin-left:6px; color:var(--muted);">— ele já é um input DTO com validação embutida</span>
+        </div>
+        <div class="tree-node">
+          <span class="q">② O Form Request é compartilhado por ≥ 2 casos de uso?</span>
+          <span>Os mesmos campos de entrada alimentam Actions diferentes com shapes diferentes?</span>
+          <span class="arrow-label">→ Sim</span>
+          <span class="pill pill-dto">Extraia DTO dedicado</span>
+          <span style="margin-left:6px; color:var(--muted);">— cada Action recebe seu próprio contrato</span>
+        </div>
+        <div class="tree-node">
+          <span class="q">③ Os dados são um agregado (não um model)?</span>
+          <span>A resposta combina dados de múltiplos models, cálculos ou agregações que não existem em um model só?</span>
+          <span class="arrow-label">→ Sim</span>
+          <span class="pill pill-dto">Use Output DTO</span>
+          <span style="margin-left:6px; color:var(--muted);">— ex: DashboardStatsDTO, OrderSummaryDTO</span>
+        </div>
+        <div class="tree-node">
+          <span class="q">④ É um model com estrutura 1:1 da resposta?</span>
+          <span>O que o frontend precisa é exatamente o model (ou um subconjunto simples dele)?</span>
+          <span class="arrow-label">→ Sim</span>
+          <span class="pill pill-res">Use API Resource</span>
+          <span style="margin-left:6px; color:var(--muted);">— ele é o output DTO nativo do Laravel para models</span>
+        </div>
+        <div class="tree-node">
+          <span class="q">⑤ Os dados trafegam entre Actions/Services internas?</span>
+          <span>Uma Action produz dados que outra Action consome, e a estrutura é não-trivial?</span>
+          <span class="arrow-label">→ Sim</span>
+          <span class="pill pill-dto">Use DTO interno</span>
+          <span style="margin-left:6px; color:var(--muted);">— contrato explícito entre camadas de domínio</span>
+        </div>
+      </div>
+
+      <p class="note" style="margin-top:20px;"><strong>Regra de ouro:</strong> Se o dado vem do HTTP, já comece com Form Request. Só extraia um DTO dedicado quando o Form Request alimenta mais de um caso de uso com shapes diferentes, ou quando os dados são um agregado que não existe como model.</p>
+    </article>
+
+    <!-- ═══════════ SCENARIOS ═══════════ -->
+    <article class="card">
+      <h2>4. Pratique: qual DTO (ou não-DTO) usar?</h2>
+      <p>Para cada cenário, escolha a melhor abordagem e clique em <strong>Verificar</strong>.</p>
+
+      <!-- Scenario 1 -->
+      <div class="scenario" id="scenario1">
+        <h3>Cenário A — Criar pedido com dados validados</h3>
+        <div class="code-snippet"><pre>// POST /orders — campos: product_id (int), quantity (int), note (?string)
+// Só um endpoint usa esses dados. A Action espera os 3 campos.
+
+class CreateOrderAction {
+    public function execute(int $productId, int $quantity, ?string $note): Order { ... }
+}</pre></div>
+        <p class="ask">A entrada já é validada por Form Request. Você precisa de um DTO dedicado extra?</p>
+        <label><input type="radio" name="s1" value="formrequest" /> Não — passo <code class="inline">$request->validated()</code> ou os campos direto para a Action</label>
+        <label><input type="radio" name="s1" value="dto" /> Sim — crio <code class="inline">CreateOrderDTO</code> mesmo que os campos sejam os mesmos</label>
+        <button class="btn" onclick="check('s1', 'formrequest', 's1-feedback')">Verificar</button>
+        <div id="s1-feedback" class="reveal"></div>
+      </div>
+
+      <!-- Scenario 2 -->
+      <div class="scenario" id="scenario2">
+        <h3>Cenário B — Dashboard com dados agregados</h3>
+        <div class="code-snippet"><pre>// GET /dashboard — resposta combina dados de Orders, Users e Revenue
+return Inertia::render('Dashboard/Index', [
+    'totalOrders'   => Order::count(),
+    'totalRevenue'  => Order::paid()->sum('total'),
+    'newUsers'      => User::where('created_at', '>=', now()->subWeek())->count(),
+    'avgOrderValue' => Order::paid()->avg('total'),
+    'topProducts'   => Product::withCount('orders')->orderByDesc('orders_count')->take(5)->get(),
+]);</pre></div>
+        <p class="ask">A resposta é um agregado de 3 models diferentes com cálculos. Qual a melhor abordagem?</p>
+        <label><input type="radio" name="s2" value="array" /> Deixar como array inline — o controller monta e passa</label>
+        <label><input type="radio" name="s2" value="dto" /> Criar um <code class="inline">DashboardStatsDTO</code> com os campos tipados</label>
+        <label><input type="radio" name="s2" value="resource" /> Criar um <code class="inline">DashboardResource</code> (API Resource)</label>
+        <button class="btn" onclick="check('s2', 'dto', 's2-feedback')">Verificar</button>
+        <div id="s2-feedback" class="reveal"></div>
+      </div>
+
+      <!-- Scenario 3 -->
+      <div class="scenario" id="scenario3">
+        <h3>Cenário C — Retornar um pedido com seus itens</h3>
+        <div class="code-snippet"><pre>// GET /orders/{order} — o frontend precisa de id, status, total, created_at
+// e uma lista de items (cada um com product_name, quantity, unit_price)
+return Inertia::render('Orders/Show', [
+    'order' => $order->load('items.product'),
+]);</pre></div>
+        <p class="ask">O model já tem tudo que o frontend precisa. Como expor isso de forma controlada?</p>
+        <label><input type="radio" name="s3" value="model" /> Passar o model direto — o Inertia serializa sozinho</label>
+        <label><input type="radio" name="s3" value="resource" /> Criar <code class="inline">OrderResource</code> + <code class="inline">OrderItemResource</code></label>
+        <label><input type="radio" name="s3" value="dto" /> Criar <code class="inline">OrderShowDTO</code> com todos os campos manualmente</label>
+        <button class="btn" onclick="check('s3', 'resource', 's3-feedback')">Verificar</button>
+        <div id="s3-feedback" class="reveal"></div>
+      </div>
+
+      <!-- Scenario 4 -->
+      <div class="scenario" id="scenario4">
+        <h3>Cenário D — Form Request compartilhado entre criar e editar</h3>
+        <div class="code-snippet"><pre>// StoreOrderRequest e UpdateOrderRequest usam os mesmos campos,
+// mas a Action de criar precisa de user_id (vem da rota/auth)
+// e a de editar precisa de order_id (vem do model binding)
+
+class StoreOrderRequest extends FormRequest {
+    public function rules(): array {
+        return ['product_id' => 'required|exists:products,id', 'quantity' => 'required|int|min:1'];
+    }
+}</pre></div>
+        <p class="ask">As duas Actions recebem shapes diferentes (criar: +user_id, editar: +order_id). O que fazer?</p>
+        <label><input type="radio" name="s4" value="formrequest" /> Cada Action recebe o Form Request direto e pega o que precisa dele</label>
+        <label><input type="radio" name="s4" value="separate-dtos" /> Criar <code class="inline">CreateOrderDTO</code> e <code class="inline">UpdateOrderDTO</code> separados</label>
+        <label><input type="radio" name="s4" value="single-dto" /> Criar um <code class="inline">OrderDTO</code> único com campos opcionais para ambos</label>
+        <button class="btn" onclick="check('s4', 'separate-dtos', 's4-feedback')">Verificar</button>
+        <div id="s4-feedback" class="reveal"></div>
+      </div>
+
+      <!-- Scenario 5 — tricky -->
+      <div class="scenario" id="scenario5">
+        <h3>Cenário E — Dados que trafegam entre duas Actions</h3>
+        <div class="code-snippet"><pre>// CreateOrderAction produz o pedido. Depois disso,
+// NotifyCustomerAction precisa de: customer_name, customer_email, order_id, total
+
+class CreateOrderAction {
+    public function execute(CreateOrderDTO $dto): Order {
+        $order = Order::create([...]);
+        // ...notificar? disparar evento? chamar outra Action?
+        return $order;
+    }
+}</pre></div>
+        <p class="ask">A NotifyCustomerAction precisa de 4 campos específicos do pedido recém-criado. Como passar?</p>
+        <label><input type="radio" name="s5" value="model" /> Passar o model Order inteiro — ele tem todos os dados</label>
+        <label><input type="radio" name="s5" value="array" /> Montar um array associativo com os 4 campos no controller</label>
+        <label><input type="radio" name="s5" value="dto" /> Criar <code class="inline">OrderSummaryDTO</code> com os 4 campos e passar entre as Actions</label>
+        <button class="btn" onclick="check('s5', 'dto', 's5-feedback')">Verificar</button>
+        <div id="s5-feedback" class="reveal"></div>
+      </div>
+
+      <script>
+        const explanations = {
+          s1: {
+            formrequest: '✅ Correto! <span class="badge badge-fr">Form Request</span> já é o input DTO do Laravel. Se a Action recebe exatamente os mesmos campos que o Form Request valida, não crie uma classe extra. A duplicação de estrutura sem ganho semântico é YAGNI (You Ain\'t Gonna Need It). Passe <code class="inline">$request->validated()</code> ou extraia os campos tipados individualmente.',
+            dto: '❌ Um DTO dedicado aqui seria overengineering. O Form Request já valida e já garante o schema. Só extraia um DTO quando: (a) os campos do request alimentam ≥ 2 Actions com shapes diferentes, ou (b) você precisa transformar os dados entre a validação e o uso (ex: converter string para Value Object).'
+          },
+          s2: {
+            dto: '✅ Correto! <span class="badge badge-dto">Output DTO</span> é a melhor escolha para dados agregados que não pertencem a um model único. Um <code class="inline">DashboardStatsDTO</code> tipa os campos, serve de contrato entre o back e o front, e pode ser reutilizado em testes, cache e jobs. API Resource é para models — não para agregados.',
+            array: '⚠️ Funciona, mas é frágil. Se o frontend espera <code class="inline">totalRevenue</code> e você renomeia para <code class="inline">revenue</code>, o Inertia não avisa — o bug só aparece no navegador. Um DTO tipado quebra em tempo de desenvolvimento (PHP) se o contrato for violado.',
+            resource: '⚠️ API Resources são feitos para envolver <strong>models</strong>. Um agregado como dashboard stats não é um model — você teria que fazer gambiarras no Resource para funcionar. Use DTO para agregados, Resource para models.'
+          },
+          s3: {
+            resource: '✅ Correto! <span class="badge badge-res">API Resource</span> é a ferramenta nativa do Laravel para controlar exatamente quais atributos de um model são expostos na resposta. Ele evita vazar campos internos (password, remember_token, pivot) e permite formatar dados (ex: <code class="inline">created_at->diffForHumans()</code>) sem poluir o model.',
+            model: '❌ Passar o model direto é perigoso. O Inertia serializa <strong>todos</strong> os atributos visíveis do model — incluindo timestamps internos, campos de pivot e relacionamentos carregados acidentalmente. Você perde controle sobre o contrato com o frontend.',
+            dto: '⚠️ Funcionaria, mas você reescreveria manualmente o que o API Resource já faz de forma idiomática. API Resource é literalmente um output DTO para models no ecossistema Laravel. Use a ferramenta certa para o caso certo.'
+          },
+          s4: {
+            'separate-dtos': '✅ Correto! <span class="badge badge-dto">DTOs separados</span> por caso de uso. <code class="inline">CreateOrderDTO</code> e <code class="inline">UpdateOrderDTO</code> expressam contratos diferentes — cada Action sabe exatamente o que espera. Isso respeita o <strong>Interface Segregation Principle</strong>: uma Action não deve depender de campos que não usa.',
+            formrequest: '❌ Passar o Form Request para a Action acopla a camada de domínio ao HTTP. A Action não deveria saber que os dados vieram de um request — ela só precisa do contrato de dados. Além disso, cada Action receberia um objeto diferente (Store vs Update), mas com acoplamento HTTP.',
+            'single-dto': '⚠️ Um DTO único com campos opcionais para ambos os casos é uma má prática. Você está forçando dois contratos diferentes a caberem em uma classe só — o que viola o princípio de que um DTO deve ter um propósito claro. A classe fica com metade dos campos nullable e a razão fica obscura.'
+          },
+          s5: {
+            dto: '✅ Correto! <span class="badge badge-dto">DTO interno</span> entre Actions. <code class="inline">OrderSummaryDTO</code> é um contrato explícito entre <code class="inline">CreateOrderAction</code> e <code class="inline">NotifyCustomerAction</code>. Se amanhã você mudar o model Order, o DTO protege a Action downstream — ela só depende do DTO, não do model inteiro.',
+            model: '❌ Passar o model inteiro acopla a <code class="inline">NotifyCustomerAction</code> ao schema do banco. Se o model ganhar 20 colunas novas, a Action ainda funciona — mas você perde o controle sobre o que ela realmente precisa. Além disso, testar a Action agora requer um model completo (com factory, banco), em vez de um DTO simples.',
+            array: '⚠️ Funciona, mas é o pior dos dois mundos: nem tem a conveniência do model (sem autocomplete, sem tipos) nem a segurança do DTO (sem contrato explícito). Arrays associativos entre camadas são a causa #1 de "undefined array key" em produção.'
+          }
+        };
+
+        function check(groupName, correctAnswer, feedbackId) {
+          const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+          const feedback = document.getElementById(feedbackId);
+          if (!selected) {
+            feedback.className = 'reveal show incorrect';
+            feedback.innerHTML = '⚠️ Selecione uma opção antes de verificar.';
+            return;
+          }
+          if (selected.value === correctAnswer) {
+            feedback.className = 'reveal show correct';
+            feedback.innerHTML = explanations[groupName][correctAnswer];
+          } else {
+            feedback.className = 'reveal show incorrect';
+            feedback.innerHTML = explanations[groupName][selected.value] + '<br><br><strong>Resposta correta:</strong> ' + explanations[groupName][correctAnswer];
+          }
+        }
+      </script>
+    </article>
+
+    <!-- ═══════════ TABELA COMPARATIVA ═══════════ -->
+    <article class="card">
+      <h2>5. Tabela comparativa: as 4 ferramentas de moldagem</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Ferramenta</th>
+            <th>Quando usar</th>
+            <th>Fronteira</th>
+            <th>Exemplo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="pill pill-fr">Form Request</span></td>
+            <td>Dados de entrada HTTP com validação. Schema 1:1 com o request.</td>
+            <td>Entrada (①)</td>
+            <td><code class="inline">CreateOrderRequest → $request->validated()</code></td>
+          </tr>
+          <tr>
+            <td><span class="pill pill-dto">Dedicated DTO</span></td>
+            <td>Dados que cruzam fronteira com shape ≠ request ou ≠ model. Agregados. Contratos internos entre Actions.</td>
+            <td>Entrada, Saída, Interna (①②③)</td>
+            <td><code class="inline">CreateOrderDTO</code>, <code class="inline">DashboardStatsDTO</code>, <code class="inline">OrderSummaryDTO</code></td>
+          </tr>
+          <tr>
+            <td><span class="pill pill-res">API Resource</span></td>
+            <td>Model → JSON/Inertia. Controla exatamente quais atributos do model são expostos.</td>
+            <td>Saída (②)</td>
+            <td><code class="inline">OrderResource</code>, <code class="inline">UserResource</code></td>
+          </tr>
+          <tr>
+            <td><span class="pill pill-vo">Value Object</span></td>
+            <td>Valores do domínio com invariantes. Garantia de correção, não só de tipo.</td>
+            <td>Domínio (qualquer)</td>
+            <td><code class="inline">EmailAddress</code>, <code class="inline">Money</code>, <code class="inline">OrderStatus</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </article>
+
+    <!-- ═══════════ SINAIS DE ALERTA ═══════════ -->
+    <article class="card">
+      <h2>6. Sinais de que está faltando um DTO</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Sintoma</th>
+            <th>Diagnóstico</th>
+            <th>Solução</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Action recebe <code class="inline">array $data</code> como parâmetro</td>
+            <td>Contrato invisível — ninguém sabe o que o array contém</td>
+            <td class="pill pill-dto">Criar DTO com propriedades tipadas</td>
+          </tr>
+          <tr>
+            <td><code class="inline">$request->all()</code> passado para Action/Service</td>
+            <td>Camada de domínio acoplada ao HTTP</td>
+            <td class="pill pill-fr">Usar <code class="inline">$request->validated()</code> ou extrair DTO</td>
+          </tr>
+          <tr>
+            <td>Model inteiro passado como prop do Inertia</td>
+            <td>Frontend recebe dados internos (timestamps, hashes, pivots)</td>
+            <td class="pill pill-res">Criar API Resource</td>
+          </tr>
+          <tr>
+            <td>Controller monta array com 10+ campos de 3 models diferentes</td>
+            <td>Dado agregado sem contrato explícito</td>
+            <td class="pill pill-dto">Criar Output DTO</td>
+          </tr>
+          <tr>
+            <td>Mesmo Form Request usado em 3 Actions com shapes diferentes</td>
+            <td>DTO único servindo múltiplos contratos — acoplamento</td>
+            <td class="pill pill-dto">Um DTO por caso de uso</td>
+          </tr>
+          <tr>
+            <td>Teste de Action precisa instanciar um model inteiro com factory</td>
+            <td>Action acoplada ao Eloquent quando só precisa de dados</td>
+            <td class="pill pill-dto">Action recebe DTO, teste instancia DTO direto</td>
+          </tr>
+        </tbody>
+      </table>
+    </article>
+
+    <!-- ═══════════ ANATOMIA DE UM DTO ═══════════ -->
+    <article class="card">
+      <h2>7. Anatomia de um DTO bem feito (PHP 8.1+)</h2>
+
+      <pre>// ✅ DTO canônico: readonly, tipado, com named constructor
+final class CreateOrderDTO
+{
+    public function __construct(
+        public readonly int $productId,
+        public readonly int $quantity,
+        public readonly ?string $note = null,
+        public readonly int $userId,
+    ) {}
+
+    /**
+     * Named constructor a partir do Form Request.
+     * A transformação acontece aqui — o domínio nunca vê HTTP.
+     */
+    public static function fromRequest(CreateOrderRequest $request): self
+    {
+        return new self(
+            productId: (int) $request->validated('product_id'),
+            quantity: (int) $request->validated('quantity'),
+            note: $request->validated('note'),
+            userId: (int) auth()->id(),
+        );
+    }
+
+    /**
+     * Named constructor para testes — sem depender de HTTP ou auth.
+     */
+    public static function forTest(
+        int $productId = 1,
+        int $quantity = 1,
+        ?string $note = null,
+        int $userId = 1,
+    ): self {
+        return new self($productId, $quantity, $note, $userId);
+    }
+}
+
+// Uso no controller:
+$dto = CreateOrderDTO::fromRequest($request);
+$action->execute($dto);
+
+// Uso no teste:
+$dto = CreateOrderDTO::forTest(productId: 5, quantity: 3);
+$result = $action->execute($dto);</pre>
+
+      <p class="note" style="margin-top:14px;"><strong>Padrão:</strong> DTO sempre <code class="inline">readonly</code> (imutável), sempre com propriedades tipadas, sempre com named constructors específicos para cada fonte de dados (fromRequest, fromArray, forTest). Isso mantém a construção do DTO separada do uso do DTO.</p>
+    </article>
+
+    <!-- ═══════════ CHECKLIST PARA IA ═══════════ -->
+    <article class="card">
+      <h2>8. Checklist para pedir código com DTOs para a IA</h2>
+      <ul class="checklist">
+        <li>Os dados de entrada estão validados por Form Request? A Action recebe <code class="inline">$request->validated()</code> ou um DTO?</li>
+        <li>Se ≥ 2 Actions consomem o mesmo request com shapes diferentes, cada uma tem seu próprio DTO?</li>
+        <li>Dados agregados que vão para o frontend (dashboard, relatório) estão em um Output DTO tipado?</li>
+        <li>Models expostos na resposta passam por API Resource para controlar os campos visíveis?</li>
+        <li>Actions internas que trocam dados entre si usam DTOs em vez de arrays ou models inteiros?</li>
+        <li>Os DTOs são <code class="inline">readonly</code>, com propriedades tipadas e named constructors?</li>
+      </ul>
+
+      <h3 style="margin-top:20px;">Prompt-template para IA</h3>
+      <pre>Implemente [FEATURE] com as seguintes regras de DTO:
+
+- Entrada: Use Form Request para validação. Se o request alimentar ≥ 2 Actions com shapes diferentes, crie DTOs dedicados (um por Action) com named constructors a partir do Form Request.
+- Saída: Use API Resources para models. Use Output DTOs (classes readonly tipadas) para dados agregados (dashboards, relatórios) que combinam múltiplos models.
+- Interno: Actions que chamam outras Actions devem passar DTOs, não arrays associativos ou models inteiros.
+- Imutabilidade: Todo DTO deve ser `readonly`, com propriedades tipadas e named constructors (fromRequest, fromArray, forTest).
+- Testes: Actions que recebem DTOs podem ser testadas com `DTO::forTest(...)` — sem depender de HTTP, auth ou banco.</pre>
+    </article>
+
+    <!-- ═══════════ REFERENCES ═══════════ -->
+    <article class="card sources">
+      <h2>Fontes e próximos passos</h2>
+      <p>Esta lição foi construída a partir de:</p>
+      <ul>
+        <li><a href="https://martinfowler.com/eaaCatalog/dataTransferObject.html" target="_blank" rel="noopener">Martin Fowler — Data Transfer Object</a> (definição original, 2003)</li>
+        <li><a href="https://matthiasnoback.nl/2022/09/is-it-a-dto-or-a-value-object/" target="_blank" rel="noopener">Matthias Noback — Is it a DTO or a Value Object?</a> (distinção crítica)</li>
+        <li><a href="https://spatie.be/docs/laravel-data/v4/introduction" target="_blank" rel="noopener">Spatie: laravel-data</a> (implementação de referência no ecossistema Laravel)</li>
+        <li><a href="https://laravel.com/docs/eloquent-resources" target="_blank" rel="noopener">Laravel Docs — API Resources</a></li>
+        <li><a href="https://laravel.com/docs/validation#form-request-validation" target="_blank" rel="noopener">Laravel Docs — Form Request Validation</a></li>
+        <li>Pi Skill: <code>pi-laravel-best-practices</code> — DTO &amp; Architecture rules</li>
+      </ul>
+      <p style="margin-top:12px;"><strong>Referência de consulta rápida:</strong> <code>./reference/0003-dto-cheat-sheet.html</code> — imprima e cole do lado do monitor.</p>
+    </article>
+
+    <!-- ═══════════ REMINDER ═══════════ -->
+    <div class="reminder">
+      <strong>💬 Em dúvida sobre se um dado merece um DTO?</strong> Pergunte para este agente. Mande o trecho de código e pergunte: "Este dado cruza uma fronteira? Deveria ser um DTO, Resource ou Value Object?" É assim que o learning loop fecha.
+    </div>
+
+  </main>
+</body>
+</html>

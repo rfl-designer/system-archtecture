@@ -1,0 +1,7 @@
+# Jobs e Filas na Arquitetura: decisão Action × Job, anatomia e dispatch patterns
+
+O usuário aprendeu a diferença arquitetural entre trabalho síncrono (Action) e assíncrono (Job). Aprendeu a decision tree de 4 perguntas: precisa da resposta? precisa de atomicidade? precisa de retry? é lento/imprevisível? Entendeu que o Job é um mecanismo de transporte (não substitui Action nem Service), que o construtor deve receber apenas IDs/primitivos, que o handle() deve delegar para Services, e que o dispatch deve vir da Action (ou Listener para cross-cutting). Demonstrou aplicar em 5 cenários interativos: escolheu Action+Job para relatório fiscal, identificou o anti-padrão de Model no construtor, decidiu que a Action é o ponto canônico de dispatch, escolheu Bus::fake() para teste, e identificou Job gordo como anti-padrão.
+
+**Evidence:** Acertou os 5 cenários interativos da lição 0009, demonstrando saber decidir entre Action e Job, estruturar um Job corretamente, e testar dispatches.
+
+**Implications:** O usuário agora tem a peça de processamento assíncrono na arquitetura vertical. Sabe onde Job se encaixa (Action → Service → Job) e como não abusar dele. Próximos passos possíveis: Integrações Externas (HTTP Client, retries, circuit breaker — aprofunda o que foi mencionado nos Jobs com APIs externas), aprofundar Multi-tenancy (estratégias avançadas, DB por tenant), ou Batching/Chaining de Jobs (quando o processamento assíncrono se torna complexo). Deixar o usuário puxar o próximo tópico.

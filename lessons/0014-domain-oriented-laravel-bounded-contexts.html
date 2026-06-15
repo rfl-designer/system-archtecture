@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lição 0014 — Domain-Oriented Laravel: Organizando Código por Domínio</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #7c3aed;
+      --accent-soft: #ede9fe;
+      --accent-dark: #6d28d9;
+      --good: #047857;
+      --good-bg: #ecfdf5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+      --pill-domain: #ede9fe;
+      --pill-action: #fce7f3;
+      --pill-model: #dbeafe;
+      --pill-shared: #fef3c7;
+      --pill-test: #dcfce7;
+      --pill-dto: #ccfbf1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at top right, #ede9fe 0, transparent 34rem), var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.65;
+    }
+
+    main { max-width: 980px; margin: 0 auto; padding: 40px 24px 80px; }
+
+    .hero {
+      background: linear-gradient(135deg, #2e1065 0%, #5b21b6 40%, #7c3aed 100%);
+      color: white;
+      border-radius: 28px;
+      padding: 40px 36px;
+      margin-bottom: 32px;
+      box-shadow: 0 24px 80px rgba(46, 16, 101, .22);
+    }
+    .hero .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      font-size: .78rem;
+      font-weight: 800;
+      color: #c4b5fd;
+      margin-bottom: 10px;
+    }
+    .hero h1 { font-size: clamp(1.7rem, 3.8vw, 2.5rem); line-height: 1.14; margin-bottom: 14px; }
+    .hero p { color: #ddd6fe; max-width: 760px; font-size: 1.06rem; }
+
+    .card {
+      background: rgba(255, 255, 255, .94);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 12px 40px rgba(15, 23, 42, .06);
+    }
+    .card h2 { font-size: 1.35rem; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+    .card h2 .emoji { font-size: 1.5rem; }
+    .card h3 { font-size: 1.08rem; margin: 20px 0 10px; color: var(--ink); }
+    .card p { margin-bottom: 12px; color: var(--muted); }
+    .card ul, .card ol { margin: 0 0 16px 24px; color: var(--muted); }
+    .card li { margin-bottom: 6px; }
+    .card a { color: var(--accent-dark); font-weight: 650; }
+
+    .pill {
+      display: inline-block;
+      font-size: .72rem;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: 99px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      line-height: 1.55;
+    }
+    .pill-domain { background: var(--pill-domain); color: #5b21b6; }
+    .pill-action { background: var(--pill-action); color: #9d174d; }
+    .pill-model { background: var(--pill-model); color: #1e40af; }
+    .pill-shared { background: var(--pill-shared); color: #92400e; }
+    .pill-test { background: var(--pill-test); color: #166534; }
+    .pill-dto { background: var(--pill-dto); color: #115e59; }
+
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; margin-bottom: 14px; }
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      background: #f1f5f9;
+      border-bottom: 2px solid var(--line);
+      font-weight: 800;
+      font-size: .82rem;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--muted);
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--muted); }
+
+    pre {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 16px 20px;
+      border-radius: 12px;
+      font-size: .78rem;
+      font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
+      line-height: 1.55;
+      overflow-x: auto;
+      margin-bottom: 14px;
+    }
+    code.inline {
+      background: #f1f5f9;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: .84rem;
+      font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
+    }
+
+    .note {
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: .84rem;
+      margin: 12px 0;
+    }
+    .note-good { background: var(--good-bg); border: 1px solid #86efac; color: var(--good); }
+    .note-bad { background: var(--bad-bg); border: 1px solid #fca5a5; color: var(--bad); }
+    .note-warn { background: var(--warn-bg); border: 1px solid #fcd34d; color: var(--warn); }
+    .note-info { background: var(--accent-soft); border: 1px solid #c4b5fd; color: #5b21b6; }
+
+    /* directory tree styling */
+    .dir-tree {
+      background: #1e293b;
+      color: #94a3b8;
+      padding: 18px 22px;
+      border-radius: 14px;
+      font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
+      font-size: .78rem;
+      line-height: 1.65;
+      margin-bottom: 14px;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .dir-tree .dir { color: #c4b5fd; font-weight: 700; }
+    .dir-tree .file { color: #94a3b8; }
+    .dir-tree .hl { color: #a78bfa; }
+
+    .decision-grid { display: flex; gap: 14px; flex-wrap: wrap; margin: 12px 0; }
+    .decision-grid .opt {
+      flex: 1;
+      min-width: 200px;
+      padding: 16px 18px;
+      border-radius: 14px;
+      font-size: .86rem;
+    }
+
+    /* Compare */
+    .compare {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin: 12px 0;
+    }
+    .compare > div {
+      flex: 1;
+      min-width: 280px;
+      padding: 16px 18px;
+      border-radius: 14px;
+      font-size: .82rem;
+    }
+
+    /* scenario */
+    .scenario {
+      background: #f8fafc;
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      padding: 22px;
+      margin: 16px 0;
+    }
+    .scenario h3 { margin-top: 0; font-size: 1.05rem; display: flex; align-items: center; gap: 10px; }
+    .scenario h3 .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      background: var(--accent);
+      color: white;
+      border-radius: 50%;
+      font-size: .8rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .scenario .options { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+    .scenario .options button {
+      flex: 1;
+      min-width: 140px;
+      padding: 10px 14px;
+      border: 2px solid var(--line);
+      border-radius: 10px;
+      background: white;
+      cursor: pointer;
+      font-size: .84rem;
+      font-family: inherit;
+      text-align: left;
+      transition: all .18s;
+    }
+    .scenario .options button:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .scenario .options button.correct { border-color: var(--good); background: var(--good-bg); color: var(--good); font-weight: 700; }
+    .scenario .options button.incorrect { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
+    .scenario .feedback { margin-top: 14px; padding: 14px 18px; border-radius: 10px; font-size: .86rem; line-height: 1.55; display: none; }
+    .scenario .feedback.show { display: block; }
+    .scenario .feedback.good { background: var(--good-bg); border: 1px solid #86efac; color: var(--good); }
+    .scenario .feedback.bad { background: var(--bad-bg); border: 1px solid #fca5a5; color: var(--bad); }
+
+    .prompt-box {
+      background: #1e293b;
+      color: #e2e8f0;
+      border-radius: 14px;
+      padding: 18px 22px;
+      font-size: .8rem;
+      font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
+      line-height: 1.6;
+      margin: 12px 0;
+      white-space: pre-wrap;
+    }
+
+    .agent-reminder {
+      background: #dbeafe;
+      border: 1px solid #93c5fd;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-top: 28px;
+      font-size: .86rem;
+      color: #1e40af;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .agent-reminder strong { color: #1e3a8a; }
+
+    .footer { text-align: center; font-size: .76rem; color: var(--muted); margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+
+    @media print {
+      body { background: white; }
+      .card { box-shadow: none; break-inside: avoid; }
+      pre, .dir-tree { background: #f1f5f9; color: var(--ink); }
+      .dir-tree .dir { color: #5b21b6; }
+      .dir-tree .file { color: var(--muted); }
+    }
+  </style>
+</head>
+<body>
+<main>
+
+  <!-- ========== HERO ========== -->
+  <header class="hero">
+    <div class="eyebrow">Lição 0014 — ~30 min</div>
+    <h1>Domain-Oriented Laravel: Organizando Código por Domínio</h1>
+    <p>
+      Saia do <code class="inline" style="color:#c4b5fd;">app/Models/</code> com 40 arquivos misturados.
+      Agrupe Actions, DTOs, Models e Resources por domínio — cada pasta conta uma história
+      coesa que IA e humanos entendem de cara.
+    </p>
+  </header>
+
+  <!-- ========== SEÇÃO 1: O PROBLEMA ========== -->
+  <article class="card">
+    <h2><span class="emoji">🔍</span> O problema da estrutura técnica</h2>
+
+    <p>
+      O Laravel padrão organiza por <strong>camada técnica</strong>: todos os Models juntos, todos os Controllers juntos,
+      todos os Services juntos. Isso funciona bem para CRUD simples. Mas em sistemas com múltiplos domínios de
+      negócio — e-commerce, SaaS, backoffice — essa estrutura esconde informação crítica.
+    </p>
+
+    <div class="compare">
+      <div style="background:#fef2f2; border:1px solid #fca5a5;">
+        <strong>❌ Estrutura técnica (Laravel padrão)</strong>
+        <div class="dir-tree" style="background:transparent; padding:10px 0; font-size:.76rem;">
+<span class="dir">app/Models/</span>
+  <span class="file">Order.php</span>
+  <span class="file">Product.php</span>
+  <span class="file">Tenant.php</span>
+  <span class="file">User.php</span>
+  <span class="file">Invoice.php</span>
+  <span class="file">... +35 arquivos</span>
+<span class="dir">app/Http/Controllers/</span>
+  <span class="file">OrderController.php</span>
+  <span class="file">ProductController.php</span>
+  <span class="file">InvoiceController.php</span>
+  <span class="file">... +15 arquivos</span>
+<span class="dir">app/Services/</span>
+  <span class="file">OrderService.php</span>
+  <span class="file">ProductService.php</span>
+  <span class="file">InvoiceService.php</span>
+        </div>
+      </div>
+      <div style="background:#ecfdf5; border:1px solid #86efac;">
+        <strong>✅ Estrutura por domínio</strong>
+        <div class="dir-tree" style="background:transparent; padding:10px 0; font-size:.76rem;">
+<span class="dir">app/Domains/Orders/</span>
+  <span class="file">Models/Order.php</span>
+  <span class="file">Actions/CreateOrder.php</span>
+  <span class="file">DTOs/OrderData.php</span>
+  <span class="file">Resources/OrderResource.php</span>
+  <span class="file">Controllers/OrderController.php</span>
+<span class="dir">app/Domains/Products/</span>
+  <span class="file">Models/Product.php</span>
+  <span class="file">Actions/CreateProduct.php</span>
+  <span class="file">DTOs/ProductData.php</span>
+        </div>
+      </div>
+    </div>
+
+    <h3>O que a estrutura por domínio resolve</h3>
+    <ul>
+      <li><strong>IA entende o contexto.</strong> Ao abrir <code class="inline">app/Domains/Orders/</code>, ela vê tudo que Orders precisa — não precissa inferir.</li>
+      <li><strong>PR reviewer humano localiza rápido.</strong> Mudou algo em pedidos? Só olhar <code class="inline">Orders/</code>.</li>
+      <li><strong>Bounded context explícito.</strong> Cada domínio tem sua linguagem. <code class="inline">Orders</code> fala de <code class="inline">line_items</code>, <code class="inline">fulfillment</code>. <code class="inline">Products</code> fala de <code class="inline">variants</code>, <code class="inline">inventory</code>.</li>
+      <li><strong>Sem god models.</strong> <code class="inline">User</code> não tem 80 métodos misturando Orders, Invoices, Notifications — cada domínio estende o que precisa.</li>
+    </ul>
+  </article>
+
+  <!-- ========== SEÇÃO 2: DECISION TREE ========== -->
+  <article class="card">
+    <h2><span class="emoji">🌳</span> Decision tree: quando criar um domínio novo?</h2>
+
+    <p>
+      O erro mais comum é criar domínio demais ou de menos. A regra: <strong>um domínio = uma área de
+      especialização do negócio com linguagem própria.</strong>
+    </p>
+
+    <table>
+      <thead>
+        <tr><th>Critério</th><th>Crie um domínio novo se...</th><th>Mantenha no domínio existente se...</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Linguagem</strong></td>
+          <td>Os termos de negócio são diferentes (ex: <code class="inline">Orders</code> fala de <code class="inline">shipping_address</code>, <code class="inline">Products</code> fala de <code class="inline">warehouse_location</code>).</td>
+          <td>Os termos se sobrepõem naturalmente (ex: <code class="inline">line_items</code> só existe dentro de <code class="inline">Orders</code>).</td>
+        </tr>
+        <tr>
+          <td><strong>Fronteira transacional</strong></td>
+          <td>Mudanças em X não podem corromper Y (ex: cancelar pedido não pode quebrar catálogo de produtos).</td>
+          <td>X e Y mudam juntos sempre (ex: <code class="inline">Order</code> e <code class="inline">OrderItem</code> — mesma transação).</td>
+        </tr>
+        <tr>
+          <td><strong>Time/equipe</strong></td>
+          <td>Times diferentes são donos (ex: time de Payments vs time de Catalog).</td>
+          <td>O mesmo time mantém os dois.</td>
+        </tr>
+        <tr>
+          <td><strong>Volume/taxa de mudança</strong></td>
+          <td>Evolui em ritmo diferente (ex: <code class="inline">Tenants</code> raramente muda, <code class="inline">Orders</code> muda toda sprint).</td>
+          <td>Mudam na mesma cadência.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="note note-info">
+      <strong>Heurística prática:</strong> comece com poucos domínios. Só extraia um domínio novo quando a pasta atual
+      tiver +15 arquivos OU quando perceber que dois conceitos usam a mesma palavra com significados diferentes.
+    </div>
+  </article>
+
+  <!-- ========== SEÇÃO 3: ANATOMIA DE UM DOMÍNIO ========== -->
+  <article class="card">
+    <h2><span class="emoji">🏗️</span> Anatomia de um domínio</h2>
+
+    <p>Cada domínio contém as peças que você já conhece, agrupadas por responsabilidade interna:</p>
+
+    <div class="dir-tree">
+<span class="dir">app/Domains/Orders/</span>                    <span class="hl">← bounded context</span>
+<span class="dir">├── Models/</span>
+<span class="file">│   ├── Order.php</span>                       <span class="hl">← entidade raiz</span>
+<span class="file">│   └── OrderItem.php</span>                    <span class="hl">← entidade filha (só existe dentro de Order)</span>
+<span class="dir">├── Actions/</span>
+<span class="file">│   ├── CreateOrder.php</span>
+<span class="file">│   ├── CancelOrder.php</span>
+<span class="file">│   └── FulfillOrder.php</span>
+<span class="dir">├── DTOs/</span>
+<span class="file">│   ├── OrderData.php</span>                     <span class="hl">← DTO de entrada (FormRequest → Action)</span>
+<span class="file">│   └── OrderSummaryData.php</span>              <span class="hl">← DTO de saída (Action → Resource)</span>
+<span class="dir">├── ValueObjects/</span>
+<span class="file">│   ├── Money.php</span>
+<span class="file">│   ├── Address.php</span>
+<span class="file">│   └── OrderStatus.php</span>
+<span class="dir">├── Resources/</span>
+<span class="file">│   └── OrderResource.php</span>
+<span class="dir">├── Controllers/</span>
+<span class="file">│   └── OrderController.php</span>
+<span class="dir">├── Events/</span>
+<span class="file">│   └── OrderWasPlaced.php</span>               <span class="hl">← disparado pela Action</span>
+<span class="dir">├── Listeners/</span>
+<span class="file">│   └── SendOrderConfirmation.php</span>         <span class="hl">← ouve eventos deste domínio</span>
+<span class="dir">├── Observers/</span>
+<span class="file">│   └── OrderObserver.php</span>
+<span class="dir">├── Policies/</span>
+<span class="file">│   └── OrderPolicy.php</span>
+<span class="dir">└── Requests/</span>
+<span class="file">    └── CreateOrderRequest.php</span>
+    </div>
+
+    <div class="note note-good">
+      <strong>Não precisa ter tudo.</strong> Um domínio com um Model, uma Action e um Controller já é válido.
+      Adicione subpastas conforme surgir necessidade — nunca por antecipação.
+    </div>
+
+    <h3>O que NÃO vai dentro de um domínio</h3>
+    <ul>
+      <li><strong>Coisas que dois+ domínios usam</strong> → vai pro <span class="pill pill-shared">Shared Kernel</span>.</li>
+      <li><strong>Jobs que tocam múltiplos domínios</strong> → <code class="inline">app/Jobs/</code> (cross-cutting).</li>
+      <li><strong>Integrações com terceiros</strong> → <code class="inline">app/Integrations/</code> (lição 0012).</li>
+      <li><strong>Mailables/Notifications</strong> → podem ficar no domínio ou no Shared Kernel (ver lição futura).</li>
+      <li><strong>Rotas</strong> → continuam em <code class="inline">routes/web.php</code> (apontam para o Controller dentro do domínio).</li>
+    </ul>
+  </article>
+
+  <!-- ========== SEÇÃO 4: SHARED KERNEL ========== -->
+  <article class="card">
+    <h2><span class="emoji">🧩</span> O Shared Kernel</h2>
+
+    <p>
+      É a pasta que contém código compartilhado entre domínios — mas com um contrato claro:
+      <strong>mudar algo aqui impacta todos os domínios.</strong> Por isso, mantenha pequeno.
+    </p>
+
+    <div class="dir-tree">
+<span class="dir">app/Shared/</span>
+<span class="dir">├── Models/</span>
+<span class="file">│   └── User.php</span>          <span class="hl">← identidade cruza todos os domínios</span>
+<span class="dir">├── ValueObjects/</span>
+<span class="file">│   ├── Money.php</span>         <span class="hl">← se Orders, Invoices e Payments usam</span>
+<span class="file">│   └── Email.php</span>
+<span class="dir">├── DTOs/</span>
+<span class="file">│   └── PaginationData.php</span>
+<span class="dir">├── Enums/</span>
+<span class="file">│   └── DateFormat.php</span>
+<span class="dir">└── Traits/</span>
+<span class="file">    └── HasUlid.php</span>
+    </div>
+
+    <h3>O que merece ir pro Shared Kernel</h3>
+    <ul>
+      <li><strong>User / Tenant</strong> — identidade global que todos os domínios referenciam.</li>
+      <li><strong>Value Objects genéricos</strong> — <code class="inline">Money</code>, <code class="inline">Email</code>, <code class="inline">Address</code> se usado por 2+ domínios.</li>
+      <li><strong>Enums transversais</strong> — <code class="inline">DateFormat</code>, <code class="inline">Currency</code>.</li>
+      <li><strong>Traits/Concerns de infraestrutura</strong> — <code class="inline">HasUlid</code>, <code class="inline">HasTenantScope</code>.</li>
+    </ul>
+
+    <div class="note note-warn">
+      <strong>Cuidado:</strong> se <code class="inline">Money</code> tem regras de arredondamento diferentes em <code class="inline">Orders</code> (sempre 2 casas)
+      e <code class="inline">Payments</code> (4 casas pra taxas), ele <strong>não</strong> é o mesmo Value Object — cada domínio merece o seu.
+    </div>
+  </article>
+
+  <!-- ========== SEÇÃO 5: COMUNICAÇÃO ENTRE DOMÍNIOS ========== -->
+  <article class="card">
+    <h2><span class="emoji">🔗</span> Comunicação entre domínios</h2>
+
+    <p>
+      Domínios não são ilhas. Um pedido (<code class="inline">Orders</code>) precisa saber o preço do produto (<code class="inline">Products</code>).
+      Mas como um domínio chama o outro sem acoplamento forte?
+    </p>
+
+    <table>
+      <thead>
+        <tr><th>Mecanismo</th><th>Acoplamento</th><th>Quando usar</th><th>Exemplo</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Chamar Action do outro domínio</strong></td>
+          <td>Médio</td>
+          <td>Precisa da resposta agora (síncrono).</td>
+          <td><code class="inline">CreateOrder</code> chama <code class="inline">ReserveInventory</code> do domínio <code class="inline">Products</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Disparar Domain Event</strong></td>
+          <td>Baixo</td>
+          <td>Um domínio notifica, outro reage (assíncrono ou não).</td>
+          <td><code class="inline">OrderWasPlaced</code> (Orders) → <code class="inline">CreateInvoice</code> (Invoices).</td>
+        </tr>
+        <tr>
+          <td><strong>Usar Model diretamente</strong></td>
+          <td><strong>Alto (evite!)</strong></td>
+          <td>Nunca.</td>
+          <td>❌ <code class="inline">CreateOrder</code> faz <code class="inline">Product::find()</code> e acessa <code class="inline">$product->price</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Gateway/Interface</strong></td>
+          <td>Baixo</td>
+          <td>Domínio define contrato; implementação concreta no Shared Kernel.</td>
+          <td><code class="inline">Orders</code> define <code class="inline">ProductPricingGateway</code>; implementação usa <code class="inline">Product::find()</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Regra de ouro</h3>
+    <p>
+      <strong>Sempre chame a Action do outro domínio, nunca o Model diretamente.</strong>
+      A Action é a API pública do domínio. O Model é detalhe interno.
+    </p>
+
+<pre>// ❌ Acoplamento forte — CreateOrder no domínio Orders acessa Model de Products
+$product = \App\Domains\Products\Models\Product::find($productId);
+$lineItem = new OrderItem([
+    'price' => $product->price,  // acessando atributo do Model alheio
+]);
+
+// ✅ Acoplamento fraco — chama a Action do outro domínio
+$pricing = app(\App\Domains\Products\Actions\GetProductPricing::class)->handle($productId);
+$lineItem = new OrderItem([
+    'price' => $pricing->currentPrice,  // consumindo DTO do domínio Products
+]);</pre>
+  </article>
+
+  <!-- ========== SEÇÃO 6: CROSS-CUTTING ========== -->
+  <article class="card">
+    <h2><span class="emoji">✂️</span> Jobs, Events e Listeners cross-domain</h2>
+
+    <p>
+      Um Listener no domínio <code class="inline">Orders</code> pode ouvir um Event do domínio <code class="inline">Payments</code>?
+      <strong>Sim.</strong> É assim que domínios se comunicam sem se conhecerem diretamente.
+    </p>
+
+    <div class="note note-info">
+      <strong>Jobs cross-cutting ficam em <code class="inline">app/Jobs/</code></strong> quando tocam múltiplos domínios.
+      Ex: <code class="inline">GenerateMonthlyReport</code> que consulta Orders, Invoices e Payments não pertence a nenhum domínio específico — é uma preocupação de reporting/analytics.
+    </div>
+
+    <p>Exemplo de fluxo cross-domain via Events:</p>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:.82rem; margin:14px 0; justify-content:center;">
+      <span style="background:#ede9fe; padding:8px 14px; border-radius:10px;"><strong>Orders</strong><br><code class="inline">OrderWasPlaced</code></span>
+      <span style="font-weight:800; color:#7c3aed;">→</span>
+      <span style="background:#fef3c7; padding:8px 14px; border-radius:10px;"><strong>Invoices</strong><br><code class="inline">CreateInvoice</code><br>(Listener)</span>
+      <span style="font-weight:800; color:#7c3aed;">→</span>
+      <span style="background:#fef3c7; padding:8px 14px; border-radius:10px;"><strong>Payments</strong><br><code class="inline">AuthorizePayment</code><br>(Listener)</span>
+      <span style="font-weight:800; color:#7c3aed;">→</span>
+      <span style="background:#dbeafe; padding:8px 14px; border-radius:10px;"><strong>Notifications</strong><br><code class="inline">SendOrderConfirmation</code><br>(Listener)</span>
+    </div>
+  </article>
+
+  <!-- ========== SEÇÃO 7: CENÁRIOS ========== -->
+  <article class="card">
+    <h2><span class="emoji">🎯</span> Cenários interativos</h2>
+    <p>Escolha a abordagem correta para cada cenário.</p>
+
+    <!-- C1 -->
+    <div class="scenario" id="s1">
+      <h3><span class="num">1</span> E-commerce: onde colocar <code>OrderItem</code>?</h3>
+      <p>Você está organizando um e-commerce. <code class="inline">OrderItem</code> (item de pedido com product_id, quantity, price) pertence a qual domínio?</p>
+      <div class="options">
+        <button onclick="check('s1', this, true)">Dentro de Orders/ — OrderItem só existe no contexto de um pedido</button>
+        <button onclick="check('s1', this, false)">Dentro de Products/ — ele referencia um produto</button>
+        <button onclick="check('s1', this, false)">Domínio próprio OrderItems/ — é uma entidade independente</button>
+        <button onclick="check('s1', this, false)">Shared Kernel — Orders e Products usam</button>
+      </div>
+      <div class="feedback" id="s1-fb"></div>
+    </div>
+
+    <!-- C2 -->
+    <div class="scenario" id="s2">
+      <h3><span class="num">2</span> SaaS multi-tenant: onde colocar <code>Tenant</code> e <code>User</code>?</h3>
+      <p>Seu SaaS tem Tenant, User, TeamMember, Subscription, Billing. Onde colocar cada um?</p>
+      <div class="options">
+        <button onclick="check('s2', this, false)">Tudo num domínio Account/ — é tudo sobre contas</button>
+        <button onclick="check('s2', this, true)">Tenant e User no Shared Kernel; Subscription em Billing/; TeamMember em Teams/</button>
+        <button onclick="check('s2', this, false)">Domínio separado para cada: Tenants/, Users/, Subscriptions/, Teams/</button>
+        <button onclick="check('s2', this, false)">Tudo no Shared Kernel — é infraestrutura</button>
+      </div>
+      <div class="feedback" id="s2-fb"></div>
+    </div>
+
+    <!-- C3 -->
+    <div class="scenario" id="s3">
+      <h3><span class="num">3</span> Cancelar pedido → liberar estoque: como?</h3>
+      <p>Ao cancelar um pedido (<code class="inline">Orders</code>), você precisa liberar o estoque dos itens (<code class="inline">Products</code>). Como fazer?</p>
+      <div class="options">
+        <button onclick="check('s3', this, false)">CancelOrder faz Product::find() e atualiza o estoque direto</button>
+        <button onclick="check('s3', this, true)">CancelOrder dispara OrderWasCancelled; RestoreInventory (Listener em Products) reage</button>
+        <button onclick="check('s3', this, false)">CancelOrder chama RestoreInventory Action do Products (síncrono)</button>
+        <button onclick="check('s3', this, false)">Colocar a lógica de estoque dentro do domínio Orders mesmo</button>
+      </div>
+      <div class="feedback" id="s3-fb"></div>
+    </div>
+
+    <!-- C4 -->
+    <div class="scenario" id="s4">
+      <h3><span class="num">4</span> Value Object Money — onde colocar?</h3>
+      <p>Os domínios Orders, Invoices e Payments todos usam um Value Object <code class="inline">Money</code>. Mas Orders sempre arredonda pra 2 casas decimais; Payments usa 4 casas pra cálculo de taxa.</p>
+      <div class="options">
+        <button onclick="check('s4', this, false)">Shared Kernel — um Money genérico com parâmetro de precisão</button>
+        <button onclick="check('s4', this, true)">Cada domínio tem seu próprio Money — são conceitos diferentes com o mesmo nome</button>
+        <button onclick="check('s4', this, false)">Criar dois VOs no Shared: Money2Decimals e Money4Decimals</button>
+        <button onclick="check('s4', this, false)">Usar float e deixar o banco resolver</button>
+      </div>
+      <div class="feedback" id="s4-fb"></div>
+    </div>
+
+    <!-- C5 -->
+    <div class="scenario" id="s5">
+      <h3><span class="num">5</span> Reports mensais — domínio próprio?</h3>
+      <p>O backoffice precisa de relatórios mensais que agregam dados de Orders, Invoices e Products. Onde colocar a lógica de relatórios?</p>
+      <div class="options">
+        <button onclick="check('s5', this, false)">Dentro de cada domínio — Orders/Reports/, Invoices/Reports/</button>
+        <button onclick="check('s5', this, false)">No Controller do backoffice — é simples, não precisa de domínio</button>
+        <button onclick="check('s5', this, true)">Domínio Reporting/ com Actions que consultam os outros domínios via APIs internas</button>
+        <button onclick="check('s5', this, false)">Job cross-cutting em app/Jobs/ com toda a lógica</button>
+      </div>
+      <div class="feedback" id="s5-fb"></div>
+    </div>
+  </article>
+
+  <!-- ========== SEÇÃO 8: ARCH TESTS ========== -->
+  <article class="card">
+    <h2><span class="emoji">🧪</span> Arch tests para domínios</h2>
+
+    <p>Testes de arquitetura agora precisam proteger as fronteiras dos domínios, não só das camadas.</p>
+
+<pre>// tests/Arch/DomainsTest.php
+use App\Domains\Orders\OrdersDomain;
+use App\Domains\Products\ProductsDomain;
+
+test('domínios não se comunicam via Models diretamente', function () {
+    arch('Models de Orders não devem usar Models de Products')
+        ->expect('App\Domains\Orders\Models')
+        ->not->toUse('App\Domains\Products\Models');
+});
+
+test('Actions são a API pública de cada domínio', function () {
+    // Actions podem ser usadas por outros domínios
+    arch('Actions de Orders podem ser usadas por Products')
+        ->expect('App\Domains\Products\Actions')
+        ->toOnlyUse([
+            'App\Domains\Products',
+            'App\Domains\Orders\Actions',   // ← chama Actions, não Models!
+            'App\Shared',
+            'Illuminate',
+        ]);
+});
+
+test('Shared Kernel não depende de nenhum domínio', function () {
+    arch('Shared não conhece domínios específicos')
+        ->expect('App\Shared')
+        ->not->toUse('App\Domains');
+});</pre>
+
+    <div class="note note-good">
+      <strong>Regra de 3 assertions mínimas:</strong> (1) Models não cross-domain, (2) Shared não depende de domínios,
+      (3) domínios só se comunicam via Actions ou Events.
+    </div>
+  </article>
+
+  <!-- ========== SEÇÃO 9: ANTI-PADRÕES ========== -->
+  <article class="card">
+    <h2><span class="emoji">🚫</span> Anti-padrões na organização por domínio</h2>
+    <ul>
+      <li><strong>Domínio com 1 Model e 1 Controller.</strong> Não justifica domínio próprio — coloque no domínio pai ou espere crescer.</li>
+      <li><strong>Domínio circular.</strong> <code class="inline">Orders</code> depende de <code class="inline">Products</code> que depende de <code class="inline">Orders</code>. Resolva com Event ou Gateway.</li>
+      <li><strong>God Domain.</strong> Um domínio <code class="inline">Core/</code> com 60 arquivos que todo mundo depende. É o <code class="inline">app/Models/</code> renomeado.</li>
+      <li><strong>Model anêmico.</strong> Tirou toda lógica do Model e colocou na Action — mas o Model ficou só com <code class="inline">$fillable</code>. Equilíbrio: regras de integridade do dado no Model, orquestração na Action.</li>
+      <li><strong>Namespace profundo demais.</strong> <code class="inline">App\Domains\Orders\Domain\Models\Order</code> — três níveis de "domínio" no caminho. Basta <code class="inline">App\Domains\Orders\Models\Order</code>.</li>
+      <li><strong>Migrar tudo de uma vez.</strong> Refatorar 40 Models pra estrutura de domínios de uma tacada é arriscado. Migre um domínio por vez, validando os testes.</li>
+    </ul>
+  </article>
+
+  <!-- ========== SEÇÃO 10: CHECKLIST ========== -->
+  <article class="card">
+    <h2><span class="emoji">✅</span> Checklist de PR — Novo Domínio</h2>
+    <ol>
+      <li>Domínio tem nome claro na linguagem do negócio (<code class="inline">Orders</code>, não <code class="inline">OrderManagement</code>).</li>
+      <li>Contém ao menos Model + Action + Controller (ou justificativa para menos).</li>
+      <li>Não tem dependência circular com outro domínio.</li>
+      <li>Comunicação com outros domínios é via Action ou Domain Event, nunca Model direto.</li>
+      <li>Shared Kernel não conhece este domínio (só o contrário).</li>
+      <li>Código cross-cutting (Jobs multi-domínio) está em <code class="inline">app/Jobs/</code>.</li>
+      <li>Arch tests cobrem as fronteiras do domínio.</li>
+      <li>Rotas apontam para o Controller dentro do domínio.</li>
+      <li>Migração foi feita incremental (um domínio por PR, testes passando).</li>
+      <li>O prompt da IA foi atualizado pra gerar código na estrutura de domínios.</li>
+    </ol>
+  </article>
+
+  <!-- ========== SEÇÃO 11: PROMPT IA ========== -->
+  <article class="card">
+    <h2><span class="emoji">🤖</span> Template de prompt para IA</h2>
+
+    <div class="prompt-box">A codebase está organizada por domínio em app/Domains/{Domain}/. Cada domínio contém:
+
+Models/  Actions/  DTOs/  ValueObjects/  Resources/  Controllers/
+Events/  Listeners/  Observers/  Policies/  Requests/
+
+Shared Kernel: app/Shared/ (User, Tenant, Money, Traits).
+Jobs cross-domain: app/Jobs/.
+Integrações externas: app/Integrations/.
+
+Regras:
+- Nunca use Model de outro domínio diretamente. Sempre chame a Action.
+- Comunicação cross-domain via Domain Events ou Actions.
+- Shared Kernel não depende de nenhum domínio.
+- Todo domínio tem ao menos Model + Action + Controller.
+
+Crie uma feature para {descrição} no domínio {Domain} seguindo a estrutura acima.
+Inclua testes Pest e arch tests protegendo as fronteiras do domínio.</div>
+  </article>
+
+  <!-- ========== AGENT REMINDER ========== -->
+  <div class="agent-reminder">
+    💡 <span><strong>Dúvidas?</strong> O agente é seu professor. Pergunte sobre: "Como migrar um Model existente pra estrutura de domínios sem quebrar tudo?", "E se meu projeto já tem 80 Models — por onde começar?", ou "Como o React/Inertia enxerga essa estrutura?"</span>
+  </div>
+
+  <div class="footer">
+    Lição 0014 — Domain-Oriented Laravel &nbsp;·&nbsp;
+    <a href="../reference/0015-domain-oriented-cheat-sheet.html">Referência 0015 (Cheat Sheet)</a> &nbsp;·&nbsp;
+    Baseado em <a href="https://stitcher.io/blog/laravel-beyond-crud-01-domain-oriented-laravel" style="color: var(--accent-dark);">Laravel Beyond CRUD</a>
+  </div>
+
+</main>
+
+<script>
+function check(scenarioId, btn, isCorrect) {
+  const scenario = document.getElementById(scenarioId);
+  const buttons = scenario.querySelectorAll('button');
+  const fb = document.getElementById(scenarioId + '-fb');
+
+  buttons.forEach(b => { b.classList.remove('correct', 'incorrect'); b.disabled = false; });
+  fb.classList.remove('show', 'good', 'bad');
+
+  btn.disabled = true;
+  buttons.forEach(b => { if (b !== btn) b.disabled = true; });
+
+  if (isCorrect) {
+    btn.classList.add('correct');
+    fb.className = 'feedback show good';
+
+    const feedbacks = {
+      's1': '✅ Correto! <code>OrderItem</code> não faz sentido fora de um pedido. Ele é uma <strong>entidade filha</strong> dentro do aggregate <code>Order</code>. Products tem <code>Product</code> e <code>ProductVariant</code> — OrderItem fica em Orders porque sua razão de existir é o pedido, não o produto.',
+      's2': '✅ Correto! <code>Tenant</code> e <code>User</code> são identidades globais — vão pro Shared Kernel. <code>Subscription</code> tem linguagem própria (planos, billing cycle, trial) — merece domínio <code>Billing/</code>. <code>TeamMember</code> com roles e permissões — domínio <code>Teams/</code>. A regra: o que cruza tudo vai pro Shared; o que tem linguagem própria vira domínio.',
+      's3': '✅ Correto! <strong>Domain Event</strong> é o mecanismo de acoplamento mais baixo. <code>CancelOrder</code> dispara <code>OrderWasCancelled</code> com os IDs relevantes. <code>RestoreInventory</code> (em Products) ouve e age. Orders não sabe que Products existe. Chamar Action síncrono também funciona, mas é acoplamento maior — use quando precisar de resposta imediata.',
+      's4': '✅ Correto! Mesmo nome ≠ mesmo conceito. Se Orders arredonda pra 2 casas e Payments usa 4, são <strong>invariantes diferentes</strong> — portanto Value Objects diferentes. Cada domínio define seu <code>Money</code> com suas próprias regras. Só extraia pro Shared quando as regras forem idênticas em todos os contextos.',
+      's5': '✅ Correto! Reporting é um <strong>bounded context próprio</strong> — tem linguagem distinta (KPIs, métricas, agregações) e consulta múltiplos domínios. Como domínio, ele usa Actions/Queries dos outros domínios pra buscar dados, mas não escreve neles. Colocar no Controller gera god controller; espalhar Reports em cada domínio duplica lógica.'
+    };
+
+    fb.innerHTML = feedbacks[scenarioId];
+  } else {
+    btn.classList.add('incorrect');
+    fb.className = 'feedback show bad';
+
+    const wrongs = {
+      's1': '❌ Não. <code>OrderItem</code> não é um produto — é uma <strong>linha de um pedido</strong>. Ele captura o preço <em>no momento da compra</em>, não o preço atual do produto. Só existe porque um pedido existe. Se deletar o pedido, o OrderItem some junto. Domínio próprio seria exagero pra uma entidade que nunca vive sozinha.',
+      's2': '❌ Muito fragmentado ou muito genérico. <code>Tenant</code> e <code>User</code> são identidades que cruzam tudo — Shared Kernel. Mas <code>Subscription</code> (ciclo de cobrança, plano, trial) e <code>TeamMember</code> (roles, permissões) têm linguagem e regras próprias — merecem domínios separados. Agrupar tudo em Account/ cria um god domain.',
+      's3': '❌ Acessar <code>Product</code> direto de dentro de <code>Orders</code> cria acoplamento forte — se Products mudar o schema, Orders quebra. Colocar lógica de estoque dentro de Orders viola o bounded context. A melhor escolha é <strong>Domain Event</strong>: acoplamento mínimo, cada domínio cuida do seu, e o fluxo é explícito no código.',
+      's4': '❌ Se as regras são diferentes, não é o mesmo conceito. Um <code>Money</code> genérico com parâmetro de precisão resolve o problema técnico mas esconde o problema de domínio: dinheiro em contabilidade de pedido ≠ dinheiro em cálculo de taxa. Cada domínio merece seu VO com suas invariantes.',
+      's5': '❌ Espalhar Reports dentro de cada domínio duplica lógica de agregação. Controller não é lugar de query complexa. Job resolve a execução assíncrona mas não a organização do código. Reporting tem linguagem própria (KPIs, métricas, períodos) — merece ser um domínio que <strong>lê</strong> dos outros via Actions/Queries.'
+    };
+
+    fb.innerHTML = wrongs[scenarioId];
+  }
+}
+</script>
+
+</body>
+</html>

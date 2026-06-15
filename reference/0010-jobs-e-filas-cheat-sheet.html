@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Referência 0010 — Jobs e Filas Cheat Sheet</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #7c3aed;
+      --good: #047857;
+      --warn: #b45309;
+      --code: #111827;
+      --pill-action: #fce7f3;
+      --pill-service: #d1fae5;
+      --pill-job: #ede9fe;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+    }
+    main { max-width: 880px; margin: 0 auto; padding: 32px 20px; }
+
+    .hero {
+      background: linear-gradient(135deg, #0f172a, #4c1d95);
+      color: white;
+      border-radius: 24px;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 16px 60px rgba(15, 23, 42, 0.15);
+    }
+    .hero .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: .13em;
+      font-size: .74rem;
+      font-weight: 800;
+      color: #c4b5fd;
+      margin-bottom: 6px;
+    }
+    .hero h1 { font-size: 1.7rem; margin-bottom: 8px; }
+    .hero p { color: #ede9fe; font-size: .94rem; }
+
+    .card {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 30px rgba(15, 23, 42, 0.05);
+    }
+    .card h2 {
+      font-size: 1.15rem;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--line);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card h3 { font-size: .95rem; margin: 14px 0 8px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .82rem;
+      margin-bottom: 10px;
+    }
+    th {
+      text-align: left;
+      padding: 8px 10px;
+      background: #f8fafc;
+      border-bottom: 2px solid var(--line);
+      font-weight: 700;
+    }
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+      color: var(--muted);
+    }
+
+    .pill {
+      display: inline-block;
+      font-size: .72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+      text-transform: uppercase;
+      letter-spacing: .03em;
+    }
+    .pill-action { background: var(--pill-action); color: #9d174d; }
+    .pill-service { background: var(--pill-service); color: #065f46; }
+    .pill-job { background: var(--pill-job); color: #5b21b6; }
+
+    pre {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 14px 18px;
+      border-radius: 12px;
+      font-size: .77rem;
+      font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
+      line-height: 1.5;
+      overflow-x: auto;
+      margin-bottom: 10px;
+    }
+    pre .kw { color: #c084fc; }
+    pre .fn { color: #60a5fa; }
+    pre .str { color: #fbbf24; }
+    pre .cmt { color: #64748b; font-style: italic; }
+    pre .var { color: #fde68a; }
+    pre .cls { color: #22d3ee; }
+
+    code.inline {
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: .8rem;
+      font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
+    }
+
+    .note {
+      background: #fef9c3;
+      border: 1px solid #fde68a;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: .82rem;
+      color: #854d0e;
+      margin: 10px 0;
+    }
+
+    .decision {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 8px 0;
+    }
+    .decision .opt {
+      flex: 1;
+      min-width: 180px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-size: .84rem;
+    }
+    .opt-action { background: var(--pill-action); border: 1px solid #f9a8d4; }
+    .opt-job { background: var(--pill-job); border: 1px solid #c4b5fd; }
+    .opt-defer { background: #fffbeb; border: 1px solid #fde68a; }
+
+    .footer {
+      text-align: center;
+      font-size: .76rem;
+      color: var(--muted);
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+
+    @media print {
+      body { background: white; }
+      .card { box-shadow: none; break-inside: avoid; }
+      pre { background: #f1f5f9; color: var(--ink); }
+      pre .cmt { color: var(--muted); }
+    }
+  </style>
+</head>
+<body>
+<main>
+
+  <header class="hero">
+    <div class="eyebrow">Referência 0010</div>
+    <h1>Jobs e Filas — Cheat Sheet</h1>
+    <p>Decision tree, anatomia do Job, dispatch patterns, testing e anti-padrões. Para consulta rápida.</p>
+  </header>
+
+  <!-- Decision Tree -->
+  <article class="card">
+    <h2>🌳 Decision Tree: Action × Job × defer()</h2>
+    <div class="decision">
+      <div class="opt opt-action">
+        <strong><span class="pill pill-action">Action</span> Síncrona</strong><br>
+        ✅ Usuário precisa da resposta<br>
+        ✅ Precisa de atomicidade<br>
+        ✅ Rápido (&lt; 2s) e determinístico
+      </div>
+      <div class="opt opt-job">
+        <strong><span class="pill pill-job">Job</span> Assíncrono</strong><br>
+        ✅ Usuário NÃO espera<br>
+        ✅ Precisa de retry automático<br>
+        ✅ Lento ou imprevisível (&gt; 2s)<br>
+        ✅ Chamada a API externa
+      </div>
+      <div class="opt opt-defer">
+        <strong><code class="inline">defer()</code></strong><br>
+        ✅ Fire-and-forget trivial<br>
+        ✅ Logs, analytics, page views<br>
+        ✅ Não precisa sobreviver a crash<br>
+        ✅ Sem overhead de fila
+      </div>
+    </div>
+    <p style="font-size:.78rem; color:var(--muted); margin-top:8px;">
+      <strong>Regra de ouro:</strong> usuário esperando = Action. Usuário já respondido = Job ou defer().
+    </p>
+  </article>
+
+  <!-- Anatomy -->
+  <article class="card">
+    <h2>🧬 Anatomia do Job</h2>
+
+<pre><span class="cmt">// ✅ Template correto</span>
+<span class="kw">class</span> <span class="cls">SendOrderConfirmation</span> <span class="kw">implements</span> <span class="cls">ShouldQueue</span>
+{
+    <span class="kw">public</span> <span class="var">$tries</span> = 3;
+    <span class="kw">public</span> <span class="var">$backoff</span> = [1, 5, 10];
+    <span class="kw">public</span> <span class="var">$timeout</span> = 60;
+
+    <span class="kw">public function</span> <span class="fn">__construct</span>(
+        <span class="kw">private readonly int</span> <span class="var">$orderId</span>,   <span class="cmt">// ← SOMENTE IDs/primitivos</span>
+    ) {}
+
+    <span class="kw">public function</span> <span class="fn">handle</span>(<span class="cls">MailService</span> <span class="var">$mail</span>): <span class="kw">void</span>
+    {
+        <span class="var">$order</span> = <span class="cls">Order</span>::findOrFail(<span class="var">$this</span>->orderId);
+        <span class="var">$mail</span>->sendOrderConfirmation(<span class="var">$order</span>);  <span class="cmt">// delega para Service</span>
+    }
+
+    <span class="kw">public function</span> <span class="fn">failed</span>(?\<span class="cls">Throwable</span> <span class="var">$e</span>): <span class="kw">void</span>
+    {
+        \<span class="cls">Log</span>::error(<span class="str">'Order confirmation failed'</span>, [
+            <span class="str">'order_id'</span> => <span class="var">$this</span>->orderId,
+            <span class="str">'error'</span> => <span class="var">$e</span>?->getMessage(),
+        ]);
+    }
+}</pre>
+
+    <h3>Propriedades essenciais</h3>
+    <table>
+      <thead><tr><th>Propriedade</th><th>Função</th><th>Recomendação</th></tr></thead>
+      <tbody>
+        <tr><td><code class="inline">$tries</code></td><td>Máximo de tentativas</td><td>≥ 3 para APIs externas</td></tr>
+        <tr><td><code class="inline">$backoff</code></td><td>Intervalo entre retries (seg)</td><td><code class="inline">[1, 5, 10]</code> — exponencial</td></tr>
+        <tr><td><code class="inline">$timeout</code></td><td>Tempo máximo de execução</td><td>MENOR que <code class="inline">retry_after</code> da fila</td></tr>
+        <tr><td><code class="inline">$maxExceptions</code></td><td>Máx. exceções antes de falhar</td><td>Alternativa ao <code class="inline">$tries</code></td></tr>
+        <tr><td><code class="inline">$deleteWhenMissingModels</code></td><td>Descarta se model não existe</td><td><code class="inline">true</code> se usa SerializesModels</td></tr>
+      </tbody>
+    </table>
+
+    <div class="note">
+      <strong>⛔ Nunca:</strong> passar Model no construtor, colocar regra de negócio no handle(), esquecer ShouldQueue, esquecer failed().
+    </div>
+  </article>
+
+  <!-- Dispatch Patterns -->
+  <article class="card">
+    <h2>📬 Dispatch Patterns</h2>
+    <table>
+      <thead><tr><th>Padrão</th><th>De onde</th><th>Quando usar</th><th>Exemplo</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>A — Action</strong></td>
+          <td>Action orquestra e dispatcha</td>
+          <td>Padrão. Side effects do caso de uso.</td>
+          <td><code class="inline">CancelOrderAction</code> → <code class="inline">RefundPayment::dispatch($id)</code></td>
+        </tr>
+        <tr>
+          <td><strong>B — Listener</strong></td>
+          <td>Listener de evento de domínio</td>
+          <td>Cross-cutting. "Sempre que X acontecer, faça Y".</td>
+          <td><code class="inline">OrderCreated</code> event → <code class="inline">SyncOrderToErp</code> Job</td>
+        </tr>
+        <tr>
+          <td><strong>C — Controller</strong></td>
+          <td>Controller (com critério)</td>
+          <td>Só infraestrutural (tracking). Prefira <code class="inline">defer()</code>.</td>
+          <td><code class="inline">defer(fn() => PageView::create([...]))</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </article>
+
+  <!-- Testing -->
+  <article class="card">
+    <h2>🧪 Testing Cheat Sheet</h2>
+    <table>
+      <thead><tr><th>O que testar</th><th>Ferramenta</th><th>Código</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>"O Job foi dispatchado?"</td>
+          <td><code class="inline">Bus::fake()</code></td>
+          <td><code class="inline">Bus::assertDispatched(SendOrderConfirmation::class, fn($j) => $j->orderId === $id)</code></td>
+        </tr>
+        <tr>
+          <td>"O Job executa corretamente?"</td>
+          <td>Chamar <code class="inline">handle()</code> direto</td>
+          <td><code class="inline">(new SendOrderConfirmation($id))->handle($mailService)</code></td>
+        </tr>
+        <tr>
+          <td>"O Job NÃO foi dispatchado?"</td>
+          <td><code class="inline">Bus::fake()</code></td>
+          <td><code class="inline">Bus::assertNotDispatched(SendOrderConfirmation::class)</code></td>
+        </tr>
+        <tr>
+          <td>"O Job lida com falha?"</td>
+          <td>Chamar <code class="inline">failed()</code></td>
+          <td><code class="inline">$job->failed(new ErpException())</code> → assert log/side effects</td>
+        </tr>
+        <tr>
+          <td>"A Action dispatcha no momento certo?"</td>
+          <td><code class="inline">Bus::fake()</code> + feature test</td>
+          <td>POST → assertRedirect → assertDispatched</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="note">
+      <strong>Ordem importa:</strong> <code class="inline">Bus::fake()</code> sempre DEPOIS do setup de factories, ANTES da ação que dispara o Job.
+    </div>
+  </article>
+
+  <!-- Anti-patterns -->
+  <article class="card">
+    <h2>🚫 Anti-padrões</h2>
+    <table>
+      <thead><tr><th>Anti-padrão</th><th>Sintoma</th><th>Correção</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Job Deus</strong></td><td>handle() &gt; 20 linhas com regras inline</td><td>Extrair para Services</td></tr>
+        <tr><td><strong>Model no construtor</strong></td><td><code class="inline">__construct(private Order $order)</code></td><td><code class="inline">__construct(private int $orderId)</code></td></tr>
+        <tr><td><strong>Dispatch fantasma</strong></td><td>Controller dispatcha Job direto</td><td>Mover dispatch para Action</td></tr>
+        <tr><td><strong>Job síncrono disfarçado</strong></td><td>Falta <code class="inline">implements ShouldQueue</code></td><td>Adicionar ShouldQueue</td></tr>
+        <tr><td><strong>Fila sem failed()</strong></td><td>Falha silenciosa</td><td>Implementar failed() com log</td></tr>
+        <tr><td><strong>Sem backoff</strong></td><td>Retry imediato martela API</td><td><code class="inline">$backoff = [1, 5, 10]</code></td></tr>
+      </tbody>
+    </table>
+  </article>
+
+  <!-- Hierarchy -->
+  <article class="card">
+    <h2>🏗️ Posição na hierarquia</h2>
+    <table>
+      <thead><tr><th>Camada</th><th>Responsabilidade</th><th>Relação com Job</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill pill-action">Action</span></td><td>Orquestrar caso de uso</td><td>Decide SE e QUANDO dispatchar o Job</td></tr>
+        <tr><td><span class="pill pill-service">Service</span></td><td>Capacidade técnica</td><td>É chamado DENTRO do Job (via handle)</td></tr>
+        <tr><td><span class="pill pill-job">Job</span></td><td>Transporte assíncrono</td><td>Recebe IDs, carrega models, chama Services</td></tr>
+        <tr><td>Queue Worker</td><td>Execução em background</td><td>Processo que executa o handle() do Job</td></tr>
+      </tbody>
+    </table>
+  </article>
+
+  <footer class="footer">
+    <p>Referência 0010 · Arquitetura de Software com Laravel · Impresso em <span id="print-date"></span></p>
+  </footer>
+
+  <script>
+    document.getElementById('print-date').textContent = new Date().toLocaleDateString('pt-BR');
+  </script>
+
+</main>
+</body>
+</html>

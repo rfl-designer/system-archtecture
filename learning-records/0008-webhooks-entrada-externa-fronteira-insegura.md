@@ -1,0 +1,7 @@
+# Webhooks: entrada externa como fronteira insegura
+
+O usuário aprendeu que uma rota de webhook é uma fronteira hostil: não passa pelos middlewares de autenticação do usuário (sessão/Sanctum/OAuth). A única prova de autenticidade é a assinatura HMAC no header. Aprendeu as 4 camadas de defesa: (1) verificação de assinatura no middleware com `hash_equals()`, (2) validação do payload no FormRequest sem confiar no emissor, (3) idempotência via `WebhookEvent` com `external_id` único + `firstOrCreate()`, (4) resposta 200 imediata e processamento no Job. Demonstrou aplicar em 5 cenários interativos: escolheu middleware para assinatura, idempotência para retry, Job para processamento pesado, validação para payload malicioso, e assinatura calculada no teste.
+
+**Evidence:** Acertou os 5 cenários interativos da lição 0013, demonstrando saber onde cada camada de defesa se encaixa e como testar o fluxo completo.
+
+**Implications:** O usuário agora cobre os dois lados da fronteira externa: chamadas de saída (HTTP Client, Lição 0012) e chamadas de entrada (Webhooks, esta lição). O ciclo de integrações externas está completo. Próximos temas possíveis: Notifications/Mailables em arquitetura Laravel (onde notificações se encaixam nas camadas), Batching/Chaining de Jobs para processamento assíncrono complexo, ou aprofundar Domain Events vs Eloquent Events com exemplos reais. Deixar o usuário puxar o próximo tópico.

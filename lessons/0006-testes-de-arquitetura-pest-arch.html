@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lição 0006 — Testes de Arquitetura com Pest Arch</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #7c3aed;
+      --accent-soft: #ede9fe;
+      --accent-dark: #5b21b6;
+      --good: #047857;
+      --good-bg: #ecfdf5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+      --code: #111827;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at top left, #ede9fe 0, transparent 34rem), var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+
+    main {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* ── Header ── */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #4c1d95 50%, #7c3aed 100%);
+      color: white;
+      border-radius: 28px;
+      padding: 40px 36px;
+      margin-bottom: 32px;
+      box-shadow: 0 24px 80px rgba(15, 23, 42, 0.18);
+    }
+    .hero .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      font-size: .78rem;
+      font-weight: 800;
+      color: #c4b5fd;
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      font-size: clamp(1.7rem, 4.5vw, 2.8rem);
+      line-height: 1.14;
+      margin-bottom: 14px;
+    }
+    .hero p { color: #e9d5ff; max-width: 700px; font-size: 1.06rem; }
+
+    /* ── Cards ── */
+    .card {
+      background: rgba(255, 255, 255, .94);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 12px 40px rgba(15, 23, 42, .06);
+    }
+    .card h2 {
+      font-size: 1.35rem;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .card h3 {
+      font-size: 1.05rem;
+      margin-bottom: 8px;
+      margin-top: 20px;
+    }
+
+    /* ── Code ── */
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    pre {
+      overflow: auto;
+      background: var(--code);
+      color: #f1f5f9;
+      border-radius: 16px;
+      padding: 20px 24px;
+      font-size: .86rem;
+      line-height: 1.55;
+      margin: 14px 0;
+    }
+    code.inline {
+      background: var(--line);
+      color: var(--ink);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: .88em;
+    }
+
+    /* ── Note ── */
+    .note {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 14px 18px;
+      font-size: .93rem;
+      margin-top: 14px;
+    }
+    .note a { color: var(--accent-dark); font-weight: 600; }
+
+    /* ── Pills ── */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 750;
+      font-size: .82rem;
+      white-space: nowrap;
+    }
+    .pill-http { background: #dbeafe; color: #1e3a8a; }
+    .pill-validation { background: #fef3c7; color: #92400e; }
+    .pill-dto { background: #ffedd5; color: #9a3412; }
+    .pill-action { background: #fce7f3; color: #9d174d; }
+    .pill-service { background: #d1fae5; color: #065f46; }
+    .pill-domain { background: #ede9fe; color: #5b21b6; }
+    .pill-presentation { background: #cffafe; color: #155e75; }
+    .pill-arch { background: #f3e8ff; color: #6b21a8; }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    /* ── Scenarios ── */
+    .scenario {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+    .scenario h3 { margin-top: 0; }
+    .scenario label {
+      display: block;
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      margin: 6px 0;
+      cursor: pointer;
+      font-size: .92rem;
+      transition: background .15s;
+    }
+    .scenario label:hover { background: var(--accent-soft); }
+    .scenario input[type="radio"] { margin-right: 8px; }
+
+    .btn {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 10px 22px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: .9rem;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .btn:hover { background: var(--accent-dark); }
+
+    .reveal {
+      margin-top: 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: .92rem;
+      line-height: 1.55;
+      display: none;
+    }
+    .reveal.show { display: block; }
+    .reveal.correct { background: var(--good-bg); border: 1px solid var(--good); }
+    .reveal.incorrect { background: var(--bad-bg); border: 1px solid var(--bad); }
+
+    /* ── Tables ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .91rem;
+      margin-top: 12px;
+    }
+    thead th {
+      text-align: left;
+      padding: 10px 12px;
+      background: var(--line);
+      border-radius: 8px 8px 0 0;
+      font-weight: 700;
+    }
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+
+    /* ── Diagram ── */
+    .layers {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+      margin: 18px 0;
+    }
+    .layer-block {
+      padding: 12px 16px;
+      font-size: .87rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 650;
+    }
+    .layer-block .l-num {
+      background: rgba(0,0,0,.08);
+      border-radius: 999px;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .76rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    /* ── Flow arrows ── */
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 11px;
+      align-items: center;
+      margin: 20px 0;
+    }
+    .flow-step {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 16px;
+      text-align: center;
+      font-weight: 700;
+      font-size: .84rem;
+      min-width: 80px;
+    }
+    .flow-arrow {
+      font-size: 1.2rem;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    /* Rule card */
+    .rule-card {
+      background: white;
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 14px;
+    }
+    .rule-card.allowed { border-color: var(--good); border-left: 5px solid var(--good); }
+    .rule-card.forbidden { border-color: var(--bad); border-left: 5px solid var(--bad); }
+
+    .rule-card h4 {
+      font-size: .95rem;
+      margin-bottom: 6px;
+    }
+
+    /* Checklist */
+    .checklist {
+      list-style: none;
+      padding: 0;
+    }
+    .checklist li {
+      padding: 8px 0;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .checklist li:last-child { border-bottom: none; }
+    .check-icon { font-size: 1.2rem; }
+  </style>
+</head>
+<body>
+
+<main>
+
+  <!-- ═══════════ HERO ═══════════ -->
+  <header class="hero">
+    <p class="eyebrow">Lição 0006 — Proteção</p>
+    <h1>Testes de Arquitetura<br />com Pest Arch</h1>
+    <p>
+      Você projetou uma arquitetura em camadas. Agora aprenda a <strong>protegê-la com testes automáticos</strong> — aqueles que falham quando alguém (ou a IA) coloca uma query no Controller, um Model no FormRequest, ou um <code class="inline" style="color:#e9d5ff">new Order()</code> direto na Action.
+    </p>
+  </header>
+
+  <!-- ═══════════ 1. WHY ═══════════ -->
+  <article class="card">
+    <h2>1. Por que testar arquitetura?</h2>
+
+    <p>Você tem um diagrama de camadas. Você tem checklists. Você gerou código com IA seguindo as regras. Mas…</p>
+
+    <ul style="margin-left: 20px; margin-top: 10px; color: var(--muted);">
+      <li>Semana que vem alguém adiciona <code class="inline">Product::where(...)</code> direto no Controller porque "era só uma query rápida".</li>
+      <li>A IA sugere <code class="inline">new CreateOrder($request->all())</code> — Action recebendo array cru, pulando FormRequest e DTO.</li>
+      <li>Um Service novo começa a chamar <code class="inline">request()</code> porque o dev "precisava do IP do usuário".</li>
+      <li>Daqui a 6 meses, ninguém mais lembra que Model não pode importar Action — e review manual não pega <code class="inline">use</code> statements.</li>
+    </ul>
+
+    <p style="margin-top: 12px;"><strong>Arquitetura que não é testada é só uma intenção.</strong> Ela degrada com o tempo — e a velocidade da IA acelera essa degradação se não houver guardrails automáticos.</p>
+
+    <div class="note">
+      <strong>🧠 Insight:</strong> Testes de arquitetura são o equivalente a <strong>type checking para dependências entre camadas</strong>. O compilador do PHP não sabe o que é um Controller ou uma Action. Mas o Pest Arch sabe — e ele vai te avisar antes do code review.
+    </div>
+
+    <h3 style="margin-top: 24px;">Arquitetura como código — não como diagrama</h3>
+
+    <div class="flow">
+      <div class="flow-step" style="background:#fef2f2; border-color:var(--bad);">🤷 Diagrama<br>no Notion</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-step" style="background:#fffbeb; border-color:var(--warn);">📋 Checklist<br>manual</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-step" style="background:#ecfdf5; border-color:var(--good);">✅ Teste<br>automático</div>
+    </div>
+
+    <p>O diagrama no Notion é o <strong>ponto de partida</strong>. O checklist manual é o <strong>lembrete</strong>. O teste automático é a <strong>proteção contínua</strong> — roda no CI, bloqueia PRs, não depende de memória humana.</p>
+  </article>
+
+  <!-- ═══════════ 2. PEST ARCH ═══════════ -->
+  <article class="card">
+    <h2>2. Conheça o Pest Arch Plugin</h2>
+
+    <p>
+      O Pest é o framework de testes que você já usa. O <strong>Arch Plugin</strong> (<code class="inline">pestphp/pest-plugin-arch</code>) adiciona uma API para testar a <strong>estrutura</strong> do código — não o comportamento em runtime, mas como as classes se relacionam.
+    </p>
+
+    <pre>composer require pestphp/pest-plugin-arch --dev
+php artisan pest:install</pre>
+
+    <h3>As duas famílias de assertions</h3>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:30%">Família</th>
+          <th style="width:40%">Pergunta que responde</th>
+          <th style="width:30%">Exemplos</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>🧱 Estrutural</strong></td>
+          <td>Como essa classe <em>é</em>?</td>
+          <td><code class="inline">toBeClasses()</code>, <code class="inline">toBeFinal()</code>, <code class="inline">toHaveMethod()</code>, <code class="inline">toExtend()</code></td>
+        </tr>
+        <tr>
+          <td><strong>🔗 Dependência</strong></td>
+          <td>O que essa classe pode/não pode <em>usar</em>?</td>
+          <td><code class="inline">toOnlyUse()</code>, <code class="inline">toUse()</code>, <code class="inline">not->toUse()</code>, <code class="inline">toBeUsedIn()</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p style="margin-top: 14px;">Para arquitetura de camadas, <strong>80% do valor está nas assertions de dependência</strong>. É aqui que você diz "Controller só pode usar FormRequest, DTO e Action" — e o teste falha se alguém colocar um <code class="inline">use App\Models\Product</code> no Controller.</p>
+
+    <h3 style="margin-top: 22px;">Anatomia de um teste arch</h3>
+
+    <pre>// tests/Architecture/ControllersTest.php
+arch('Controllers não devem usar Models diretamente')
+    -&gt;expect('App\Http\Controllers')
+    -&gt;not-&gt;toUse('App\Models');</pre>
+
+    <p>Tradução: "Espere que todas as classes dentro de <code class="inline">App\Http\Controllers</code> não usem nada de <code class="inline">App\Models</code>."</p>
+
+    <p style="margin-top: 10px;">A função <code class="inline">arch()</code> cria um teste de arquitetura. <code class="inline">expect()</code> seleciona um namespace (ou classe específica). Os métodos encadeados definem a regra.</p>
+
+    <h3 style="margin-top: 22px;">A API essencial de dependência</h3>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Método</th>
+          <th>Significado</th>
+          <th>Quando usar</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code class="inline">toOnlyUse(array $namespaces)</code></td>
+          <td>"<strong>Só</strong> pode usar essas coisas"</td>
+          <td>Regra mais restritiva. Ideal para Controllers e Actions.</td>
+        </tr>
+        <tr>
+          <td><code class="inline">not->toUse(array $namespaces)</code></td>
+          <td>"<strong>Não</strong> pode usar essas coisas"</td>
+          <td>Proibir Models em camadas superiores. Mais flexível que toOnlyUse.</td>
+        </tr>
+        <tr>
+          <td><code class="inline">toUse(array $namespaces)</code></td>
+          <td>"<strong>Deve</strong> usar essas coisas"</td>
+          <td>Garantir que camada superior dependa da inferior (ex: Action deve usar Service).</td>
+        </tr>
+        <tr>
+          <td><code class="inline">toBeUsedIn(string $namespace)</code></td>
+          <td>"Só pode ser usada <strong>dentro</strong> desse namespace"</td>
+          <td>Proteger classes internas (ex: um Repository só pode ser usado pelo Service).</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="note">
+      <strong>💡 Dica:</strong> Prefira <code class="inline">toOnlyUse()</code> para camadas com contrato bem definido (Controller, Action). Prefira <code class="inline">not->toUse()</code> para camadas que interagem com muitas coisas (Service pode usar Models, outros Services, HTTP Client, etc. — é mais fácil listar o que <em>não</em> pode).
+    </div>
+
+    <p style="margin-top: 16px;">📖 <a href="https://pestphp.com/docs/arch-testing" target="_blank" rel="noopener">Documentação oficial do Pest Arch</a></p>
+  </article>
+
+  <!-- ═══════════ 3. RULES FOR OUR ARCHITECTURE ═══════════ -->
+  <article class="card">
+    <h2>3. As regras da nossa arquitetura</h2>
+    <p>
+      Traduzindo as camadas que você aprendeu nas Lições 0001–0005 para assertions do Pest Arch. O diagrama visual vira código executável.
+    </p>
+
+    <div class="layers">
+      <div class="layer-block" style="background:#dbeafe">
+        <span class="l-num">1</span>
+        <strong>Controller</strong>
+        <span style="font-weight:400; margin-left: auto; font-size: .82rem;">→ Só pode usar: FormRequest, DTO, Action, Resource, Inertia</span>
+      </div>
+      <div class="layer-block" style="background:#fef3c7">
+        <span class="l-num">2</span>
+        <strong>Form Request</strong>
+        <span style="font-weight:400; margin-left: auto; font-size: .82rem;">→ Só pode usar: Illuminate, nada de App\</span>
+      </div>
+      <div class="layer-block" style="background:#ffedd5">
+        <span class="l-num">3</span>
+        <strong>DTO</strong>
+        <span style="font-weight:400; margin-left: auto; font-size: .82rem;">→ Só pode usar: Illuminate\Support, nada de App\</span>
+      </div>
+      <div class="layer-block" style="background:#fce7f3">
+        <span class="l-num">4</span>
+        <strong>Action</strong>
+        <span style="font-weight:400; margin-left: auto; font-size: .82rem;">→ Só pode usar: Services, Models, DTOs, Jobs</span>
+      </div>
+      <div class="layer-block" style="background:#d1fae5">
+        <span class="l-num">5</span>
+        <strong>Service</strong>
+        <span style="font-weight:400; margin-left: auto; font-size: .82rem;">→ NÃO pode usar: Controllers, FormRequests, Resources</span>
+      </div>
+      <div class="layer-block" style="background:#ede9fe">
+        <span class="l-num">6</span>
+        <strong>Model / Domain</strong>
+        <span style="font-weight:400; margin-left: auto; font-size: .82rem;">→ NÃO pode usar: nada da camada HTTP ou Application</span>
+      </div>
+      <div class="layer-block" style="background:#cffafe">
+        <span class="l-num">7</span>
+        <strong>Resource</strong>
+        <span style="font-weight:400; margin-left: auto; font-size: .82rem;">→ Só pode usar: Models</span>
+      </div>
+    </div>
+
+    <h3 style="margin-top: 28px;">Tradução: diagrama → código</h3>
+
+    <!-- Controller Rule -->
+    <div class="rule-card allowed">
+      <h4>✅ Regra 1: Controller — toOnlyUse</h4>
+      <pre>arch('Controllers só conhecem a camada HTTP e entrada de Application')
+    -&gt;expect('App\Http\Controllers')
+    -&gt;toOnlyUse([
+        'Illuminate\Http\Request',
+        'Illuminate\Http\RedirectResponse',
+        'Illuminate\Http\JsonResponse',
+        'Inertia\Inertia',
+        'App\Http\Requests',
+        'App\DTO',
+        'App\Actions',
+        'App\Http\Resources',
+    ]);</pre>
+      <p style="font-size: .85rem; color: var(--muted); margin-top: 4px;">
+        Se um Controller fizer <code class="inline">use App\Models\Product</code>, o teste falha. Se fizer <code class="inline">use App\Services\TaxCalculator</code>, o teste falha. O Controller <strong>não sabe que Models e Services existem</strong>.
+      </p>
+    </div>
+
+    <!-- Action Rule -->
+    <div class="rule-card allowed">
+      <h4>✅ Regra 2: Action — toOnlyUse</h4>
+      <pre>arch('Actions só conhecem DTOs, Services, Models e Jobs')
+    -&gt;expect('App\Actions')
+    -&gt;toOnlyUse([
+        'App\DTO',
+        'App\Services',
+        'App\Models',
+        'App\Jobs',
+        'Illuminate\Support\Facades\DB',
+    ]);</pre>
+      <p style="font-size: .85rem; color: var(--muted); margin-top: 4px;">
+        Se uma Action importar <code class="inline">App\Http\Controllers</code> ou <code class="inline">App\Http\Requests</code>, o teste falha. A Action não sabe que HTTP existe.
+      </p>
+    </div>
+
+    <!-- Service Rule — forbidding only what's above -->
+    <div class="rule-card forbidden">
+      <h4>🚫 Regra 3: Service — not->toUse (o que não pode)</h4>
+      <pre>arch('Services não podem conhecer a camada HTTP')
+    -&gt;expect('App\Services')
+    -&gt;not-&gt;toUse([
+        'App\Http\Controllers',
+        'App\Http\Requests',
+        'App\Http\Resources',
+        'Inertia\Inertia',
+    ]);</pre>
+      <p style="font-size: .85rem; color: var(--muted); margin-top: 4px;">
+        Aqui usamos <code class="inline">not->toUse()</code> em vez de <code class="inline">toOnlyUse()</code> — porque um Service legítimo pode usar Models, HTTP Client, facades, helpers, etc. Listar o que <em>pode</em> seria uma lista enorme. Listar o que <em>não pode</em> (coisas da camada HTTP) é curto e preciso.
+      </p>
+    </div>
+
+    <!-- Model Rule -->
+    <div class="rule-card forbidden">
+      <h4>🚫 Regra 4: Model — not->toUse (domínio não conhece aplicação)</h4>
+      <pre>arch('Models não conhecem nada da camada de aplicação')
+    -&gt;expect('App\Models')
+    -&gt;not-&gt;toUse([
+        'App\Http\Controllers',
+        'App\Http\Requests',
+        'App\Actions',
+        'App\Services',
+        'App\Http\Resources',
+        'App\DTO',
+        'Inertia\Inertia',
+    ]);</pre>
+      <p style="font-size: .85rem; color: var(--muted); margin-top: 4px;">
+        Um Model <strong>pode</strong> usar outros Models, traits, scopes, casts customizados (Value Objects), enums. Mas não pode importar nada que pertence à camada de aplicação. Essa é a regra mais importante do DDD prático: o domínio não depende da aplicação.
+      </p>
+    </div>
+
+    <!-- Resource Rule -->
+    <div class="rule-card allowed">
+      <h4>✅ Regra 5: Resource — toOnlyUse (transformação pura)</h4>
+      <pre>arch('Resources só transformam Models em arrays')
+    -&gt;expect('App\Http\Resources')
+    -&gt;toOnlyUse([
+        'Illuminate\Http\Request',
+        'App\Models',
+    ]);</pre>
+      <p style="font-size: .85rem; color: var(--muted); margin-top: 4px;">
+        Se um Resource chamar uma Action ou Service, o teste falha. Resource é <strong>transformação pura</strong>: recebe Model, retorna array.
+      </p>
+    </div>
+  </article>
+
+  <!-- ═══════════ 4. STRUCTURAL RULES ═══════════ -->
+  <article class="card">
+    <h2>4. Estruturais: a segunda linha de defesa</h2>
+    <p>
+      Além das dependências, você pode (<strong>e deve</strong>) testar a <em>forma</em> das classes. Isso impede que alguém crie uma "Action" sem método <code class="inline">execute()</code> ou um "Service" com nome errado.
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>O que testar</th>
+          <th>Assertion</th>
+          <th>Por que</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Actions são classes finais</td>
+          <td><code class="inline">->toBeFinal()</code></td>
+          <td>Actions não devem ser estendidas — cada caso de uso é atômico.</td>
+        </tr>
+        <tr>
+          <td>Actions têm método execute()</td>
+          <td><code class="inline">->toHaveMethod('execute')</code></td>
+          <td>Convenção: o ponto de entrada da Action é sempre <code class="inline">execute()</code>.</td>
+        </tr>
+        <tr>
+          <td>Services têm interface</td>
+          <td><code class="inline">->toImplement(SomeInterface::class)</code></td>
+          <td>Services devem ser substituíveis (ex: <code class="inline">StripePaymentService</code> implements <code class="inline">PaymentServiceInterface</code>).</td>
+        </tr>
+        <tr>
+          <td>Enums são enums do PHP</td>
+          <td><code class="inline">->toBeEnums()</code></td>
+          <td>Se alguém criar uma "classe com constantes" chamada <code class="inline">OrderStatus</code> em vez de um enum real, o teste pega.</td>
+        </tr>
+        <tr>
+          <td>Form Requests são classes válidas</td>
+          <td><code class="inline">->toExtend('Illuminate\Foundation\Http\FormRequest')</code></td>
+          <td>Garante que toda classe em App\Http\Requests realmente é um FormRequest.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 style="margin-top: 24px;">Exemplo combinado: Action completa</h3>
+    <pre>arch('Cada Action é uma classe final com método execute')
+    -&gt;expect('App\Actions')
+    -&gt;toBeClasses()
+    -&gt;toBeFinal()
+    -&gt;toHaveMethod('execute')
+    -&gt;toOnlyUse([
+        'App\DTO',
+        'App\Services',
+        'App\Models',
+        'App\Jobs',
+    ]);</pre>
+
+    <p>Este teste verifica <strong>4 coisas de uma vez</strong>: (1) tudo em <code class="inline">App\Actions</code> é classe, (2) toda Action é final, (3) toda Action tem <code class="inline">execute()</code>, (4) nenhuma Action importa coisa proibida.</p>
+  </article>
+
+  <!-- ═══════════ 5. ORGANIZATION ═══════════ -->
+  <article class="card">
+    <h2>5. Como organizar os testes de arquitetura</h2>
+
+    <p>Testes de arquitetura são <strong>rápidos</strong> — eles analisam o código fonte, não executam nada. Então você pode ter dezenas deles sem impacto no tempo de CI.</p>
+
+    <p style="margin-top: 12px;">Sugestão de estrutura:</p>
+
+    <pre>tests/
+├── Architecture/
+│   ├── ControllersTest.php       ← Regras para Controllers
+│   ├── ActionsTest.php           ← Regras para Actions
+│   ├── ServicesTest.php          ← Regras para Services
+│   ├── ModelsTest.php            ← Regras para Models
+│   ├── DTOsTest.php              ← Regras para DTOs
+│   ├── ResourcesTest.php         ← Regras para Resources
+│   └── FormRequestsTest.php      ← Regras para Form Requests
+├── Unit/
+├── Feature/
+└── Pest.php</pre>
+
+    <p>Cada arquivo testa <strong>uma camada</strong>. Se alguém mudar a camada de apresentação, só <code class="inline">ControllersTest.php</code> e <code class="inline">ResourcesTest.php</code> precisam de atenção — o resto permanece intacto.</p>
+
+    <div class="note">
+      <strong>💡 Execução:</strong> <code class="inline">php artisan test tests/Architecture</code> roda só os testes de arquitetura. Leva <strong>menos de 1 segundo</strong> em projetos com dezenas de classes. Ideal para pre-commit hook.
+    </div>
+  </article>
+
+  <!-- ═══════════ 6. INTERACTIVE ═══════════ -->
+  <article class="card">
+    <h2>6. Pratique: você é o guardião da arquitetura</h2>
+    <p>
+      Para cada cenário, imagine que você está revisando código ou escrevendo testes de arquitetura. Selecione a resposta correta e clique em <strong>Verificar</strong>.
+    </p>
+
+    <!-- Scenario A -->
+    <div class="scenario" id="scenarioA">
+      <h3>Cenário A — Violação</h3>
+      <pre>// Um Controller novo que acabou de entrar no PR:
+class ReportController extends Controller
+{
+    public function monthly(Request $request): JsonResponse
+    {
+        $orders = Order::with('items.product')
+            -&gt;whereBetween('created_at', [now()-&gt;subMonth(), now()])
+            -&gt;where('status', OrderStatus::Confirmed)
+            -&gt;get();
+
+        $total = $orders-&gt;sum(fn ($o) =&gt; $o-&gt;total_cents);
+
+        return response()-&gt;json([
+            'orders' =&gt; $total &gt; 0 ? $orders-&gt;count() : 0,
+            'revenue' =&gt; Money::fromCents($total),
+        ]);
+    }
+}</pre>
+      <p class="ask">O Controller acima viola <strong>quantas</strong> regras de arquitetura (considerando as 5 regras da seção 3)?</p>
+      <label><input type="radio" name="sa" value="1" /> 1 — está usando Model direto, mas o resto está ok</label>
+      <label><input type="radio" name="sa" value="2" /> 2 — está usando Model direto E query complexa que deveria ser Scope ou Query Object</label>
+      <label><input type="radio" name="sa" value="3" /> 3 — Model direto + query complexa + Value Object (<code class="inline">Money</code>) sendo usado para resposta (deveria ser Resource)</label>
+      <button class="btn" onclick="check('sa', '3', 'sa-feedback')">Verificar</button>
+      <div id="sa-feedback" class="reveal"></div>
+    </div>
+
+    <!-- Scenario B -->
+    <div class="scenario" id="scenarioB">
+      <h3>Cenário B — Qual teste arch pega essa violação?</h3>
+      <pre>// App\Services\InventoryService.php
+namespace App\Services;
+
+use App\Models\Product;
+use App\Http\Requests\ReserveStockRequest;  // ← ⚠️
+
+class InventoryService
+{
+    public function reserve(ReserveStockRequest $request): void  // ← ⚠️
+    {
+        foreach ($request->items as $item) {
+            $product = Product::findOrFail($item['product_id']);
+            $product->decrement('stock', $item['quantity']);
+        }
+    }
+
+    // ...
+}</pre>
+      <p class="ask">Qual teste de arquitetura <strong>falharia</strong> com esse código?</p>
+      <label><input type="radio" name="sb" value="a" /> <code class="inline">expect('App\Services')->not->toUse('App\Http\Requests')</code></label>
+      <label><input type="radio" name="sb" value="b" /> <code class="inline">expect('App\Services')->toOnlyUse(['App\Models'])</code></label>
+      <label><input type="radio" name="sb" value="c" /> <code class="inline">expect('App\Http\Requests')->not->toBeUsedIn('App\Services')</code></label>
+      <button class="btn" onclick="check('sb', 'a', 'sb-feedback')">Verificar</button>
+      <div id="sb-feedback" class="reveal"></div>
+    </div>
+
+    <!-- Scenario C -->
+    <div class="scenario" id="scenarioC">
+      <h3>Cenário C — Complete o teste</h3>
+      <pre>// Você está escrevendo o teste para Actions.
+// Actions podem usar: DTOs, Services, Models, Jobs, DB facade.
+// Actions NÃO podem usar: Controllers, FormRequests, Resources, Inertia.
+
+arch('Actions não devem conhecer HTTP')
+    -&gt;expect('App\Actions')
+    -&gt;not-&gt;toUse([
+        'App\Http\Controllers',
+        '???',     // ← o que falta aqui?
+        '???',     // ← e aqui?
+        'Inertia\Inertia',
+    ]);</pre>
+      <p class="ask">Quais dois namespaces completam as lacunas?</p>
+      <label><input type="radio" name="sc" value="a" /> <code class="inline">'App\Http\Requests'</code> e <code class="inline">'App\Http\Resources'</code></label>
+      <label><input type="radio" name="sc" value="b" /> <code class="inline">'App\Models'</code> e <code class="inline">'App\Services'</code></label>
+      <label><input type="radio" name="sc" value="c" /> <code class="inline">'App\DTO'</code> e <code class="inline">'App\Jobs'</code></label>
+      <button class="btn" onclick="check('sc', 'a', 'sc-feedback')">Verificar</button>
+      <div id="sc-feedback" class="reveal"></div>
+    </div>
+
+    <!-- Scenario D -->
+    <div class="scenario" id="scenarioD">
+      <h3>Cenário D — Identifique a violação estrutural</h3>
+      <pre>// tests/Architecture/ActionsTest.php
+arch('Cada Action é final e tem execute()')
+    -&gt;expect('App\Actions')
+    -&gt;toBeFinal()
+    -&gt;toHaveMethod('execute');
+
+// App\Actions\ExportSalesReport.php
+namespace App\Actions;
+
+class ExportSalesReport extends BaseAction  // ← extends outra Action
+{
+    public function handle(array $filters): string  // ← handle() em vez de execute()
+    {
+        // ...
+    }
+}</pre>
+      <p class="ask">Quantas assertions do teste arquitetural vão <strong>falhar</strong> com esse código?</p>
+      <label><input type="radio" name="sd" value="a" /> 1 — a classe não é final (extendida e não-final)</label>
+      <label><input type="radio" name="sd" value="b" /> 2 — a classe não é final E não tem método <code class="inline">execute()</code></label>
+      <label><input type="radio" name="sd" value="c" /> 3 — não é final + não tem <code class="inline">execute()</code> + está estendendo outra Action (viola regra de composição)</label>
+      <button class="btn" onclick="check('sd', 'b', 'sd-feedback')">Verificar</button>
+      <div id="sd-feedback" class="reveal"></div>
+    </div>
+
+    <!-- Scenario E -->
+    <div class="scenario" id="scenarioE">
+      <h3>Cenário E — Capstone: código IA + arch test</h3>
+      <pre>// Você pediu pra IA: "Crie a Action CreateInvoice que gera uma nota fiscal."
+// A IA gerou:
+
+namespace App\Actions;
+
+use App\Models\Order;
+use App\Services\PdfGenerator;
+use App\Http\Resources\OrderResource;  // ← 🚩
+
+class CreateInvoice  // ← 🚩 not final
+{
+    public function __invoke(Order $order): string  // ← 🚩 __invoke
+    {
+        $pdf = app(PdfGenerator::class)-&gt;fromView(
+            'invoices.template',
+            (new OrderResource($order))-&gt;toArray(request())  // ← 🚩 Resource na Action
+        );
+        return $pdf-&gt;save("invoices/{$order-&gt;id}.pdf");
+    }
+}</pre>
+      <p class="ask">Quantos problemas de arquitetura você encontra (considerando tanto regras de dependência quanto estruturais)?</p>
+      <label><input type="radio" name="se" value="a" /> 2 — usa Resource na Action + usa <code class="inline">app()</code> em vez de DI</label>
+      <label><input type="radio" name="se" value="b" /> 3 — Resource na Action + não é final + método <code class="inline">__invoke</code> em vez de <code class="inline">execute()</code></label>
+      <label><input type="radio" name="se" value="c" /> 4 — Resource na Action + não é final + <code class="inline">__invoke</code> em vez de <code class="inline">execute()</code> + <code class="inline">app()</code> em vez de DI</label>
+      <button class="btn" onclick="check('se', 'c', 'se-feedback')">Verificar</button>
+      <div id="se-feedback" class="reveal"></div>
+    </div>
+
+    <script>
+      const explanations = {
+        sa: {
+          '1': '❌ Subestimou. Sim, usar Model direto é uma violação (o Controller importa <code class="inline">App\Models\Order</code>). Mas há mais.',
+          '2': '⚠️ Parcial. Sim, usar Model direto e ter query complexa são duas violações de dependência. Mas o <code class="inline">Money::fromCents()</code> no Controller também é problema — Value Object sendo usado para formatar resposta HTTP. Isso deveria estar no Resource, não no Controller.',
+          '3': '✅ Correto! 3 problemas: <strong>①</strong> Model direto no Controller (regra 1: toOnlyUse não inclui Models). <strong>②</strong> Query complexa sem Scope/QueryObject (regra da Lição 0001). <strong>③</strong> Value Object (<code class="inline">Money</code>) usado para resposta — a transformação de dados pertence ao Resource (regra 5). O Controller atual tem 12 linhas de lógica — o ideal é ≤ 3 linhas: valida → Action → response.'
+        },
+        sb: {
+          a: '✅ Correto! <code class="inline">expect(\'App\Services\')->not->toUse(\'App\Http\Requests\')</code> falha exatamente porque <code class="inline">InventoryService</code> importa <code class="inline">ReserveStockRequest</code>. Essa é a Regra 3 da seção 3.',
+          b: '❌ <code class="inline">toOnlyUse([\'App\Models\'])</code> seria restritivo demais. Services podem usar Models, outros Services, HTTP Client, facades, helpers — não só Models. Além disso, essa assertion não pegaria o <code class="inline">use App\Http\Requests</code> porque <code class="inline">toOnlyUse</code> só verifica se as dependências estão DENTRO da lista — e o Service também usa outras coisas legítimas.',
+          c: '⚠️ Essa assertion <strong>também</strong> pegaria a violação! <code class="inline">not->toBeUsedIn</code> é o "lado inverso" — em vez de testar quem o Service importa, testa quem pode importar o FormRequest. Mas a pergunta era especificamente sobre o teste da camada Service. A opção A é a mais direta e idiomática.'
+        },
+        sc: {
+          a: '✅ Correto! Actions não podem conhecer <strong>nada da camada HTTP</strong>. Isso inclui <code class="inline">App\Http\Requests</code> (validação é responsabilidade do Controller/FormRequest, não da Action) e <code class="inline">App\Http\Resources</code> (transformação de resposta é camada de apresentação). A Action recebe DTOs e retorna entidades — ela não sabe que HTTP existe.',
+          b: '❌ Ao contrário! Actions <strong>devem</strong> poder usar Models e Services — são suas dependências legítimas. Colocá-los no <code class="inline">not->toUse</code> faria o teste falhar em toda Action bem escrita.',
+          c: '❌ Idem — Actions devem poder usar DTOs (contrato de entrada) e Jobs (disparar side effects). Proibi-los quebraria Actions legítimas.'
+        },
+        sd: {
+          a: '❌ Subestimou. A classe <code class="inline">ExportSalesReport</code> não é final (porque <code class="inline">toBeFinal()</code> testa isso). Mas também não tem método <code class="inline">execute()</code> — o método se chama <code class="inline">handle()</code>. Isso falha <code class="inline">toHaveMethod(\'execute\')</code>.',
+          b: '✅ Correto! Duas falhas: <strong>①</strong> <code class="inline">toBeFinal()</code> falha — a classe não é final. <strong>②</strong> <code class="inline">toHaveMethod(\'execute\')</code> falha — o método se chama <code class="inline">handle()</code>. Nota: o fato de estender <code class="inline">BaseAction</code> é uma <strong>decisão arquitetural questionável</strong>, mas não é uma assertion neste teste específico. Só seria pego se houvesse uma regra <code class="inline">not->toExtend(BaseAction::class)</code>.',
+          c: '❌ Exagerou. A terceira afirmação ("está estendendo outra Action") não é testada pelas assertions mostradas. Seria necessário um teste explícito como <code class="inline">expect(\'App\Actions\')->not->toExtend(\'App\Actions\BaseAction\')</code> — e essa regra não está no código do cenário.'
+        },
+        se: {
+          a: '❌ Subestimou. Sim, usar <code class="inline">app()</code> em vez de injeção de dependência é um problema (embora não seja pego por arch tests — é questão de code style/design). Mas há mais problemas estruturais.',
+          b: '⚠️ Parcial. 3 problemas estão corretos (Resource na Action + não-final + __invoke). Mas <code class="inline">app()</code> em vez de DI também é um problema arquitetural — embora não seja pego por <code class="inline">toOnlyUse()</code> (porque <code class="inline">app()</code> é helper global do Laravel), é uma violação dos princípios que aprendemos: Action deve receber dependências explicitamente.',
+          c: '✅ Correto! 4 problemas: <strong>①</strong> <code class="inline">App\Http\Resources</code> na Action — violação de dependência (regra 2: toOnlyUse não inclui Resources). <strong>②</strong> Classe não é <code class="inline">final</code> — violação estrutural. <strong>③</strong> Método <code class="inline">__invoke</code> em vez de <code class="inline">execute()</code> — violação estrutural e de convenção. <strong>④</strong> <code class="inline">app(PdfGenerator::class)</code> em vez de injeção — violação de design (dependências implícitas). Este é exatamente o tipo de código que a IA gera se você não especificar as regras — e que os arch tests pegam automaticamente!'
+        }
+      };
+
+      function check(groupName, correctAnswer, feedbackId) {
+        const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+        const feedback = document.getElementById(feedbackId);
+        if (!selected) {
+          feedback.className = 'reveal show incorrect';
+          feedback.innerHTML = '⚠️ Selecione uma opção antes de verificar.';
+          return;
+        }
+        if (selected.value === correctAnswer) {
+          feedback.className = 'reveal show correct';
+          feedback.innerHTML = explanations[groupName][correctAnswer];
+        } else {
+          feedback.className = 'reveal show incorrect';
+          feedback.innerHTML = explanations[groupName][selected.value] + '<br><br><strong>Resposta correta:</strong> ' + explanations[groupName][correctAnswer];
+        }
+      }
+    </script>
+  </article>
+
+  <!-- ═══════════ 7. CHECKLIST ═══════════ -->
+  <article class="card">
+    <h2>7. Checklist: seus primeiros 5 testes de arquitetura</h2>
+    <p>Depois de concluir esta lição, implemente estes 5 testes no seu projeto. Eles cobrem <strong>80% das violações mais comuns</strong>.</p>
+
+    <ol class="checklist">
+      <li>
+        <span class="check-icon">🔷</span>
+        <span><strong>Controller não usa Model.</strong> <code class="inline">expect('App\Http\Controllers')->not->toUse('App\Models')</code></span>
+      </li>
+      <li>
+        <span class="check-icon">🔷</span>
+        <span><strong>Action não usa HTTP.</strong> <code class="inline">expect('App\Actions')->not->toUse(['App\Http\Controllers', 'App\Http\Requests', 'App\Http\Resources', 'Inertia\Inertia'])</code></span>
+      </li>
+      <li>
+        <span class="check-icon">🔷</span>
+        <span><strong>Service não olha pra cima.</strong> <code class="inline">expect('App\Services')->not->toUse(['App\Http\Controllers', 'App\Http\Requests', 'App\Http\Resources'])</code></span>
+      </li>
+      <li>
+        <span class="check-icon">🔷</span>
+        <span><strong>Model é domínio puro.</strong> <code class="inline">expect('App\Models')->not->toUse(['App\Http', 'App\Actions', 'App\Services', 'App\DTO'])</code></span>
+      </li>
+      <li>
+        <span class="check-icon">🔷</span>
+        <span><strong>Action é final + execute().</strong> <code class="inline">expect('App\Actions')->toBeFinal()->toHaveMethod('execute')</code></span>
+      </li>
+    </ol>
+
+    <p style="margin-top: 16px;">Coloque-os em <code class="inline">tests/Architecture/LayersTest.php</code>. Rode: <code class="inline">php artisan test tests/Architecture</code>. Menos de 1 segundo. Faça isso <strong>agora</strong>.</p>
+  </article>
+
+  <!-- ═══════════ 8. PROMPT TEMPLATE ═══════════ -->
+  <article class="card">
+    <h2>8. Template de prompt: gere arch tests com IA</h2>
+    <p>Agora que você sabe o que testar, pode pedir para a IA gerar os testes. Use este template:</p>
+
+    <pre>No projeto Laravel com Pest, escreva testes de arquitetura usando pestphp/pest-plugin-arch.
+
+REGRAS DE CAMADA:
+- Controllers (App\Http\Controllers) só podem usar: Illuminate\Http, Inertia, App\Http\Requests, App\DTO, App\Actions, App\Http\Resources
+- Form Requests (App\Http\Requests) não podem usar nada de App\ (só Illuminate)
+- DTOs (App\DTO) não podem usar nada de App\ (só Illuminate\Support)
+- Actions (App\Actions) só podem usar: App\DTO, App\Services, App\Models, App\Jobs, Illuminate\Support\Facades\DB
+- Services (App\Services) NÃO podem usar: App\Http\Controllers, App\Http\Requests, App\Http\Resources, Inertia
+- Models (App\Models) NÃO podem usar: App\Http\Controllers, App\Http\Requests, App\Actions, App\Services, App\Http\Resources, App\DTO, Inertia
+- Resources (App\Http\Resources) só podem usar: Illuminate\Http\Request, App\Models
+
+REGRAS ESTRUTURAIS:
+- Toda Action (App\Actions) deve ser classe final com método execute()
+- Todo FormRequest (App\Http\Requests) deve estender Illuminate\Foundation\Http\FormRequest
+- Toda classe em App\Enums deve ser um enum PHP nativo (->toBeEnums())
+
+Gere um arquivo tests/Architecture/LayersTest.php com assertions para cada regra acima.
+Use toOnlyUse() para Controllers e Actions. Use not->toUse() para Services e Models.</pre>
+
+    <div class="note">
+      <strong>🎯 Por que isso funciona:</strong> Você está dando para a IA o <strong>diagrama de camadas como especificação</strong>. Não é "escreva uns testes aí" — é "essas são as 7 regras, traduza para Pest Arch". A IA vai gerar código consistente porque as regras são não-ambíguas.
+    </div>
+  </article>
+
+  <!-- ═══════════ 9. RECAP ═══════════ -->
+  <article class="card">
+    <h2>9. Recap: o que você aprendeu</h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Conceito</th>
+          <th>O que significa</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Arquitetura testável</strong></td>
+          <td>Se você não consegue escrever um teste que falha quando alguém viola a regra, a regra não existe — é só uma esperança.</td>
+        </tr>
+        <tr>
+          <td><strong>Pest Arch</strong></td>
+          <td>Plugin do Pest que analisa o código fonte (não executa) e verifica dependências e estrutura das classes.</td>
+        </tr>
+        <tr>
+          <td><strong><code class="inline">toOnlyUse()</code></strong></td>
+          <td>Lista fechada: "essa camada só pode importar essas coisas". Use para camadas com contrato bem definido: Controller, Action, Resource.</td>
+        </tr>
+        <tr>
+          <td><strong><code class="inline">not->toUse()</code></strong></td>
+          <td>Lista de proibidos: "essa camada pode usar qualquer coisa, menos isso". Use para camadas flexíveis: Service, Model.</td>
+        </tr>
+        <tr>
+          <td><strong>Testes estruturais</strong></td>
+          <td>Verificam a forma: "toda Action é final e tem <code class="inline">execute()</code>". Complementam os testes de dependência.</td>
+        </tr>
+        <tr>
+          <td><strong>CI/CD guardrails</strong></td>
+          <td>Arch tests rodam em < 1s. Coloque no CI para bloquear PRs que violem as camadas — sem review humano necessário.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p style="margin-top: 16px;">
+      📄 <strong>Reference:</strong> <code>reference/0007-architecture-testing-cheat-sheet.html</code> — todas as assertions, regras e templates num lugar só.<br/>
+      💬 <strong>Tem dúvidas?</strong> Pergunte ao agente. Ele é seu professor e pode ajudar com qualquer cenário real do seu projeto.
+    </p>
+  </article>
+
+</main>
+
+</body>
+</html>

@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lição 0011 — Observers: ciclo de vida do Eloquent sem regra escondida</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #ea580c;
+      --accent-soft: #ffedd5;
+      --accent-dark: #c2410c;
+      --good: #047857;
+      --good-bg: #ecfdf5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+      --pill-action: #fce7f3;
+      --pill-event: #ccfbf1;
+      --pill-listener: #dbeafe;
+      --pill-observer: #ffedd5;
+      --pill-job: #ede9fe;
+      --pill-model: #e0f2fe;
+      --pill-service: #d1fae5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at top right, #ffedd5 0, transparent 35rem), var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+
+    main { max-width: 980px; margin: 0 auto; padding: 40px 24px 80px; }
+
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #7c2d12 50%, #ea580c 100%);
+      color: white;
+      border-radius: 28px;
+      padding: 40px 36px;
+      margin-bottom: 32px;
+      box-shadow: 0 24px 80px rgba(15, 23, 42, .18);
+    }
+    .hero .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      font-size: .78rem;
+      font-weight: 800;
+      color: #fed7aa;
+      margin-bottom: 10px;
+    }
+    .hero h1 { font-size: clamp(1.8rem, 4.4vw, 3rem); line-height: 1.14; margin-bottom: 14px; }
+    .hero p { color: #ffedd5; max-width: 740px; font-size: 1.06rem; }
+
+    .card {
+      background: rgba(255, 255, 255, .94);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 12px 40px rgba(15, 23, 42, .06);
+    }
+    .card h2 { font-size: 1.35rem; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+    .card h2 .emoji { font-size: 1.5rem; }
+    .card h3 { font-size: 1.1rem; margin: 20px 0 10px; color: var(--ink); }
+    .card p { margin-bottom: 12px; color: var(--muted); }
+    .card ul, .card ol { margin: 0 0 16px 24px; color: var(--muted); }
+    .card li { margin-bottom: 6px; }
+    .card a { color: var(--accent-dark); font-weight: 650; }
+
+    .pill {
+      display: inline-block;
+      font-size: .78rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 99px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      white-space: nowrap;
+    }
+    .pill-action { background: var(--pill-action); color: #9d174d; }
+    .pill-event { background: var(--pill-event); color: #115e59; }
+    .pill-listener { background: var(--pill-listener); color: #1e40af; }
+    .pill-observer { background: var(--pill-observer); color: #9a3412; }
+    .pill-job { background: var(--pill-job); color: #5b21b6; }
+    .pill-model { background: var(--pill-model); color: #075985; }
+    .pill-service { background: var(--pill-service); color: #065f46; }
+
+    code.inline {
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: .85rem;
+      font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
+    }
+
+    pre {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 18px 22px;
+      border-radius: 16px;
+      font-size: .84rem;
+      font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
+      line-height: 1.55;
+      overflow-x: auto;
+      margin-bottom: 16px;
+    }
+    pre .kw { color: #c084fc; }
+    pre .fn { color: #60a5fa; }
+    pre .str { color: #fbbf24; }
+    pre .cmt { color: #64748b; font-style: italic; }
+    pre .var { color: #fde68a; }
+    pre .cls { color: #22d3ee; }
+
+    table { width: 100%; border-collapse: collapse; font-size: .89rem; margin-bottom: 12px; }
+    th { text-align: left; padding: 10px 12px; background: #f8fafc; border-bottom: 2px solid var(--line); font-weight: 800; color: var(--ink); }
+    td { padding: 10px 12px; border-bottom: 1px solid var(--line); color: var(--muted); vertical-align: top; }
+
+    .note { background: #fef9c3; border: 1px solid #fde68a; border-radius: 12px; padding: 14px 18px; font-size: .9rem; color: #854d0e; margin: 14px 0 16px; }
+    .note strong { color: #713f12; }
+    .success { background: var(--good-bg); border: 1px solid #a7f3d0; border-radius: 12px; padding: 14px 18px; font-size: .9rem; color: var(--good); margin: 14px 0 16px; }
+
+    .flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 18px 0; }
+    .flow .step { padding: 14px 12px; border-radius: 12px; text-align: center; font-size: .84rem; font-weight: 800; border: 1px solid transparent; }
+    .step-action { background: var(--pill-action); color: #9d174d; }
+    .step-model { background: var(--pill-model); color: #075985; }
+    .step-observer { background: var(--pill-observer); color: #9a3412; }
+    .step-event { background: var(--pill-event); color: #115e59; }
+    .step-job { background: var(--pill-job); color: #5b21b6; }
+
+    .decision-tree { background: #f8fafc; border: 1px solid var(--line); border-radius: 16px; padding: 24px; margin: 16px 0; font-size: .9rem; }
+    .decision-tree .node { background: white; border: 1px solid var(--line); border-radius: 12px; padding: 11px 16px; margin: 8px 0 8px 24px; }
+    .decision-tree .root { margin-left: 0; border-color: var(--accent); background: var(--accent-soft); font-weight: 800; }
+    .decision-tree .action { border-left: 4px solid #ec4899; }
+    .decision-tree .observer { border-left: 4px solid #ea580c; }
+    .decision-tree .event { border-left: 4px solid #0f766e; }
+    .decision-tree .job { border-left: 4px solid #7c3aed; }
+
+    .scenario { border: 1px solid var(--line); border-radius: 16px; padding: 20px 24px; margin: 18px 0; background: #fafafa; }
+    .scenario h3 { margin-top: 0; font-size: 1.05rem; color: var(--ink); }
+    .scenario .ask { font-weight: 700; color: var(--ink); margin-bottom: 10px; }
+    .scenario label { display: block; padding: 8px 12px; margin: 4px 0; border-radius: 8px; cursor: pointer; font-size: .9rem; color: var(--muted); background: white; border: 1px solid transparent; transition: background .12s, border-color .12s; }
+    .scenario label:hover { background: #f1f5f9; border-color: var(--line); }
+    .scenario input { margin-right: 8px; accent-color: var(--accent); }
+    .btn { display: inline-block; margin-top: 8px; padding: 8px 20px; background: var(--accent); color: white; border: none; border-radius: 10px; font-size: .88rem; font-weight: 700; cursor: pointer; transition: background .15s; }
+    .btn:hover { background: var(--accent-dark); }
+    .reveal { display: none; margin-top: 12px; padding: 14px 18px; border-radius: 12px; font-size: .9rem; line-height: 1.55; }
+    .reveal.show { display: block; }
+    .reveal.correct { background: var(--good-bg); color: var(--good); border: 1px solid #a7f3d0; }
+    .reveal.incorrect { background: var(--bad-bg); color: var(--bad); border: 1px solid #fecaca; }
+
+    .checklist { list-style: none; margin-left: 0 !important; }
+    .checklist li { padding: 6px 0 6px 28px; position: relative; color: var(--muted); font-size: .9rem; }
+    .checklist li::before { content: "☐"; position: absolute; left: 0; color: var(--line); font-size: 1rem; }
+
+    .footer { text-align: center; color: var(--muted); font-size: .82rem; margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); }
+    .footer a { color: var(--accent-dark); }
+
+    @media (max-width: 760px) { .flow { grid-template-columns: 1fr; } table { font-size: .82rem; } th, td { padding: 8px; } }
+    @media print { body { background: white; } main { padding: 20px; } .card { box-shadow: none; break-inside: avoid; } .scenario { break-inside: avoid; } .btn { display: none; } pre { background: #f1f5f9; color: var(--ink); } }
+  </style>
+</head>
+<body>
+<main>
+
+  <header class="hero">
+    <div class="eyebrow">Lição 0011</div>
+    <h1>Observers: ciclo de vida do Eloquent sem regra escondida</h1>
+    <p>
+      Aprenda quando usar Eloquent Observers, quando preferir Action ou Domain Event,
+      e como revisar código de IA que colocou lógica importante em hooks invisíveis.
+    </p>
+  </header>
+
+  <article class="card">
+    <h2><span class="emoji">🧭</span> Onde estamos na jornada</h2>
+    <p>
+      Na lição anterior, você aprendeu <span class="pill pill-event">Events</span> e <span class="pill pill-listener">Listeners</span>:
+      eventos explícitos anunciam fatos de domínio, e listeners reagem a esses fatos. Agora vamos diferenciar isso de
+      <span class="pill pill-observer">Observers</span>, que reagem a eventos automáticos do Eloquent, como
+      <code class="inline">creating</code>, <code class="inline">created</code>, <code class="inline">updating</code> e <code class="inline">deleted</code>.
+    </p>
+    <div class="note">
+      <strong>Pergunta central:</strong> “Essa lógica deve acontecer porque um caso de uso mandou, porque um fato de domínio aconteceu, ou porque um model mudou no banco?”
+    </div>
+    <p>
+      A documentação oficial do Laravel descreve esses hooks em
+      <a href="https://laravel.com/docs/eloquent#events" target="_blank">Eloquent Events</a> e organiza handlers em
+      <a href="https://laravel.com/docs/eloquent#observers" target="_blank">Observers</a>.
+    </p>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">🎯</span> O objetivo desta lição</h2>
+    <p>Ao final, você deve conseguir:</p>
+    <ul>
+      <li>decidir entre <strong>Action</strong>, <strong>Domain Event</strong> e <strong>Observer</strong>;</li>
+      <li>usar Observer para lógica ligada ao ciclo de vida do model, sem esconder fluxo principal;</li>
+      <li>testar Observer sem quebrar factories com <code class="inline">Event::fake()</code>;</li>
+      <li>pedir para a IA gerar observers com limites arquiteturais claros.</li>
+    </ul>
+    <div class="success">
+      <strong>Vitória tangível:</strong> você terá uma decision tree para revisar qualquer PR com <code class="inline">app/Observers</code>.
+    </div>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">🧠</span> 1. Modelo mental: Observer é hook de persistência</h2>
+    <p>
+      Observer não representa um caso de uso. Ele é um lugar para reagir automaticamente ao ciclo de vida de um model.
+      Isso é poderoso — e perigoso — porque roda “por trás” sempre que aquele evento Eloquent acontece.
+    </p>
+
+    <table>
+      <thead><tr><th>Peça</th><th>Quando usar</th><th>Exemplo bom</th><th>Risco</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="pill pill-action">Action</span></td>
+          <td>Fluxo principal do caso de uso.</td>
+          <td>Criar pedido, capturar pagamento, reservar estoque.</td>
+          <td>Ficar grande se acumular side effects independentes.</td>
+        </tr>
+        <tr>
+          <td><span class="pill pill-event">Domain Event</span></td>
+          <td>Fato explícito que acabou de acontecer.</td>
+          <td><code class="inline">OrderPlaced</code> → enviar e-mail, auditoria, ERP.</td>
+          <td>Virar “magia” se esconder etapas obrigatórias.</td>
+        </tr>
+        <tr>
+          <td><span class="pill pill-observer">Observer</span></td>
+          <td>Reação universal ao ciclo de vida de um model.</td>
+          <td>Gerar slug ao criar artigo; limpar cache quando produto muda.</td>
+          <td>Regra de negócio invisível, difícil de descobrir e testar.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="note">
+      <strong>Regra de ouro:</strong> se a lógica depende da intenção do usuário ou do caso de uso, prefira Action. Se deve acontecer sempre que o model muda, independentemente da origem, Observer pode ser apropriado.
+    </div>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">🌳</span> 2. Decision Tree: Action × Event × Observer</h2>
+    <div class="decision-tree">
+      <div class="node root">⚡ Você encontrou uma lógica acoplada a um create/update/delete. Onde colocar?</div>
+
+      <div class="node action">
+        <strong>P1: Sem essa lógica, o caso de uso falha?</strong><br>
+        <small>Sim → <span class="pill pill-action">Action</span> ou <span class="pill pill-service">Service</span>. Ex.: cobrar pagamento, reservar estoque, validar transição de status.</small>
+      </div>
+
+      <div class="node event">
+        <strong>P2: É uma reação a um fato de domínio explícito?</strong><br>
+        <small>Sim → <span class="pill pill-event">Domain Event</span> + <span class="pill pill-listener">Listener</span>. Ex.: <code class="inline">InvoicePaid</code> → enviar recibo.</small>
+      </div>
+
+      <div class="node observer">
+        <strong>P3: Deve acontecer para toda mudança Eloquent daquele model, não importa de onde veio?</strong><br>
+        <small>Sim → <span class="pill pill-observer">Observer</span>. Ex.: gerar slug, preencher metadata, invalidar cache, registrar auditoria técnica.</small>
+      </div>
+
+      <div class="node job">
+        <strong>P4: A reação é lenta, externa ou precisa de retry?</strong><br>
+        <small>Não execute direto no Observer. Dispatch de <span class="pill pill-job">Job</span> ou use Event/Listener queued.</small>
+      </div>
+
+      <div class="node observer">
+        <strong>P5: O Observer torna o fluxo difícil de descobrir?</strong><br>
+        <small>Se sim, recue. Prefira explicitar na Action ou Domain Event. Observer é para invariantes/lifecycle, não para coreografia invisível.</small>
+      </div>
+    </div>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">🏗️</span> 3. Onde Observer entra na arquitetura vertical</h2>
+    <p>
+      Observer fica ao lado do Model porque escuta eventos do Eloquent. Ele não substitui Controller, Action, Service nem Domain Event.
+    </p>
+
+    <div class="flow">
+      <div class="step step-action">Action salva Model</div>
+      <div class="step step-model">Eloquent dispara lifecycle event</div>
+      <div class="step step-observer">Observer reage</div>
+      <div class="step step-event">Opcional: Domain Event explícito</div>
+      <div class="step step-job">Opcional: Job se lento</div>
+    </div>
+
+    <table>
+      <thead><tr><th>Cenário</th><th>Melhor encaixe</th><th>Motivo</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Gerar slug quando Article é criado.</td>
+          <td><span class="pill pill-observer">Observer</span> em <code class="inline">creating</code>.</td>
+          <td>É derivado técnico do próprio model e deve acontecer em qualquer entrada.</td>
+        </tr>
+        <tr>
+          <td>Capturar pagamento ao criar Order.</td>
+          <td><span class="pill pill-action">Action</span> / <span class="pill pill-service">PaymentService</span>.</td>
+          <td>É fluxo principal e pode falhar o caso de uso.</td>
+        </tr>
+        <tr>
+          <td>Enviar boas-vindas após cadastro.</td>
+          <td><span class="pill pill-event">UserRegistered</span> → <span class="pill pill-listener">SendWelcomeEmail</span>.</td>
+          <td>É reação a fato de domínio, não “qualquer User created”.</td>
+        </tr>
+        <tr>
+          <td>Limpar cache quando Product muda.</td>
+          <td><span class="pill pill-observer">Observer</span> em <code class="inline">saved</code>/<code class="inline">deleted</code>.</td>
+          <td>É consequência técnica universal daquela persistência.</td>
+        </tr>
+        <tr>
+          <td>Sincronizar busca externa quando Product muda.</td>
+          <td><span class="pill pill-observer">Observer</span> → <span class="pill pill-job">Job</span>.</td>
+          <td>A regra é universal, mas a execução é lenta/externa; não rode no Observer direto.</td>
+        </tr>
+      </tbody>
+    </table>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">🧩</span> 4. Template Laravel: Observer pequeno e explícito</h2>
+    <p>
+      Exemplo seguro: um Observer que gera slug antes de criar artigo. Esse tipo de lógica é local ao model,
+      determinística e não chama serviço externo.
+    </p>
+
+    <h3>4.1 Criando o Observer</h3>
+<pre><span class="cmt"># Cria app/Observers/ArticleObserver.php</span>
+php artisan make:observer ArticleObserver --model=Article</pre>
+
+    <h3>4.2 Observer para mutação antes de salvar</h3>
+<pre><span class="kw">namespace</span> App\Observers;
+
+<span class="kw">use</span> App\Models\Article;
+<span class="kw">use</span> Illuminate\Support\Str;
+
+<span class="kw">final class</span> <span class="cls">ArticleObserver</span>
+{
+    <span class="kw">public function</span> <span class="fn">creating</span>(<span class="cls">Article</span> <span class="var">$article</span>): <span class="kw">void</span>
+    {
+        <span class="var">$article</span>-&gt;slug = Str::slug(<span class="var">$article</span>-&gt;title);
+    }
+}
+</pre>
+
+    <h3>4.3 Registrando o Observer</h3>
+    <p>
+      Em Laravel moderno, você pode usar atributo no Model. Se o projeto já usa provider, siga o padrão local.
+    </p>
+<pre><span class="kw">namespace</span> App\Models;
+
+<span class="kw">use</span> App\Observers\ArticleObserver;
+<span class="kw">use</span> Illuminate\Database\Eloquent\Attributes\ObservedBy;
+<span class="kw">use</span> Illuminate\Database\Eloquent\Model;
+
+#[ObservedBy([ArticleObserver::class])]
+<span class="kw">final class</span> <span class="cls">Article</span> <span class="kw">extends</span> <span class="cls">Model</span>
+{
+    <span class="cmt">// ...</span>
+}
+</pre>
+
+    <p>Alternativa comum em projetos existentes:</p>
+<pre><span class="kw">use</span> App\Models\Article;
+<span class="kw">use</span> App\Observers\ArticleObserver;
+
+<span class="kw">public function</span> <span class="fn">boot</span>(): <span class="kw">void</span>
+{
+    Article::observe(ArticleObserver::class);
+}
+</pre>
+
+    <div class="note">
+      <strong>Consistência primeiro:</strong> se o projeto usa atributos, use atributos. Se usa ServiceProvider, siga ServiceProvider. O pior padrão é misturar sem motivo.
+    </div>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">⏱️</span> 5. Antes ou depois? Eventos comuns do Eloquent</h2>
+    <table>
+      <thead><tr><th>Hook</th><th>Momento</th><th>Uso típico</th><th>Cuidado</th></tr></thead>
+      <tbody>
+        <tr><td><code class="inline">creating</code></td><td>Antes do insert.</td><td>Gerar slug, UUID, campos derivados.</td><td>Não chame API externa aqui.</td></tr>
+        <tr><td><code class="inline">created</code></td><td>Depois do insert.</td><td>Registrar efeito pós-criação simples.</td><td>Se estiver em transação, pense em after-commit.</td></tr>
+        <tr><td><code class="inline">updating</code></td><td>Antes do update.</td><td>Normalizar campo derivado antes de salvar.</td><td>Não esconda validação de caso de uso.</td></tr>
+        <tr><td><code class="inline">updated</code></td><td>Depois do update.</td><td>Limpar cache, dispatchar reindexação.</td><td>Use <code class="inline">wasChanged()</code> para filtrar mudanças relevantes.</td></tr>
+        <tr><td><code class="inline">deleted</code></td><td>Depois do delete.</td><td>Limpar cache, remover índice, registrar auditoria técnica.</td><td>Diferencie soft delete e force delete quando importar.</td></tr>
+        <tr><td><code class="inline">saved</code></td><td>Depois de create ou update.</td><td>Reação comum a ambos.</td><td>Pode rodar mais vezes do que você espera.</td></tr>
+      </tbody>
+    </table>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">🚚</span> 6. Observer com Job: quando a reação é universal, mas pesada</h2>
+    <p>
+      Se todo Product atualizado deve atualizar um índice de busca, o gatilho pode ser Observer. Mas a chamada externa
+      não deve ficar dentro dele. Dispatch de Job e deixe a fila cuidar de retry/backoff.
+    </p>
+
+<pre><span class="kw">use</span> Illuminate\Contracts\Queue\ShouldQueue;
+
+<span class="kw">final class</span> <span class="cls">UpdateProductSearchIndex</span> <span class="kw">implements</span> <span class="cls">ShouldQueue</span>
+{
+    <span class="kw">public function</span> <span class="fn">__construct</span>(
+        <span class="kw">public readonly int</span> <span class="var">$productId</span>,
+    ) {}
+
+    <span class="cmt">// handle() delega para um SearchIndexService</span>
+}</pre>
+
+<pre><span class="kw">namespace</span> App\Observers;
+
+<span class="kw">use</span> App\Jobs\UpdateProductSearchIndex;
+<span class="kw">use</span> App\Models\Product;
+<span class="kw">use</span> Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
+
+<span class="kw">final class</span> <span class="cls">ProductSearchObserver</span> <span class="kw">implements</span> <span class="cls">ShouldHandleEventsAfterCommit</span>
+{
+    <span class="kw">public function</span> <span class="fn">updated</span>(<span class="cls">Product</span> <span class="var">$product</span>): <span class="kw">void</span>
+    {
+        <span class="kw">if</span> (<span class="var">$product</span>-&gt;wasChanged([<span class="str">'name'</span>, <span class="str">'description'</span>, <span class="str">'status'</span>])) {
+            <span class="cls">UpdateProductSearchIndex</span>::dispatch(<span class="var">$product</span>-&gt;id);
+        }
+    }
+}
+</pre>
+
+    <div class="note">
+      <strong>Importante:</strong> use <code class="inline">ShouldHandleEventsAfterCommit</code> em observers de efeitos pós-save. Não misture isso com lógica <code class="inline">creating</code>/<code class="inline">updating</code> que precisa alterar atributos antes de salvar.
+    </div>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">🧪</span> 7. Como testar Observers</h2>
+    <p>
+      Observers rodam por meio dos eventos do Eloquent. Por isso, testes com <code class="inline">Event::fake()</code>
+      exigem cuidado: se você finge todos os eventos antes das factories, pode silenciar observers usados pelas próprias factories.
+      Essa cautela também aparece nas práticas de teste Laravel.
+    </p>
+
+    <h3>7.1 Teste de efeito do Observer</h3>
+<pre>it(<span class="str">'generates a slug when article is created'</span>, <span class="kw">function</span> () {
+    <span class="var">$article</span> = <span class="cls">Article</span>::factory()-&gt;create([
+        <span class="str">'title'</span> =&gt; <span class="str">'Arquitetura Laravel com Observers'</span>,
+    ]);
+
+    expect(<span class="var">$article</span>-&gt;slug)-&gt;toBe(<span class="str">'arquitetura-laravel-com-observers'</span>);
+});</pre>
+
+    <h3>7.2 Teste de dispatch de Job sem executar Job real</h3>
+<pre><span class="kw">use</span> Illuminate\Support\Facades\Bus;
+
+it(<span class="str">'dispatches search reindex job when searchable product fields change'</span>, <span class="kw">function</span> () {
+    <span class="var">$product</span> = <span class="cls">Product</span>::factory()-&gt;create();
+
+    Bus::fake();
+
+    <span class="var">$product</span>-&gt;update([<span class="str">'name'</span> =&gt; <span class="str">'New product name'</span>]);
+
+    Bus::assertDispatched(
+        <span class="cls">UpdateProductSearchIndex</span>::class,
+        fn (<span class="cls">UpdateProductSearchIndex</span> <span class="var">$job</span>) =&gt; <span class="var">$job</span>-&gt;productId === <span class="var">$product</span>-&gt;id,
+    );
+});</pre>
+
+    <div class="note">
+      <strong>Ordem importa:</strong> crie dados com factories primeiro; depois use <code class="inline">Bus::fake()</code> ou um fake específico; então execute a ação que deve acionar o Observer.
+    </div>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">🚫</span> 8. Anti-padrões que a IA costuma gerar</h2>
+    <table>
+      <thead><tr><th>Anti-padrão</th><th>Sintoma</th><th>Correção</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>Observer como Action escondida</strong></td>
+          <td><code class="inline">OrderObserver::created()</code> cobra cartão, reserva estoque e muda status.</td>
+          <td>Fluxo principal volta para <code class="inline">CreateOrderAction</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>API externa no Observer</strong></td>
+          <td>Observer chama ERP, Stripe ou busca externa diretamente.</td>
+          <td>Observer dispatcha Job ou Domain Event; execução pesada vai para fila.</td>
+        </tr>
+        <tr>
+          <td><strong>Observer genérico demais</strong></td>
+          <td>Um observer com 8 métodos e várias responsabilidades.</td>
+          <td>Separar por motivo de mudança ou mover para Action/Event.</td>
+        </tr>
+        <tr>
+          <td><strong>Regra de autorização no Observer</strong></td>
+          <td>Observer tenta decidir se usuário pode atualizar model.</td>
+          <td>Autorização fica em Policy/FormRequest/Action, antes de persistir.</td>
+        </tr>
+        <tr>
+          <td><strong>Teste silenciando Observer sem perceber</strong></td>
+          <td><code class="inline">Event::fake()</code> antes das factories e o teste passa por acidente.</td>
+          <td>Fake depois do setup ou teste observer separadamente.</td>
+        </tr>
+      </tbody>
+    </table>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">🎮</span> 9. Prática interativa: escolha o encaixe</h2>
+
+    <div class="scenario" data-answer="b">
+      <h3>Cenário 1 — Slug de artigo</h3>
+      <p>Todo artigo deve receber um slug derivado do título no momento em que é criado, seja pelo admin, importador CSV ou seed.</p>
+      <p class="ask">Onde colocar?</p>
+      <label><input type="radio" name="q1" value="a"> Na Controller, antes de chamar a Action.</label>
+      <label><input type="radio" name="q1" value="b"> Em <code class="inline">ArticleObserver::creating()</code>.</label>
+      <label><input type="radio" name="q1" value="c"> Em um Domain Event <code class="inline">ArticlePublished</code>.</label>
+      <button class="btn" onclick="checkScenario(this)">Verificar</button>
+      <div class="reveal" data-correct="✅ Correto. A regra é universal ao ciclo de criação do Article e não depende de um caso de uso específico. Observer é bom encaixe."
+           data-incorrect="❌ Não é o melhor encaixe. Como deve acontecer em qualquer entrada que crie Article, o hook de criação do Eloquent é adequado."></div>
+    </div>
+
+    <div class="scenario" data-answer="a">
+      <h3>Cenário 2 — Cobrar pagamento</h3>
+      <p>Ao finalizar checkout, sem cobrança aprovada o pedido não pode ser confirmado.</p>
+      <p class="ask">Onde colocar?</p>
+      <label><input type="radio" name="q2" value="a"> Na <code class="inline">PlaceOrderAction</code>, usando <code class="inline">PaymentService</code>.</label>
+      <label><input type="radio" name="q2" value="b"> Em <code class="inline">OrderObserver::created()</code>.</label>
+      <label><input type="radio" name="q2" value="c"> Em <code class="inline">OrderObserver::deleted()</code>.</label>
+      <button class="btn" onclick="checkScenario(this)">Verificar</button>
+      <div class="reveal" data-correct="✅ Correto. Pagamento é parte obrigatória do caso de uso. Observer esconderia uma etapa crítica e dificultaria testes."
+           data-incorrect="❌ Isso esconderia o fluxo principal. Se a falha impede concluir o checkout, a Action precisa orquestrar explicitamente."></div>
+    </div>
+
+    <div class="scenario" data-answer="c">
+      <h3>Cenário 3 — E-mail de boas-vindas</h3>
+      <p>Depois que um usuário se registra pelo fluxo público, você quer enviar um e-mail de boas-vindas. Usuários criados por importação administrativa não devem receber esse e-mail.</p>
+      <p class="ask">Qual encaixe comunica melhor a intenção?</p>
+      <label><input type="radio" name="q3" value="a"> <code class="inline">UserObserver::created()</code> sempre envia e-mail.</label>
+      <label><input type="radio" name="q3" value="b"> Factory de User envia e-mail.</label>
+      <label><input type="radio" name="q3" value="c"> <code class="inline">UserRegistered</code> Domain Event no fluxo de registro, com listener <code class="inline">SendWelcomeEmail</code>.</label>
+      <button class="btn" onclick="checkScenario(this)">Verificar</button>
+      <div class="reveal" data-correct="✅ Correto. O e-mail depende do caso de uso 'registro público', não de qualquer User created. Domain Event explícito preserva intenção."
+           data-incorrect="❌ Cuidado: Observer rodaria também em importações, seeds e criação administrativa, a menos que você comece a encher de condicionais ocultas."></div>
+    </div>
+
+    <div class="scenario" data-answer="b">
+      <h3>Cenário 4 — Índice de busca</h3>
+      <p>Sempre que nome, descrição ou status de Product mudam, o índice externo de busca precisa ser atualizado. A chamada externa é lenta.</p>
+      <p class="ask">Qual solução é mais saudável?</p>
+      <label><input type="radio" name="q4" value="a"> Chamar a API de busca diretamente em <code class="inline">ProductObserver::updated()</code>.</label>
+      <label><input type="radio" name="q4" value="b"> Observer filtra com <code class="inline">wasChanged()</code> e dispatcha um Job de reindexação.</label>
+      <label><input type="radio" name="q4" value="c"> Deixar o Controller decidir quando reindexar.</label>
+      <button class="btn" onclick="checkScenario(this)">Verificar</button>
+      <div class="reveal" data-correct="✅ Correto. O gatilho é universal ao model, então Observer faz sentido; a execução é lenta, então vai para Job."
+           data-incorrect="❌ Mistura responsabilidade. API externa direta bloqueia o fluxo; Controller não cobre todas as formas de alterar Product."></div>
+    </div>
+
+    <div class="scenario" data-answer="a">
+      <h3>Cenário 5 — Testando observer</h3>
+      <p>Um observer preenche UUID em <code class="inline">creating</code>. Seu teste precisa criar modelos com factory.</p>
+      <p class="ask">Qual cuidado é mais importante?</p>
+      <label><input type="radio" name="q5" value="a"> Não usar <code class="inline">Event::fake()</code> global antes das factories, porque pode silenciar model events/observers.</label>
+      <label><input type="radio" name="q5" value="b"> Sempre usar <code class="inline">Event::fake()</code> antes de qualquer factory.</label>
+      <label><input type="radio" name="q5" value="c"> Nunca testar observers, porque eles são automáticos.</label>
+      <button class="btn" onclick="checkScenario(this)">Verificar</button>
+      <div class="reveal" data-correct="✅ Correto. Model events podem ser necessários para factories e observers. Fake global cedo demais pode invalidar o próprio setup do teste."
+           data-incorrect="❌ Esse é um erro comum. Observers devem ser testados, e fakes globais cedo demais podem silenciar o comportamento que você queria exercitar."></div>
+    </div>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">✅</span> 10. Checklist de revisão para PRs com Observers</h2>
+    <ul class="checklist">
+      <li>A lógica é realmente universal ao ciclo de vida do model?</li>
+      <li>Ela não depende da intenção específica de um caso de uso?</li>
+      <li>Fluxo principal continua explícito em Action/Service?</li>
+      <li>Observer não faz autorização, validação HTTP ou cobrança crítica?</li>
+      <li>Chamadas lentas/externas viram Job ou Listener queued?</li>
+      <li>Hooks pré-save não foram misturados com after-commit indevidamente?</li>
+      <li>O Observer é pequeno e tem uma responsabilidade clara?</li>
+      <li>Testes não silenciam observers com <code class="inline">Event::fake()</code> cedo demais?</li>
+      <li>Há teste do efeito observado?</li>
+      <li>O registro do observer segue o padrão do projeto?</li>
+    </ul>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">🤖</span> 11. Prompt reutilizável para IA</h2>
+<pre>Implemente/avalie Observers Laravel seguindo estes limites:
+
+- Use Observer apenas para lógica universal ao ciclo de vida do Eloquent model.
+- Não coloque fluxo principal de caso de uso em Observer.
+- Se a lógica depende da intenção do usuário, mantenha em Action/Service.
+- Se for reação a fato de domínio explícito, prefira Domain Event + Listener.
+- Observer deve ser pequeno e focado em uma responsabilidade.
+- Não chame APIs externas diretamente no Observer; dispatch de Job/queued listener.
+- Para hooks pós-save dentro de transação, considere after-commit.
+- Não misture after-commit com hooks que precisam alterar atributos antes de salvar.
+- Adicione testes Pest para o efeito do Observer e cuidado com Event::fake() antes das factories.
+- Explique por que Observer é melhor que Action ou Domain Event neste caso.</pre>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">📚</span> Para aprofundar</h2>
+    <ul>
+      <li><a href="https://laravel.com/docs/eloquent#events" target="_blank">Laravel Docs — Eloquent Events</a>: lista de eventos de lifecycle do Eloquent.</li>
+      <li><a href="https://laravel.com/docs/eloquent#observers" target="_blank">Laravel Docs — Observers</a>: criação e registro de observers.</li>
+      <li><a href="https://laravel.com/docs/mocking#event-fake" target="_blank">Laravel Docs — Event Fake</a>: como fakes interagem com eventos em testes.</li>
+      <li><a href="../reference/0012-observers-cheat-sheet.html">Referência 0012 — Observers Cheat Sheet</a>.</li>
+    </ul>
+    <div class="note">
+      Se quiser praticar comigo, peça: “me dê 5 cenários e corrija minha decisão entre Action, Event e Observer”.
+    </div>
+  </article>
+
+  <footer class="footer">
+    <p>Lição 0011 · Arquitetura de Software com Laravel · Observers</p>
+    <p>Missão: direcionar IA e revisar código para features coesas, testáveis e sustentáveis.</p>
+  </footer>
+
+</main>
+
+<script>
+  function checkScenario(button) {
+    const scenario = button.closest('.scenario');
+    const expected = scenario.dataset.answer;
+    const selected = scenario.querySelector('input[type="radio"]:checked');
+    const reveal = scenario.querySelector('.reveal');
+
+    if (!selected) {
+      reveal.textContent = 'Escolha uma alternativa antes de verificar.';
+      reveal.className = 'reveal show incorrect';
+      return;
+    }
+
+    const isCorrect = selected.value === expected;
+    reveal.textContent = isCorrect ? reveal.dataset.correct : reveal.dataset.incorrect;
+    reveal.className = 'reveal show ' + (isCorrect ? 'correct' : 'incorrect');
+  }
+</script>
+</body>
+</html>

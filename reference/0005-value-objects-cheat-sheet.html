@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Referência 0005 — Value Objects Cheat Sheet</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #059669;
+      --good: #047857;
+      --warn: #b45309;
+      --code: #111827;
+      --pill-vo: #d1fae5;
+      --pill-dto: #fef3c7;
+      --pill-primitive: #e2e8f0;
+      --pill-model: #dbeafe;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+    }
+    main { max-width: 880px; margin: 0 auto; padding: 32px 20px; }
+
+    .hero {
+      background: linear-gradient(135deg, #0f172a, #065f46);
+      color: white;
+      border-radius: 24px;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 16px 60px rgba(15, 23, 42, 0.15);
+    }
+    .hero .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: .13em;
+      font-size: .74rem;
+      font-weight: 800;
+      color: #6ee7b7;
+      margin-bottom: 6px;
+    }
+    .hero h1 { font-size: 1.7rem; margin-bottom: 8px; }
+    .hero p { color: #d1fae5; font-size: .94rem; }
+
+    .card {
+      background: rgba(255,255,255,.94);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 22px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 30px rgba(15,23,42,.05);
+    }
+    .card h2 { font-size: 1.1rem; margin-bottom: 10px; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 750;
+      font-size: .8rem;
+      white-space: nowrap;
+    }
+    .pill-vo { background: var(--pill-vo); color: #065f46; }
+    .pill-dto { background: var(--pill-dto); color: #92400e; }
+    .pill-primitive { background: var(--pill-primitive); color: #475569; }
+    .pill-model { background: var(--pill-model); color: #1e3a8a; }
+
+    .decision {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: .9rem;
+    }
+    .decision-node {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+    }
+    .decision-node .q {
+      font-weight: 800;
+      color: #065f46;
+      min-width: 200px;
+    }
+
+    pre {
+      overflow: auto;
+      background: var(--code);
+      color: #e5e7eb;
+      padding: 14px 16px;
+      border-radius: 12px;
+      line-height: 1.45;
+      font-size: .84rem;
+      margin: 10px 0;
+    }
+    code.inline {
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: .86em;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--paper);
+      border-radius: 14px;
+      overflow: hidden;
+      font-size: .88rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 10px 12px;
+      vertical-align: top;
+      text-align: left;
+    }
+    th {
+      background: #f1f5f9;
+      color: #334155;
+      font-size: .72rem;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+    tr:last-child td { border-bottom: 0; }
+
+    .col2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .note {
+      border-left: 4px solid var(--accent);
+      background: #ecfdf5;
+      padding: 10px 14px;
+      border-radius: 10px;
+      color: #065f46;
+      font-size: .9rem;
+    }
+
+    .highlight { color: var(--accent); font-weight: 700; }
+
+    @media (max-width: 640px) {
+      .col2 { grid-template-columns: 1fr; }
+      main { padding: 20px 12px; }
+    }
+
+    @media print {
+      body { background: white; font-size: 10pt; }
+      main { padding: 0; max-width: none; }
+      .hero, .card { box-shadow: none; }
+      .hero { color: var(--ink); background: white; border: 1px solid var(--line); }
+      .hero p, .hero .eyebrow { color: var(--muted); }
+      a { color: var(--ink); text-decoration: underline; }
+      .card { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <p class="eyebrow">Referência 0005 · Cheat Sheet</p>
+      <h1>Value Objects &amp; Linguagem Ubíqua</h1>
+      <p>Decision tree + tabela comparativa + templates de código. Imprima e cole do lado do monitor.</p>
+    </header>
+
+    <!-- Decision Tree -->
+    <section class="card">
+      <h2>Decision Tree: Primitivo, DTO, Value Object ou Entidade?</h2>
+      <div class="decision">
+        <div class="decision-node">
+          <span class="q">① Tem identidade (ID)?</span>
+          <span>É User, Order, Product — rastreado ao longo do tempo → <span class="pill pill-model">Entidade (Model)</span></span>
+        </div>
+        <div class="decision-node">
+          <span class="q">② Impõe regras de negócio?</span>
+          <span>Invariantes: CPF válido, preço ≥ 0, data fim ≥ início → <span class="pill pill-vo">Value Object</span></span>
+        </div>
+        <div class="decision-node">
+          <span class="q">③ Só transporta dados?</span>
+          <span>Validação já feita pelo Form Request, payload entre camadas → <span class="pill pill-dto">DTO</span></span>
+        </div>
+        <div class="decision-node">
+          <span class="q">④ É só um escalar?</span>
+          <span>String, int, bool — sem significado de domínio → <span class="pill pill-primitive">Primitivo</span></span>
+        </div>
+      </div>
+    </section>
+
+    <div class="col2">
+      <!-- Tabela comparativa -->
+      <section class="card">
+        <h2>Resumo</h2>
+        <table>
+          <thead><tr><th></th><th>Primitivo</th><th>DTO</th><th>Value Object</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Propósito</strong></td><td>Valor simples</td><td>Transporte</td><td>Conceito do domínio</td></tr>
+            <tr><td><strong>Invariantes</strong></td><td>❌ Nenhum</td><td>❌ Nenhum</td><td><span class="highlight">✅ Sim</span></td></tr>
+            <tr><td><strong>Imutável</strong></td><td>N/A</td><td>Preferível</td><td><span class="highlight">✅ Obrigatório</span></td></tr>
+            <tr><td><strong>Igualdade</strong></td><td>Valor (PHP)</td><td>Valor</td><td><span class="highlight">Valor — equals()</span></td></tr>
+            <tr><td><strong>Identidade</strong></td><td>❌</td><td>❌</td><td>❌ (se tem ID → Entidade)</td></tr>
+            <tr><td><strong>Comportamento</strong></td><td>Zero</td><td>Só getters</td><td><span class="highlight">Métodos de domínio</span></td></tr>
+            <tr><td><strong>Camada</strong></td><td>Qualquer</td><td>Infra/Aplicação</td><td><span class="highlight">Domínio</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- Sinais de alerta -->
+      <section class="card">
+        <h2>Sinais: quando extrair um VO</h2>
+        <table>
+          <thead><tr><th>Sintoma</th><th>Exemplo</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Primitive Obsession</strong></td><td>3+ parâmetros que sempre andam juntos</td></tr>
+            <tr><td><strong>Validação duplicada</strong></td><td><code class="inline">filter_var($email)</code> em 8 lugares</td></tr>
+            <tr><td><strong>Conversão espalhada</strong></td><td><code class="inline">number_format()</code> em cada blade</td></tr>
+            <tr><td><strong>Operação sem sentido</strong></td><td>Somar BRL + USD compila mas é errado</td></tr>
+            <tr><td><strong>String com estrutura</strong></td><td>CEP/CPF com máscara em cada tela</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <!-- Linguagem Ubíqua -->
+    <section class="card">
+      <h2>Linguagem Ubíqua — o teste rápido</h2>
+      <p style="margin-bottom:10px;">Se você lesse seu código em voz alta numa reunião com o time de negócio, eles reconheceriam os termos?</p>
+      <table>
+        <thead><tr><th>Domínio diz</th><th>❌ Código sem</th><th>✅ Código com</th></tr></thead>
+        <tbody>
+          <tr><td>"Pedido foi <strong>faturado</strong>"</td><td><code class="inline">$order->status = 'invoiced'</code></td><td><code class="inline">$order->markAsInvoiced()</code></td></tr>
+          <tr><td>"Cliente tem <strong>crédito</strong>"</td><td><code class="inline">$user->credit_amount = 50.00</code></td><td><code class="inline">$user->addCredit(Money::BRL(5000))</code></td></tr>
+          <tr><td>"<strong>Frete grátis</strong> acima de R$200"</td><td><code class="inline">if ($order->total > 200)</code></td><td><code class="inline">$order->qualifiesForFreeShipping()</code></td></tr>
+          <tr><td>"Produto <strong>fora de linha</strong>"</td><td><code class="inline">$product->active = false</code></td><td><code class="inline">$product->discontinue()</code></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Templates -->
+    <section class="card">
+      <h2>Templates de Value Objects</h2>
+
+      <h3 style="font-size:.95rem; margin-bottom:6px;">VO canônico (PHP 8.2+)</h3>
+      <pre>final readonly class Email
+{
+    private function __construct(private string $value) {}
+
+    public static function fromString(string $email): self
+    {
+        $normalized = strtolower(trim($email));
+        if (! filter_var($normalized, FILTER_VALIDATE_EMAIL)) {
+            throw new InvalidArgumentException("Email inválido: {$email}");
+        }
+        return new self($normalized);
+    }
+
+    public function toString(): string { return $this->value; }
+    public function domain(): string { /* ... */ }
+    public function equals(self $other): bool { return $this->value === $other->value; }
+}</pre>
+
+      <h3 style="font-size:.95rem; margin-bottom:6px; margin-top:12px;">Money — o VO mais universal</h3>
+      <pre>final readonly class Money
+{
+    private function __construct(
+        private int $amountInCents,   // nunca float!
+        private string $currency,     // ISO 4217
+    ) {}
+
+    public static function BRL(int $cents): self { return new self($cents, 'BRL'); }
+    public static function USD(int $cents): self { return new self($cents, 'USD'); }
+
+    public function add(self $other): self
+    {
+        if ($this->currency !== $other->currency) {
+            throw new InvalidArgumentException('Moedas diferentes');
+        }
+        return new self($this->amountInCents + $other->amountInCents, $this->currency);
+    }
+
+    public function toReais(): string
+    {
+        return 'R$ ' . number_format($this->amountInCents / 100, 2, ',', '.');
+    }
+
+    public function inCents(): int { return $this->amountInCents; }
+    public function currency(): string { return $this->currency; }
+}</pre>
+
+      <h3 style="font-size:.95rem; margin-bottom:6px; margin-top:12px;">Cast customizado do Eloquent</h3>
+      <pre>class MoneyCast implements CastsAttributes
+{
+    public function get($model, $key, $value, $attributes): ?Money
+    {
+        return $value === null ? null : Money::BRL((int) $value);
+    }
+    public function set($model, $key, $value, $attributes): ?int
+    {
+        return $value?->inCents();
+    }
+}
+
+// No Model:
+protected function casts(): array
+{
+    return ['total' => MoneyCast::class];
+}</pre>
+
+      <h3 style="font-size:.95rem; margin-bottom:6px; margin-top:12px;">Enum como VO (PHP 8.1+)</h3>
+      <pre>enum OrderStatus: string
+{
+    case Pending   = 'pending';
+    case Confirmed = 'confirmed';
+    case Shipped   = 'shipped';
+    case Cancelled = 'cancelled';
+
+    public function canTransitionTo(self $target): bool { /* ... */ }
+}
+
+// Cast automático:
+protected function casts(): array
+{
+    return ['status' => OrderStatus::class];
+}</pre>
+    </section>
+
+    <!-- Prompt template -->
+    <section class="card">
+      <h2>Template de prompt para IA</h2>
+      <pre>Regras de Value Objects e modelagem de domínio:
+- Value Object = imutável, auto-validável, sem ID, igual por valor.
+- DTO = transporte entre camadas, sem invariantes de negócio.
+- Primitivo = string/int/bool sem comportamento de domínio.
+- Use Value Objects para: Money, Email, Cpf, Cnpj, Cep, Phone, Address,
+  DateRange, Percentage, OrderStatus.
+- Use DTOs para: payloads de request/response, filtros de busca.
+- NÃO crie Value Object para dados sem invariante de domínio
+  (ex: nome de produto que só tem validação de strlen).
+- Implemente casts do Eloquent para Value Objects — zero acoplamento.
+- Use enums PHP 8.1+ para status e tipos finitos.
+- Linguagem Ubíqua: o nome da classe = o termo que o negócio usa.</pre>
+    </section>
+
+    <p class="note">📎 Lição completa: <code>lessons/0004-value-objects-linguagem-ubiqua.html</code></p>
+  </main>
+</body>
+</html>

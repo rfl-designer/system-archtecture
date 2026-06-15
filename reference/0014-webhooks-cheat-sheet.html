@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Referência 0014 — Webhooks Cheat Sheet</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #0f766e;
+      --pill-webhook: #fef3c7;
+      --pill-job: #ede9fe;
+      --pill-action: #fce7f3;
+      --pill-service: #dbeafe;
+      --pill-dto: #dbeafe;
+      --pill-test: #dcfce7;
+      --pill-signature: #fee2e2;
+      --pill-controller: #dcfce7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+    }
+    main { max-width: 900px; margin: 0 auto; padding: 32px 20px; }
+
+    .hero {
+      background: linear-gradient(135deg, #0f172a, #0f766e);
+      color: white;
+      border-radius: 24px;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 16px 60px rgba(15, 23, 42, 0.15);
+    }
+    .hero .eyebrow { text-transform: uppercase; letter-spacing: .13em; font-size: .74rem; font-weight: 800; color: #99f6e4; margin-bottom: 6px; }
+    .hero h1 { font-size: 1.75rem; margin-bottom: 8px; }
+    .hero p { color: #ccfbf1; font-size: .94rem; }
+
+    .card {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 30px rgba(15, 23, 42, 0.05);
+    }
+    .card h2 { font-size: 1.15rem; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid var(--line); display: flex; align-items: center; gap: 8px; }
+    .card h3 { font-size: .95rem; margin: 14px 0 8px; }
+    .card p, .card li { color: var(--muted); font-size: .88rem; }
+    .card ul { margin-left: 20px; margin-bottom: 8px; }
+    .card li { margin-bottom: 3px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: .82rem; margin-bottom: 10px; }
+    th { text-align: left; padding: 8px 10px; background: #f8fafc; border-bottom: 2px solid var(--line); font-weight: 800; }
+    td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--muted); }
+
+    .pill { display: inline-block; font-size: .72rem; font-weight: 800; padding: 2px 8px; border-radius: 99px; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+    .pill-webhook { background: var(--pill-webhook); color: #92400e; }
+    .pill-job { background: var(--pill-job); color: #5b21b6; }
+    .pill-action { background: var(--pill-action); color: #9d174d; }
+    .pill-service { background: var(--pill-service); color: #1e40af; }
+    .pill-test { background: var(--pill-test); color: #166534; }
+    .pill-signature { background: var(--pill-signature); color: #991b1b; }
+    .pill-controller { background: var(--pill-controller); color: #166534; }
+
+    pre {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 14px 18px;
+      border-radius: 12px;
+      font-size: .77rem;
+      font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
+      line-height: 1.5;
+      overflow-x: auto;
+      margin-bottom: 10px;
+    }
+    code.inline { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-size: .8rem; font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace; }
+    .note { padding: 10px 14px; border-radius: 10px; font-size: .82rem; margin: 10px 0; }
+    .note-warn { background: #fef9c3; border: 1px solid #fde68a; color: #854d0e; }
+    .note-good { background: #ecfdf5; border: 1px solid #86efac; color: #047857; }
+    .note-bad { background: #fef2f2; border: 1px solid #fca5a5; color: #b91c1c; }
+
+    .layers { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+    .layers .layer {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 14px; background: white; border: 1px solid var(--line);
+      border-radius: 8px; font-size: .82rem;
+    }
+    .layers .layer .tag { font-weight: 800; font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; min-width: 70px; }
+
+    .decision { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 0; }
+    .decision .opt { flex: 1; min-width: 170px; padding: 14px 16px; border-radius: 12px; font-size: .82rem; }
+
+    .footer { text-align: center; font-size: .76rem; color: var(--muted); margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+    @media print { body { background: white; } .card { box-shadow: none; break-inside: avoid; } pre { background: #f1f5f9; color: var(--ink); } }
+  </style>
+</head>
+<body>
+<main>
+
+  <header class="hero">
+    <div class="eyebrow">Referência 0014</div>
+    <h1>Webhooks — Cheat Sheet</h1>
+    <p>Assinatura, validação, idempotência e desacoplamento. Trate toda entrada externa como hostil.</p>
+  </header>
+
+  <!-- ===== MODELO MENTAL ===== -->
+  <article class="card">
+    <h2>🧠 Webhook vs API (entrada)</h2>
+    <table>
+      <thead><tr><th>Peça</th><th>Use para</th><th>Evite</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="pill pill-signature">Middleware</span></td>
+          <td>Verificar assinatura HMAC antes de tudo. Rejeitar em 401 se inválida.</td>
+          <td>Verificar no Controller ou no Job.</td>
+        </tr>
+        <tr>
+          <td><span class="pill pill-webhook">Controller</span></td>
+          <td>Validar payload mínimo, despachar Job, responder 200.</td>
+          <td>Processar regra de negócio ou chamar Action.</td>
+        </tr>
+        <tr>
+          <td><span class="pill pill-webhook">FormRequest</span></td>
+          <td>Validar tipos e tamanhos do payload. Confiar só em <code class="inline">validated()</code>.</td>
+          <td>Confiar que o emissor sempre manda o formato certo.</td>
+        </tr>
+        <tr>
+          <td><span class="pill pill-job">Job</span></td>
+          <td>Garantir idempotência e delegar para a Action. Processar assíncrono.</td>
+          <td>Receber Model no construtor. Processar sem verificar duplicata.</td>
+        </tr>
+        <tr>
+          <td><span class="pill pill-action">Action</span></td>
+          <td>Executar a regra de negócio disparada pelo webhook.</td>
+          <td>Lidar com HTTP, assinatura, ou payload bruto.</td>
+        </tr>
+        <tr>
+          <td><span class="pill pill-service">WebhookEvent (Model)</span></td>
+          <td>Registrar evento recebido com <code class="inline">external_id</code> único para idempotência.</td>
+          <td>Usar <code class="inline">exists()</code> sem <code class="inline">unique</code> no banco (race condition).</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note note-warn"><strong>Regra:</strong> rota de webhook não passa por auth de usuário. A única defesa é a assinatura + validação + idempotência.</div>
+  </article>
+
+  <!-- ===== AS 4 CAMADAS ===== -->
+  <article class="card">
+    <h2>🛡️ As 4 camadas de defesa</h2>
+    <div class="layers">
+      <div class="layer"><span class="tag pill-signature">1. Assinatura</span>HMAC-SHA256 do payload. <code class="inline">hash_equals()</code>, nunca <code class="inline">===</code>.</div>
+      <div class="layer"><span class="tag pill-signature">2. Validação</span>FormRequest com tipos, tamanhos e formato. Só confiar em <code class="inline">validated()</code>.</div>
+      <div class="layer"><span class="tag pill-webhook">3. Idempotência</span><code class="inline">WebhookEvent</code> com <code class="inline">external_id</code> único. <code class="inline">firstOrCreate()</code>.</div>
+      <div class="layer"><span class="tag pill-job">4. Job</span>200 imediato no Controller. Processamento no Job com retry do Laravel.</div>
+    </div>
+  </article>
+
+  <!-- ===== DECISION TREE ===== -->
+  <article class="card">
+    <h2>🌳 Decision tree</h2>
+    <div class="decision">
+      <div class="opt" style="background:#fef3c7;">
+        <strong><span class="pill pill-webhook">Webhook</span></strong><br>
+        ✅ Emissor empurra evento<br>
+        ✅ Baixa latência<br>
+        ❌ Expõe rota pública
+      </div>
+      <div class="opt" style="background:#dbeafe;">
+        <strong><span class="pill pill-service">Polling (schedule)</span></strong><br>
+        ✅ Sem rota exposta<br>
+        ✅ Simples de testar<br>
+        ❌ Latência, rate limits
+      </div>
+      <div class="opt" style="background:#ede9fe;">
+        <strong><span class="pill pill-job">Job agendado</span></strong><br>
+        ✅ Polling com <code class="inline">->everyMinute()</code><br>
+        ✅ Sem endpoint público<br>
+        ❌ Maior latência
+      </div>
+    </div>
+  </article>
+
+  <!-- ===== TEMPLATES ===== -->
+  <article class="card">
+    <h2>🧩 Template de rota webhook (Laravel 11)</h2>
+<pre>// routes/webhooks.php
+Route::prefix('webhooks')
+    ->middleware('verify.webhook.signature:stripe')
+    ->group(function () {
+        Route::post('stripe', [StripeWebhookController::class, 'handle']);
+        Route::post('github', [GitHubWebhookController::class, 'handle']);
+    });
+
+// bootstrap/app.php ->withMiddleware()
+->webhooks(web: __DIR__.'/../routes/webhooks.php');</pre>
+    <div class="note note-good"><code class="inline">->webhooks()</code> remove sessão, CSRF, e cookies criptografados automaticamente.</div>
+  </article>
+
+  <article class="card">
+    <h2>🔐 Template de middleware de assinatura</h2>
+<pre>namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+class VerifyWebhookSignature
+{
+    public function handle(Request $request, Closure $next, string $provider = null): mixed
+    {
+        $secret = config("services.{$provider}.webhook_secret");
+        if (! $secret) abort(500, "Secret not configured.");
+
+        $signature = $request->header('X-Signature');
+        if (! $signature) abort(401, 'Missing signature.');
+
+        $computed = hash_hmac('sha256', $request->getContent(), $secret);
+
+        if (! hash_equals($computed, Str::after($signature, 'sha256='))) {
+            abort(401, 'Invalid signature.');
+        }
+
+        return $next($request);
+    }
+}</pre>
+    <div class="note note-warn"><strong>Sempre <code class="inline">hash_equals()</code></strong>, nunca <code class="inline">===</code>. Comparação normal é vulnerável a timing attack.</div>
+  </article>
+
+  <article class="card">
+    <h2>📦 Template de Controller</h2>
+<pre>namespace App\Http\Controllers\Webhooks;
+
+use App\Jobs\HandleStripeWebhook;
+use App\Http\Requests\StripeWebhookRequest;
+use Illuminate\Http\JsonResponse;
+
+final class StripeWebhookController
+{
+    public function handle(StripeWebhookRequest $request): JsonResponse
+    {
+        dispatch(new HandleStripeWebhook(
+            eventType: $request->string('type')->toString(),
+            eventId: (string) $request->string('id'),
+            payload: $request->validated(),
+        ));
+
+        return response()->json(['status' => 'received'], 200);
+    }
+}</pre>
+    <div class="note note-good">Controller só valida e despacha. Zero regra de negócio. 200 imediato.</div>
+  </article>
+
+  <article class="card">
+    <h2>🔄 Template de Job com idempotência</h2>
+<pre>namespace App\Jobs;
+
+use App\Models\WebhookEvent;
+use Illuminate\Contracts\Queue\ShouldQueue;
+
+final class HandleStripeWebhook implements ShouldQueue
+{
+    public function __construct(
+        public readonly string $eventType,
+        public readonly string $eventId,
+        public readonly array $payload,
+    ) {}
+
+    public function handle(): void
+    {
+        // Idempotência com firstOrCreate (evita race condition)
+        $event = WebhookEvent::firstOrCreate(
+            ['external_id' => $this->eventId],
+            [
+                'provider'   => 'stripe',
+                'event_type' => $this->eventType,
+                'payload'    => $this->payload,
+            ],
+        );
+
+        if (! $event->wasRecentlyCreated) {
+            return; // já processado
+        }
+
+        // Delega para Action correta por event_type
+        match ($this->eventType) {
+            'payment_intent.succeeded' => app(ProcessPayment::class)->handle($event),
+            'payment_intent.failed'    => app(HandleFailedPayment::class)->handle($event),
+            default                    => null, // ignora eventos desconhecidos
+        };
+    }
+}</pre>
+  </article>
+
+  <!-- ===== TESTE ===== -->
+  <article class="card">
+    <h2>🧪 Template de teste</h2>
+<pre>beforeEach(function () {
+    Bus::fake();
+    config()->set('services.stripe.webhook_secret', 'whsec_test');
+});
+
+it('accepts valid webhook and dispatches job', function () {
+    $payload = json_encode([
+        'id'   => 'evt_123',
+        'type' => 'payment_intent.succeeded',
+        'data' => ['object' => ['id' => 'pi_456']],
+    ]);
+
+    $signature = 'sha256=' . hash_hmac('sha256', $payload, 'whsec_test');
+
+    $this->withHeader('X-Signature', $signature)
+        ->postJson('/webhooks/stripe', json_decode($payload, true))
+        ->assertOk()
+        ->assertJson(['status' => 'received']);
+
+    Bus::assertDispatched(HandleStripeWebhook::class, fn ($job) =>
+        $job->eventId === 'evt_123'
+        && $job->eventType === 'payment_intent.succeeded'
+    );
+});
+
+it('rejects invalid signature', function () {
+    $this->withHeader('X-Signature', 'sha256=nope')
+        ->postJson('/webhooks/stripe', ['id' => 'evt_123'])
+        ->assertUnauthorized();
+
+    Bus::assertNotDispatched(HandleStripeWebhook::class);
+});
+
+// Unit test de idempotência
+it('skips already processed event', function () {
+    WebhookEvent::create([
+        'external_id' => 'evt_123',
+        'provider' => 'stripe',
+        'event_type' => 'payment_intent.succeeded',
+        'payload' => [],
+    ]);
+
+    $job = new HandleStripeWebhook('payment_intent.succeeded', 'evt_123', []);
+    $job->handle();
+
+    expect(WebhookEvent::where('external_id', 'evt_123')->count())->toBe(1);
+});</pre>
+  </article>
+
+  <!-- ===== ANTI-PADRÕES ===== -->
+  <article class="card">
+    <h2>🚫 Anti-padrões</h2>
+    <ul>
+      <li>Processar regra de negócio no Controller (timeout + retry cascata).</li>
+      <li>Sem verificação de assinatura (equivalente a rota pública sem auth).</li>
+      <li><code class="inline">===</code> em vez de <code class="inline">hash_equals()</code> (timing attack).</li>
+      <li>Sem idempotência (pedido duplicado, cobrança 2x, email 2x).</li>
+      <li><code class="inline">exists()</code> sem <code class="inline">unique</code> no banco (race condition entre workers).</li>
+      <li>Logar payload inteiro com PII/tokens/dados de cartão.</li>
+      <li>Tratar webhook como API síncrona (webhook é notificação, não request-response).</li>
+      <li>Fazer <code class="inline">dispatchSync()</code> no webhook (anula a Camada 4).</li>
+    </ul>
+  </article>
+
+  <!-- ===== CHECKLIST ===== -->
+  <article class="card">
+    <h2>✅ Checklist de PR — Webhook</h2>
+    <ol>
+      <li>Rota em <code class="inline">routes/webhooks.php</code> com <code class="inline">->webhooks()</code>.</li>
+      <li>Middleware de assinatura com <code class="inline">hash_equals()</code>.</li>
+      <li>Segredo em <code class="inline">config/services.php</code>, não <code class="inline">env()</code> na classe.</li>
+      <li>Payload validado no FormRequest (tipos + tamanhos máximos).</li>
+      <li>Controller retorna 200 imediato; processamento no Job.</li>
+      <li>Job usa <code class="inline">ShouldQueue</code> + IDs/primitivos no construtor.</li>
+      <li>Idempotência: <code class="inline">WebhookEvent</code> com <code class="inline">unique external_id</code> + <code class="inline">firstOrCreate()</code>.</li>
+      <li>Eventos desconhecidos ignorados (não falham o Job).</li>
+      <li>Testes: assinatura válida, inválida, payload malformado, idempotência.</li>
+      <li>Logs sem dados sensíveis do payload.</li>
+    </ol>
+  </article>
+
+  <!-- ===== PROMPT IA ===== -->
+  <article class="card">
+    <h2>🤖 Prompt curto para IA</h2>
+    <pre>Crie um webhook handler para {provedor} no Laravel 11.
+- Rota em routes/webhooks.php com ->webhooks().
+- Middleware de assinatura HMAC com hash_equals() e segredo em config/services.php.
+- Controller que recebe FormRequest, despacha Job ShouldQueue com IDs/primitivos e retorna 200.
+- Job com idempotência via WebhookEvent (external_id único + firstOrCreate) e match/case por event_type.
+- Action chamada pelo Job — regra de negócio não fica no Controller.
+- Testes Pest: assinatura válida, inválida, payload inválido, idempotência. Use Bus::fake().</pre>
+  </article>
+
+  <div class="footer">
+    Referência 0014 — Webhooks. Lição completa: <code class="inline">lessons/0013-webhooks-entrada-externa-fronteira-insegura.html</code>
+  </div>
+
+</main>
+</body>
+</html>

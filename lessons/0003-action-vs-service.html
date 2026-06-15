@@ -1,0 +1,1008 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lição 0003 — Action vs Service: quando usar cada um</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --accent-dark: #1d4ed8;
+      --good: #047857;
+      --good-bg: #ecfdf5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+      --code: #111827;
+      --pill-action: #fef3c7;
+      --pill-service: #d1fae5;
+      --pill-job: #ede9fe;
+      --pill-model: #dbeafe;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at top left, #fef3c7 0, transparent 32rem), var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* ── Header ── */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #92400e 50%, #d97706 100%);
+      color: white;
+      border-radius: 28px;
+      padding: 40px 36px;
+      margin-bottom: 32px;
+      box-shadow: 0 24px 80px rgba(15, 23, 42, 0.18);
+    }
+    .hero .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      font-size: .78rem;
+      font-weight: 800;
+      color: #fde68a;
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      font-size: clamp(1.8rem, 4.5vw, 3rem);
+      line-height: 1.14;
+      margin-bottom: 14px;
+    }
+    .hero p { color: #fef3c7; max-width: 680px; font-size: 1.06rem; }
+
+    /* ── Cards ── */
+    .card {
+      background: rgba(255, 255, 255, .94);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 12px 40px rgba(15, 23, 42, .06);
+    }
+    .card h2 {
+      font-size: 1.35rem;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .card h3 {
+      font-size: 1.05rem;
+      margin-bottom: 8px;
+      margin-top: 20px;
+    }
+
+    /* ── Pills ── */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-weight: 750;
+      font-size: .84rem;
+      white-space: nowrap;
+    }
+    .pill-action { background: var(--pill-action); color: #92400e; }
+    .pill-service { background: var(--pill-service); color: #065f46; }
+    .pill-job { background: var(--pill-job); color: #5b21b6; }
+    .pill-model { background: var(--pill-model); color: #1e3a8a; }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    /* ── Code ── */
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    pre {
+      overflow: auto;
+      background: var(--code);
+      color: #e5e7eb;
+      padding: 18px 20px;
+      border-radius: 14px;
+      line-height: 1.5;
+      font-size: .88rem;
+      margin: 14px 0;
+    }
+    code.inline {
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: .88em;
+    }
+
+    /* ── Decision tree ── */
+    .tree {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: .94rem;
+    }
+    .tree-node {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+    }
+    .tree-node .q {
+      font-weight: 800;
+      color: #92400e;
+      min-width: 200px;
+    }
+    .tree-node .arrow-label {
+      font-weight: 700;
+      color: var(--muted);
+      margin-right: 8px;
+    }
+
+    /* ── Scenario cards ── */
+    .scenario {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 20px 22px;
+      margin-bottom: 14px;
+    }
+    .scenario .code-snippet {
+      background: var(--code);
+      color: #e5e7eb;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: .86rem;
+      margin: 10px 0 12px;
+      overflow: auto;
+    }
+    .scenario .code-snippet pre {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      font-size: .86rem;
+    }
+    .scenario .ask {
+      font-weight: 750;
+      color: #92400e;
+      margin-bottom: 10px;
+    }
+    .scenario label {
+      display: block;
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background .12s;
+    }
+    .scenario label:hover { background: var(--accent-soft); }
+    .scenario input[type="radio"] { margin-right: 8px; accent-color: var(--accent); }
+
+    .reveal {
+      margin-top: 10px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-weight: 650;
+      display: none;
+      line-height: 1.55;
+    }
+    .reveal.show { display: block; }
+    .reveal.correct { background: var(--good-bg); border: 1px solid #6ee7b7; color: #065f46; }
+    .reveal.incorrect { background: var(--bad-bg); border: 1px solid #fca5a5; color: #991b1b; }
+    .reveal .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: .78rem;
+      font-weight: 800;
+      margin-right: 6px;
+    }
+    .badge-action { background: var(--pill-action); color: #92400e; }
+    .badge-service { background: var(--pill-service); color: #065f46; }
+    .badge-job { background: var(--pill-job); color: #5b21b6; }
+    .badge-model { background: var(--pill-model); color: #1e3a8a; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      border: none;
+      background: #d97706;
+      color: white;
+      font-weight: 700;
+      font-size: .9rem;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .btn:hover { background: #b45309; }
+
+    /* ── Misc ── */
+    .note {
+      border-left: 5px solid #d97706;
+      background: #fffbeb;
+      padding: 14px 16px;
+      border-radius: 14px;
+      color: #92400e;
+      font-size: .94rem;
+    }
+    .warn {
+      border-left: 5px solid var(--warn);
+      background: var(--warn-bg);
+      padding: 14px 16px;
+      border-radius: 14px;
+      color: #92400e;
+      font-size: .94rem;
+    }
+    .sources {
+      color: var(--muted);
+      font-size: .88rem;
+    }
+    .sources a { color: var(--accent); }
+    .divider {
+      border: none;
+      border-top: 1px solid var(--line);
+      margin: 28px 0;
+    }
+    .reminder {
+      text-align: center;
+      padding: 20px;
+      background: #f0f9ff;
+      border-radius: 18px;
+      font-size: .94rem;
+    }
+
+    /* ── Tables ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--paper);
+      border-radius: 16px;
+      overflow: hidden;
+      font-size: .92rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 12px 14px;
+      vertical-align: top;
+      text-align: left;
+    }
+    th {
+      background: #f1f5f9;
+      color: #334155;
+      font-size: .76rem;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+    }
+    tr:last-child td { border-bottom: 0; }
+
+    /* ── Checklist ── */
+    .checklist {
+      list-style: none;
+      padding: 0;
+    }
+    .checklist li {
+      padding: 11px 0 11px 36px;
+      border-bottom: 1px solid var(--line);
+      position: relative;
+    }
+    .checklist li:last-child { border-bottom: 0; }
+    .checklist li::before {
+      content: "☐";
+      position: absolute;
+      left: 2px;
+      top: 10px;
+      font-size: 1.1rem;
+      color: var(--muted);
+    }
+
+    /* ── Anatomy side by side ── */
+    .anatomy-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 16px;
+    }
+    .anatomy-card {
+      border: 2px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+    }
+    .anatomy-card.action { border-color: #fcd34d; background: #fffbeb; }
+    .anatomy-card.service { border-color: #86efac; background: #f0fdf4; }
+    .anatomy-card h4 {
+      font-size: 1rem;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 700px) {
+      main { padding: 24px 14px 60px; }
+      .hero { padding: 28px 20px; }
+      .card { padding: 20px 16px; }
+      pre { font-size: .8rem; padding: 14px; }
+      .tree-node { flex-direction: column; gap: 4px; }
+      .anatomy-grid { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: white; }
+      main { padding: 0; max-width: none; }
+      .hero, .card { box-shadow: none; }
+      .hero { color: var(--ink); background: white; border: 1px solid var(--line); }
+      .hero p, .hero .eyebrow { color: var(--muted); }
+      a { color: var(--ink); text-decoration: underline; }
+      .card { break-inside: avoid; }
+      .btn { display: none; }
+      .reveal { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+
+    <!-- ═══════════ HERO ═══════════ -->
+    <header class="hero">
+      <p class="eyebrow">Lição 0003 · ≈10 min</p>
+      <h1>Action vs Service: quando usar cada um</h1>
+      <p>As duas peças mais mal compreendidas da arquitetura Laravel. Uma <strong>Action</strong> executa um caso de uso. Um <strong>Service</strong> encapsula uma capacidade reutilizável. Parece simples — mas a confusão entre elas cria os piores God Objects do ecossistema. Esta lição resolve isso de vez.</p>
+    </header>
+
+    <!-- ═══════════ O QUE É UMA ACTION ═══════════ -->
+    <article class="card">
+      <h2>1. O que é uma Action — e o que não é</h2>
+
+      <blockquote style="margin-bottom:18px; padding:12px 18px; background:#f1f5f9; border-radius:12px; font-style:italic; color:var(--muted);">
+        "An Action is a class that takes a few input parameters, does exactly one thing, and returns a result. It has a single public method."<br/>
+        <span style="font-size:.82rem;">— Brent Roose, <em>Laravel Beyond CRUD</em> (Spatie)</span>
+      </blockquote>
+
+      <p>Uma Action é a <strong>unidade atômica de um caso de uso</strong>. Ela representa uma operação que o usuário (ou sistema) pode realizar: criar um pedido, cancelar uma assinatura, convidar um membro, gerar um relatório.</p>
+
+      <div class="anatomy-grid">
+        <div class="anatomy-card action">
+          <h4><span class="pill pill-action">Action</span> — Anatomia</h4>
+          <ul style="padding-left:18px; font-size:.92rem; display:flex; flex-direction:column; gap:6px;">
+            <li><strong>Um método público</strong> (<code class="inline">execute()</code> ou <code class="inline">__invoke()</code>)</li>
+            <li>Recebe um <strong>DTO</strong> (ou parâmetros primitivos tipados)</li>
+            <li><strong>Orquestra</strong> os passos do caso de uso</li>
+            <li>Pode chamar Models, Services e outras Actions</li>
+            <li>Retorna o <strong>resultado</strong> do caso de uso (model, DTO, void)</li>
+            <li>É <strong>descartável</strong> — nasce e morre com o request</li>
+          </ul>
+        </div>
+        <div class="anatomy-card service">
+          <h4><span class="pill pill-service">Service</span> — Anatomia</h4>
+          <ul style="padding-left:18px; font-size:.92rem; display:flex; flex-direction:column; gap:6px;">
+            <li><strong>Vários métodos públicos</strong> em torno de uma capacidade coesa</li>
+            <li>Recebe <strong>parâmetros específicos</strong> de cada operação</li>
+            <li><strong>Executa</strong> uma capacidade técnica (pagar, notificar, logar)</li>
+            <li>Não orquestra casos de uso — é <strong>chamado por</strong> Actions</li>
+            <li>Pode ser injetado como <strong>dependência</strong> (singleton, bind)</li>
+            <li>É <strong>duradouro</strong> — vive no container, reutilizado entre requests</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 style="margin-top:20px;">A regra de ouro</h3>
+      <p class="note">Se você consegue descrever a classe com um <strong>verbo no imperativo</strong> que representa o que o <em>usuário</em> quer fazer, é uma Action. Se você descreve a classe com um <strong>substantivo</strong> que representa uma <em>capacidade do sistema</em>, é um Service.<br/><br/>
+      <strong>Verbos de Action:</strong> CreateOrder, CancelSubscription, InviteMember, GenerateInvoice<br/>
+      <strong>Substantivos de Service:</strong> PaymentGateway, InvoicePdfGenerator, SlackNotifier, AuditLogger</p>
+    </article>
+
+    <!-- ═══════════ EXEMPLOS CONCRETOS ═══════════ -->
+    <article class="card">
+      <h2>2. Exemplos lado a lado</h2>
+
+      <h3><span class="pill pill-action">Action</span> — Cancelar um pedido (caso de uso)</h3>
+      <pre>// ✅ Action: orquestra os passos do caso de uso "Cancelar pedido"
+final class CancelOrderAction
+{
+    public function __construct(
+        private readonly RefundService $refundService,     // ← Service injetado
+    ) {}
+
+    public function execute(CancelOrderDTO $dto): Order
+    {
+        // 1. Buscar
+        $order = Order::findOrFail($dto->orderId);
+
+        // 2. Validar regra de negócio
+        if ($order->isAlreadyShipped()) {
+            throw new OrderAlreadyShippedException();
+        }
+
+        // 3. Persistir
+        $order->update(['status' => 'cancelled', 'cancelled_at' => now()]);
+        $order->items()->update(['status' => 'cancelled']);
+
+        // 4. Chamar Service para capacidade reutilizável
+        if ($order->isPaid()) {
+            $this->refundService->issue($order);           // ← Service: capacidade técnica
+        }
+
+        // 5. Notificar (pós-response)
+        defer(fn () => OrderCancelled::dispatch($order));
+
+        return $order->fresh();
+    }
+}</pre>
+
+      <h3 style="margin-top:24px;"><span class="pill pill-service">Service</span> — Gateway de pagamento (capacidade reutilizável)</h3>
+      <pre>// ✅ Service: encapsula integração com gateway — vários métodos, zero orquestração
+final class StripePaymentService implements PaymentGatewayInterface
+{
+    public function __construct(
+        private readonly string $apiKey,
+        private readonly string $webhookSecret,
+    ) {}
+
+    /** Cria uma cobrança */
+    public function charge(Money $amount, PaymentMethod $method, string $idempotencyKey): ChargeResult
+    {
+        $stripe = new StripeClient($this->apiKey);
+
+        $intent = $stripe->paymentIntents->create([
+            'amount'   => $amount->inCents(),
+            'currency' => $amount->currency(),
+            'payment_method' => $method->token(),
+        ], ['idempotency_key' => $idempotencyKey]);
+
+        return ChargeResult::fromStripe($intent);
+    }
+
+    /** Estorna uma cobrança */
+    public function refund(string $chargeId, ?Money $amount = null): RefundResult
+    {
+        $stripe = new StripeClient($this->apiKey);
+
+        $refund = $stripe->refunds->create([
+            'charge' => $chargeId,
+            ...($amount ? ['amount' => $amount->inCents()] : []),
+        ]);
+
+        return RefundResult::fromStripe($refund);
+    }
+
+    /** Verifica assinatura de webhook */
+    public function verifyWebhook(string $payload, string $signature): WebhookEvent
+    {
+        $event = Webhook::constructEvent($payload, $signature, $this->webhookSecret);
+
+        return WebhookEvent::fromStripe($event);
+    }
+}</pre>
+
+      <p class="note" style="margin-top:16px;"><strong>Observe:</strong> A Action <em>orquestra</em> — ela decide o que fazer e em que ordem. O Service <em>executa</em> — ele sabe <strong>como</strong> falar com o Stripe, mas não sabe <strong>quando</strong> chamar um refund. A Action chama o Service; o Service nunca chama uma Action.</p>
+    </article>
+
+    <!-- ═══════════ DECISION TREE ═══════════ -->
+    <article class="card">
+      <h2>3. O decision tree: Action, Service, Job ou Model?</h2>
+      <p>Quando você encontra lógica de negócio e não sabe onde colocar, faça estas perguntas na ordem:</p>
+
+      <div class="tree">
+        <div class="tree-node">
+          <span class="q">① É uma operação do usuário?</span>
+          <span>Representa algo que o usuário (ou sistema) <em>faz</em>: criar, cancelar, aprovar, convidar?</span>
+          <span class="arrow-label">→ Sim</span>
+          <span class="pill pill-action">Action</span>
+          <span style="margin-left:6px; color:var(--muted);">— um caso de uso atômico</span>
+        </div>
+        <div class="tree-node">
+          <span class="q">② É uma capacidade técnica reutilizável?</span>
+          <span>Enviar e-mail, processar pagamento, gerar PDF, logar auditoria, falar com API externa?</span>
+          <span class="arrow-label">→ Sim</span>
+          <span class="pill pill-service">Service</span>
+          <span style="margin-left:6px; color:var(--muted);">— capacidade coesa com múltiplos métodos</span>
+        </div>
+        <div class="tree-node">
+          <span class="q">③ É lento ou pode falhar?</span>
+          <span>A operação demora (≥ 2s), depende de rede externa, ou deve sobreviver a retries?</span>
+          <span class="arrow-label">→ Sim</span>
+          <span>Extraia para</span>
+          <span class="pill pill-job">Job</span>
+          <span style="margin-left:6px; color:var(--muted);">— a Action dispara o Job; o Job chama o Service</span>
+        </div>
+        <div class="tree-node">
+          <span class="q">④ É comportamento intrínseco da entidade?</span>
+          <span>A lógica pertence à própria entidade do domínio (ex: <code class="inline">$order->total()</code>, <code class="inline">$user->fullName()</code>)?</span>
+          <span class="arrow-label">→ Sim</span>
+          <span class="pill pill-model">Model</span>
+          <span style="margin-left:6px; color:var(--muted);">— métodos acessores, mutators, relacionamentos</span>
+        </div>
+      </div>
+
+      <p class="note" style="margin-top:20px;"><strong>Hierarquia de chamada:</strong> Controller → Action → Service. Uma Action <em>pode</em> chamar outra Action (compor casos de uso), mas cuidado: se a Action A sempre chama a Action B, talvez A e B sejam passos da mesma Action.</p>
+    </article>
+
+    <!-- ═══════════ O ANTI-PADRÃO: GOD SERVICE ═══════════ -->
+    <article class="card">
+      <h2>4. O anti-padrão mais comum: o God Service</h2>
+
+      <p>Este é provavelmente o erro arquitetural mais frequente em projetos Laravel. O desenvolvedor cria uma classe chamada <code class="inline">UserService</code>, <code class="inline">OrderService</code> ou <code class="inline">ProductService</code> e joga <strong>toda</strong> a lógica relacionada àquela entidade lá dentro.</p>
+
+      <pre>// ❌ God Service — o anti-padrão
+class OrderService
+{
+    // 30 métodos, 2000 linhas, zero coesão
+    public function create(array $data): Order { /* ... */ }
+    public function update(int $id, array $data): Order { /* ... */ }
+    public function cancel(int $id, string $reason): void { /* ... */ }
+    public function refund(int $id, float $amount): Refund { /* ... */ }
+    public function applyDiscount(int $id, string $couponCode): Order { /* ... */ }
+    public function merge(int $sourceId, int $targetId): Order { /* ... */ }
+    public function exportCsv(array $filters): string { /* ... */ }
+    public function sendInvoice(int $id): void { /* ... */ }
+    public function calculateShipping(int $id, string $zipCode): Money { /* ... */ }
+    public function reserveStock(int $id): void { /* ... */ }
+    public function releaseStock(int $id): void { /* ... */ }
+    // ... +20 métodos
+}</pre>
+
+      <p><strong>Por que isso é ruim?</strong></p>
+      <ul style="padding-left:20px; display:flex; flex-direction:column; gap:6px; margin-top:8px;">
+        <li><strong>Alto acoplamento:</strong> qualquer mudança no Service pode quebrar 10 features diferentes.</li>
+        <li><strong>Baixa testabilidade:</strong> testar "cancelar pedido" exige mockar 29 métodos que você não usa.</li>
+        <li><strong>Difícil para IA:</strong> um prompt dizendo "adicione feature X no OrderService" gera código que colide com as outras 29 responsabilidades.</li>
+        <li><strong>Sem linguagem ubíqua:</strong> o nome "OrderService" não diz o que ele faz — ele faz <em>tudo</em>.</li>
+      </ul>
+
+      <h3 style="margin-top:16px;">O que fazer no lugar</h3>
+      <pre>// ✅ Separe em Actions de propósito único
+final class CancelOrderAction      { public function execute(CancelOrderDTO $dto): Order { ... } }
+final class RefundOrderAction      { public function execute(RefundOrderDTO $dto): Refund { ... } }
+final class ApplyCouponAction      { public function execute(ApplyCouponDTO $dto): Order { ... } }
+final class MergeOrdersAction      { public function execute(MergeOrdersDTO $dto): Order { ... } }
+final class ExportOrdersCsvAction  { public function execute(ExportFiltersDTO $dto): string { ... } }
+final class CalculateShippingAction{ public function execute(ShippingDTO $dto): Money { ... } }
+
+// ✅ Extraia capacidades reutilizáveis para Services
+final class PdfInvoiceGenerator implements InvoiceGenerator { /* ... */ }
+final class StockReservationService { /* ... */ }</pre>
+
+      <p class="note"><strong>Nomes importam.</strong> <code class="inline">CancelOrderAction</code> diz exatamente o que a classe faz. <code class="inline">OrderService</code> não diz nada. Para trabalhar bem com IA, nomes precisos são essenciais — o agente decide o que modificar baseado no nome do arquivo.</p>
+    </article>
+
+    <!-- ═══════════ QUANDO UM SERVICE FAZ SENTIDO ═══════════ -->
+    <article class="card">
+      <h2>5. Quando um Service é a escolha certa</h2>
+
+      <p>Um Service <strong>não</strong> é inerentemente ruim. Ele é a ferramenta certa quando você tem uma <strong>capacidade técnica coesa</strong> que é usada por múltiplas Actions e que merece sua própria interface + implementação.</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Service</th>
+            <th>Métodos típicos</th>
+            <th>Por que é um Service, não uma Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>PaymentGateway</strong></td>
+            <td><code class="inline">charge()</code>, <code class="inline">refund()</code>, <code class="inline">createCustomer()</code></td>
+            <td>Múltiplas operações em torno de uma integração externa. Nenhuma delas é um caso de uso — são passos técnicos.</td>
+          </tr>
+          <tr>
+            <td><strong>InvoicePdfGenerator</strong></td>
+            <td><code class="inline">generate(Order)</code>, <code class="inline">bulkGenerate(Collection)</code></td>
+            <td>Capacidade de gerar PDF — reutilizada por Actions de checkout, admin e relatórios.</td>
+          </tr>
+          <tr>
+            <td><strong>SlackNotifier</strong></td>
+            <td><code class="inline">notifyChannel(string, Message)</code>, <code class="inline">notifyUser(User, Message)</code></td>
+            <td>Encapsula o protocolo de comunicação com Slack. Várias Actions disparam notificações.</td>
+          </tr>
+          <tr>
+            <td><strong>AuditLogger</strong></td>
+            <td><code class="inline">log(string $action, Model $subject, ?array $changes)</code></td>
+            <td>Cross-cutting concern — não pertence a nenhum caso de uso específico.</td>
+          </tr>
+          <tr>
+            <td><strong>AddressGeocoder</strong></td>
+            <td><code class="inline">geocode(string $address): Coordinates</code>, <code class="inline">reverse(Coordinates): string</code></td>
+            <td>Capacidade técnica pura. Zero conhecimento de domínio.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p class="note" style="margin-top:16px;"><strong>Teste do "Service bem formado":</strong> se você consegue trocar a implementação (ex: Stripe → PagSeguro) sem mudar nenhuma Action, o Service está bem desenhado. Se a troca exige reescrever lógica de negócio, a fronteira está errada.</p>
+    </article>
+
+    <!-- ═══════════ SCENARIOS ═══════════ -->
+    <article class="card">
+      <h2>6. Pratique: Action, Service, Job ou Model?</h2>
+      <p>Para cada cenário, escolha o destino correto e clique em <strong>Verificar</strong>.</p>
+
+      <!-- Scenario 1 -->
+      <div class="scenario" id="scenario1">
+        <h3>Cenário A — "Convidar membro para o workspace"</h3>
+        <div class="code-snippet"><pre>// O usuário preenche email e role. O sistema precisa:
+// 1. Validar se o email já não é membro
+// 2. Criar o registro de membro (ou atualizar um invite existente)
+// 3. Disparar e-mail de convite
+// 4. Registrar no audit log
+// Essa operação é um caso de uso específico.</pre></div>
+        <p class="ask">Onde essa lógica deve morar?</p>
+        <label><input type="radio" name="s1" value="action" /> <span class="pill pill-action">Action</span> — <code class="inline">InviteMemberAction</code></label>
+        <label><input type="radio" name="s1" value="service" /> <span class="pill pill-service">Service</span> — <code class="inline">MemberService</code></label>
+        <label><input type="radio" name="s1" value="model" /> <span class="pill pill-model">Model</span> — método no <code class="inline">Workspace</code></label>
+        <button class="btn" onclick="check('s1', 'action', 's1-feedback')">Verificar</button>
+        <div id="s1-feedback" class="reveal"></div>
+      </div>
+
+      <!-- Scenario 2 -->
+      <div class="scenario" id="scenario2">
+        <h3>Cenário B — "Envio de e-mail transacional"</h3>
+        <div class="code-snippet"><pre>// Várias partes do sistema precisam enviar e-mails:
+// - Boas-vindas ao cadastrar
+// - Recuperação de senha
+// - Confirmação de pedido
+// - Notificação de cancelamento
+// O envio de e-mail usa um provider (Mailgun) e tem lógica de
+// template, retry e fila. É uma capacidade reutilizável.</pre></div>
+        <p class="ask">Onde a capacidade de enviar e-mails deve morar?</p>
+        <label><input type="radio" name="s2" value="action" /> <span class="pill pill-action">Action</span> — uma Action para cada tipo de email</label>
+        <label><input type="radio" name="s2" value="service" /> <span class="pill pill-service">Service</span> — <code class="inline">TransactionalMailService</code></label>
+        <label><input type="radio" name="s2" value="job" /> <span class="pill pill-job">Job</span> — um Job para cada tipo de email</label>
+        <button class="btn" onclick="check('s2', 'service', 's2-feedback')">Verificar</button>
+        <div id="s2-feedback" class="reveal"></div>
+      </div>
+
+      <!-- Scenario 3 -->
+      <div class="scenario" id="scenario3">
+        <h3>Cenário C — "Gerar relatório de vendas e enviar por e-mail"</h3>
+        <div class="code-snippet"><pre>// O usuário clica em "Exportar relatório" no backoffice.
+// O sistema precisa:
+// 1. Consultar vendas do período (usa um Query Object)
+// 2. Gerar um PDF com gráficos
+// 3. Salvar o PDF no storage
+// 4. Enviar o PDF por e-mail para o usuário
+// 5. Registrar a ação no audit log</pre></div>
+        <p class="ask">Onde a orquestração desses passos deve morar?</p>
+        <label><input type="radio" name="s3" value="service" /> <span class="pill pill-service">Service</span> — <code class="inline">ReportService</code> com método <code class="inline">generateAndSend()</code></label>
+        <label><input type="radio" name="s3" value="action" /> <span class="pill pill-action">Action</span> — <code class="inline">ExportSalesReportAction</code></label>
+        <label><input type="radio" name="s3" value="model" /> <span class="pill pill-model">Model</span> — método no <code class="inline">Report</code></label>
+        <button class="btn" onclick="check('s3', 'action', 's3-feedback')">Verificar</button>
+        <div id="s3-feedback" class="reveal"></div>
+      </div>
+
+      <!-- Scenario 4 -->
+      <div class="scenario" id="scenario4">
+        <h3>Cenário D — Lógica de "desconto por fidelidade"</h3>
+        <div class="code-snippet"><pre>// Regra: cliente com > 10 pedidos no último ano ganha 15% de desconto.
+// Essa regra é usada em 3 lugares:
+// - No carrinho (para mostrar o desconto aplicado)
+// - Na finalização do pedido (para aplicar o desconto)
+// - Na página de perfil (para mostrar o status de fidelidade)
+// É um cálculo puro — sem side effects, sem persistência.</pre></div>
+        <p class="ask">Onde essa regra de cálculo deve morar?</p>
+        <label><input type="radio" name="s4" value="action" /> <span class="pill pill-action">Action</span> — <code class="inline">CalculateLoyaltyDiscountAction</code></label>
+        <label><input type="radio" name="s4" value="service" /> <span class="pill pill-service">Service</span> — <code class="inline">LoyaltyDiscountCalculator</code></label>
+        <label><input type="radio" name="s4" value="model" /> <span class="pill pill-model">Model</span> — método no <code class="inline">User</code></label>
+        <button class="btn" onclick="check('s4', 'service', 's4-feedback')">Verificar</button>
+        <div id="s4-feedback" class="reveal"></div>
+      </div>
+
+      <!-- Scenario 5 — tricky -->
+      <div class="scenario" id="scenario5">
+        <h3>Cenário E — God Service disfarçado</h3>
+        <div class="code-snippet"><pre>class InvoiceService
+{
+    public function __construct(
+        private PdfGenerator $pdf,
+        private MailService $mail,
+    ) {}
+
+    public function generate(Order $order): Invoice { /* cria o model Invoice */ }
+    public function send(int $invoiceId): void { /* envia por e-mail */ }
+    public function void(int $invoiceId): void { /* anula nota fiscal */ }
+    public function pdf(int $invoiceId): BinaryFileResponse { /* download */ }
+    public function batchGenerate(array $orderIds): Collection { /* gera várias */ }
+    public function overdueReminder(): void { /* cobrança automática */ }
+}</pre></div>
+        <p class="ask">Esta classe tem 6 métodos públicos. Qual o problema e o que fazer?</p>
+        <label><input type="radio" name="s5" value="ok" /> Está correto — é um Service coeso em torno de "Invoice"</label>
+        <label><input type="radio" name="s5" value="split" /> É um God Service disfarçado — separar em Actions (<code class="inline">GenerateInvoiceAction</code>, <code class="inline">VoidInvoiceAction</code>) + manter <code class="inline">PdfGenerator</code> como Service</label>
+        <label><input type="radio" name="s5" value="model" /> Mover tudo para o Model <code class="inline">Invoice</code></label>
+        <button class="btn" onclick="check('s5', 'split', 's5-feedback')">Verificar</button>
+        <div id="s5-feedback" class="reveal"></div>
+      </div>
+
+      <script>
+        const explanations = {
+          s1: {
+            action: '✅ Correto! <span class="badge badge-action">Action</span>. "Convidar membro" é um caso de uso atômico — o verbo no imperativo entrega. A Action orquestra validação, persistência, notificação e auditoria. O <code class="inline">MailService</code> e <code class="inline">AuditLogger</code> são Services injetados nela.',
+            service: '❌ Um <code class="inline">MemberService</code> com método <code class="inline">invite()</code> parece ok no início, mas é a porta de entrada para o God Service. Daqui a 3 meses ele terá <code class="inline">remove()</code>, <code class="inline">changeRole()</code>, <code class="inline">bulkInvite()</code>, <code class="inline">resendInvite()</code> — e você perdeu a noção do que cada método faz.',
+            model: '❌ Model não deve orquestrar casos de uso. O Model <code class="inline">Workspace</code> pode ter um método <code class="inline">hasMember()</code> ou um relacionamento <code class="inline">members()</code>, mas não deve disparar e-mails ou escrever em audit log.'
+          },
+          s2: {
+            service: '✅ Correto! <span class="badge badge-service">Service</span>. Envio de e-mail é uma capacidade técnica reutilizável. Você quer <strong>uma</strong> classe que saiba enviar e-mails (com template, retry, provider), não 15 Actions diferentes duplicando a mesma lógica de envio.',
+            action: '⚠️ Você <em>terá</em> Actions separadas para cada caso de uso (RegisterUserAction, CancelOrderAction...), mas elas <strong>chamarão</strong> o mesmo <code class="inline">TransactionalMailService</code>. A Action decide "o que" enviar; o Service sabe "como" enviar.',
+            job: '⚠️ Jobs são o mecanismo de <strong>transporte</strong> (assíncrono), não de organização de lógica. O Job pode <em>invocar</em> o Service, mas o Service é quem encapsula a capacidade. O Job cuida de fila, retry e timeout — o Service cuida do template e do provider.'
+          },
+          s3: {
+            action: '✅ Correto! <span class="badge badge-action">Action</span>. "Exportar relatório de vendas" é um caso de uso — um verbo. A Action orquestra os 5 passos, injetando os Services necessários: <code class="inline">SalesReportQuery</code> (Query Object), <code class="inline">PdfGenerator</code> (Service), <code class="inline">StorageService</code> (Service), <code class="inline">MailService</code> (Service).',
+            service: '❌ <code class="inline">ReportService</code> com método <code class="inline">generateAndSend()</code> é exatamente o anti-padrão: um Service que orquestra casos de uso. Service executa capacidades; não decide o fluxo do negócio. Além disso, "ReportService" é vago — relatório de quê? Vendas? Financeiro? Usuários?',
+            model: '❌ Um model <code class="inline">Report</code> (se existir) não deve orquestrar geração de PDF, storage e envio de e-mail. Isso seria um model Deus tão ruim quanto um God Service.'
+          },
+          s4: {
+            service: '✅ Correto! <span class="badge badge-service">Service</span>. <code class="inline">LoyaltyDiscountCalculator</code> é uma capacidade de cálculo reutilizada em 3 contextos diferentes. Não é um caso de uso (não tem side effects, não orquestra nada) — é um cálculo puro. Poderia até ser uma função pura, mas como tem dependências (query de pedidos), um Service com interface é a escolha certa.',
+            action: '⚠️ Uma Action para calcular desconto é overengineering. Actions são para casos de uso com side effects. Um cálculo puro não precisa de uma Action — ele precisa de um Service (ou até de um simples método helper se for trivial). Se você criasse uma Action, ela teria 3 linhas e zero orquestração — sinal de que a abstração está errada.',
+            model: '⚠️ Colocar no Model <code class="inline">User</code> funcionaria no curto prazo, mas acopla o modelo a uma regra de negócio específica. Se a regra mudar (ex: considerar também o valor total gasto), você mexe no User. Um Service separado isola a regra e facilita testar variações.'
+          },
+          s5: {
+            split: '✅ Correto! Esta classe já é um God Service em formação. <code class="inline">generate()</code> e <code class="inline">void()</code> são casos de uso (Actions). <code class="inline">send()</code> e <code class="inline">overdueReminder()</code> também são. Apenas <code class="inline">PdfGenerator</code> é um Service legítimo. Separe em <code class="inline">GenerateInvoiceAction</code>, <code class="inline">VoidInvoiceAction</code>, <code class="inline">SendInvoiceAction</code> — cada uma injetando o <code class="inline">PdfGenerator</code> e <code class="inline">MailService</code>.',
+            ok: '❌ A coesão aqui é ilusória. "Invoice" não é uma capacidade técnica — é um conceito de domínio. Agrupar por entidade do domínio é o caminho certo para God Services. A pergunta é: <em>o que o sistema faz com invoices?</em> Cada resposta vira uma Action.',
+            model: '❌ Pior ainda. O model <code class="inline">Invoice</code> não deve gerar PDFs, enviar e-mails ou fazer download de arquivos. O model representa a entidade persistida e seus relacionamentos — não é um canivete suíço.'
+          }
+        };
+
+        function check(groupName, correctAnswer, feedbackId) {
+          const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+          const feedback = document.getElementById(feedbackId);
+          if (!selected) {
+            feedback.className = 'reveal show incorrect';
+            feedback.innerHTML = '⚠️ Selecione uma opção antes de verificar.';
+            return;
+          }
+          if (selected.value === correctAnswer) {
+            feedback.className = 'reveal show correct';
+            feedback.innerHTML = explanations[groupName][correctAnswer];
+          } else {
+            feedback.className = 'reveal show incorrect';
+            feedback.innerHTML = explanations[groupName][selected.value] + '<br><br><strong>Resposta correta:</strong> ' + explanations[groupName][correctAnswer];
+          }
+        }
+      </script>
+    </article>
+
+    <!-- ═══════════ TABELA COMPARATIVA ═══════════ -->
+    <article class="card">
+      <h2>7. Tabela comparativa</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Critério</th>
+            <th><span class="pill pill-action">Action</span></th>
+            <th><span class="pill pill-service">Service</span></th>
+            <th><span class="pill pill-job">Job</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Propósito</strong></td>
+            <td>Executar um caso de uso</td>
+            <td>Encapsular uma capacidade técnica</td>
+            <td>Executar trabalho assíncrono</td>
+          </tr>
+          <tr>
+            <td><strong>Métodos públicos</strong></td>
+            <td>1 (execute ou __invoke)</td>
+            <td>Vários — todos em torno da mesma capacidade</td>
+            <td>1 (handle)</td>
+          </tr>
+          <tr>
+            <td><strong>Quem chama</strong></td>
+            <td>Controller, Command, outras Actions</td>
+            <td>Actions, outros Services, Jobs</td>
+            <td>Actions (via dispatch), Scheduler</td>
+          </tr>
+          <tr>
+            <td><strong>Ciclo de vida</strong></td>
+            <td>Instanciada por request — descartável</td>
+            <td>Injetada pelo container — duradoura</td>
+            <td>Serializada na fila — executa depois</td>
+          </tr>
+          <tr>
+            <td><strong>Retorna</strong></td>
+            <td>Resultado do caso de uso (model, DTO, void)</td>
+            <td>Resultado da operação técnica</td>
+            <td>Nada (void) — efeitos colaterais</td>
+          </tr>
+          <tr>
+            <td><strong>Orquestra?</strong></td>
+            <td>✅ Sim — coordena múltiplos passos</td>
+            <td>❌ Não — executa um passo técnico</td>
+            <td>❌ Não — executa trabalho delegado</td>
+          </tr>
+          <tr>
+            <td><strong>Interface</strong></td>
+            <td>Raramente (ações são concretas)</td>
+            <td>✅ Sim — para trocar implementação</td>
+            <td>Raramente</td>
+          </tr>
+          <tr>
+            <td><strong>Exemplo</strong></td>
+            <td><code class="inline">CancelOrderAction</code></td>
+            <td><code class="inline">StripePaymentService</code></td>
+            <td><code class="inline">GenerateInvoiceJob</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </article>
+
+    <!-- ═══════════ SINAIS DE ALERTA ═══════════ -->
+    <article class="card">
+      <h2>8. Sinais de alerta</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Sintoma</th>
+            <th>Diagnóstico</th>
+            <th>Correção</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Classe com nome <code class="inline">XxxService</code> e > 5 métodos públicos</td>
+            <td>God Service em formação</td>
+            <td><span class="pill pill-action">Separar em Actions</span> — cada método vira uma Action</td>
+          </tr>
+          <tr>
+            <td>Service chamando outro Service que chama uma Action</td>
+            <td>Inversão da hierarquia de chamada</td>
+            <td><span class="pill pill-action">Action chama Service</span> — nunca o contrário</td>
+          </tr>
+          <tr>
+            <td>Action com 3 linhas (só chama um Service)</td>
+            <td>Action anêmica — abstração desnecessária</td>
+            <td>Se o caso de uso é só chamar um Service, talvez o controller possa chamar o Service direto (caso raro)</td>
+          </tr>
+          <tr>
+            <td>Service que depende de 5+ models diferentes</td>
+            <td>Service sabe demais sobre o domínio</td>
+            <td>Dividir em Services menores ou mover a orquestração para uma Action</td>
+          </tr>
+          <tr>
+            <td>Action que depende do Request HTTP</td>
+            <td>Action acoplada ao transporte</td>
+            <td><span class="pill pill-action">Action recebe DTO</span> — nunca <code class="inline">$request</code></td>
+          </tr>
+          <tr>
+            <td>"Service" que só tem 1 método público</td>
+            <td>Deveria ser uma Action</td>
+            <td><span class="pill pill-action">Renomear para Action</span> — nome importa</td>
+          </tr>
+          <tr>
+            <td>Action com <code class="inline">execute()</code> e mais 3 métodos auxiliares privados enormes</td>
+            <td>Action fazendo coisas demais</td>
+            <td>Extrair métodos auxiliares para Services ou Query Objects</td>
+          </tr>
+        </tbody>
+      </table>
+    </article>
+
+    <!-- ═══════════ ANATOMIA DA ACTION CANÔNICA ═══════════ -->
+    <article class="card">
+      <h2>9. Anatomia de uma Action canônica (PHP 8.1+)</h2>
+
+      <pre>// ✅ Action canônica: propósito único, dependências injetadas, DTO de entrada
+final class CancelOrderAction
+{
+    public function __construct(
+        private readonly RefundService $refundService,
+        private readonly AuditLogger $auditLogger,
+    ) {}
+
+    /**
+     * Cancela um pedido se ele ainda não foi enviado.
+     * Se pago, emite o reembolso via RefundService.
+     */
+    public function execute(CancelOrderDTO $dto): Order
+    {
+        // 1. Buscar a entidade
+        $order = Order::with('items')->findOrFail($dto->orderId);
+
+        // 2. Validar pré-condições de negócio
+        throw_unless($order->canBeCancelled(), OrderAlreadyShippedException::class);
+
+        // 3. Executar a operação (dentro de transação se necessário)
+        DB::transaction(function () use ($order, $dto) {
+            $order->update(['status' => 'cancelled', 'cancelled_at' => now()]);
+            $order->items()->update(['status' => 'cancelled']);
+        });
+
+        // 4. Efeitos colaterais pós-transação
+        if ($order->isPaid()) {
+            $this->refundService->issue($order);
+        }
+
+        // 5. Notificações pós-response (não bloqueiam o usuário)
+        defer(fn () => OrderCancelled::dispatch($order));
+
+        // 6. Auditoria
+        $this->auditLogger->log('order_cancelled', $order, $dto->toArray());
+
+        return $order->fresh();
+    }
+}
+
+// Uso no controller:
+public function __invoke(CancelOrderRequest $request, Order $order): RedirectResponse
+{
+    $dto = CancelOrderDTO::fromRequest($request, $order);
+    $action = new CancelOrderAction(app(RefundService::class), app(AuditLogger::class));
+    $action->execute($dto);
+
+    return redirect()->back()->with('success', 'Pedido cancelado.');
+}
+</pre>
+
+      <p class="note" style="margin-top:14px;"><strong>Padrão:</strong> Action sempre <code class="inline">final</code> (não foi feita para extensão), dependências no construtor (injeção), DTO no <code class="inline">execute()</code> (contrato explícito). A Action <strong>nunca</strong> recebe <code class="inline">Request</code> — isso acoplaria o caso de uso ao HTTP.</p>
+    </article>
+
+    <!-- ═══════════ CHECKLIST PARA IA ═══════════ -->
+    <article class="card">
+      <h2>10. Checklist para pedir código com Actions e Services para a IA</h2>
+      <ul class="checklist">
+        <li>Cada caso de uso do sistema tem sua própria Action (ex: CreateOrder, CancelOrder, ApproveRefund)?</li>
+        <li>Capacidades técnicas reutilizáveis (pagamento, PDF, e-mail, log) estão em Services com interface?</li>
+        <li>Nenhuma classe tem mais de 5 métodos públicos (sinal de God Service)?</li>
+        <li>As Actions recebem DTOs (não arrays, não Request, não models inteiros para orquestração)?</li>
+        <li>Services não chamam Actions — a hierarquia está correta (Controller → Action → Service)?</li>
+        <li>Operações lentas ou que podem falhar estão em Jobs, disparados pela Action?</li>
+        <li>As classes têm nomes que dizem exatamente o que fazem (verbo no imperativo para Action, substantivo para Service)?</li>
+      </ul>
+
+      <h3 style="margin-top:20px;">Prompt-template para IA</h3>
+      <pre>Implemente [FEATURE] com as seguintes regras de Actions e Services:
+
+- Use uma Action de propósito único para cada caso de uso (ex: CreateXxxAction, CancelXxxAction).
+- Actions recebem DTOs readonly como entrada — nunca Request, nunca array associativo.
+- Actions podem injetar Services para capacidades técnicas reutilizáveis.
+- Services encapsulam capacidades coesas com múltiplos métodos (ex: PaymentGateway, PdfGenerator, MailService).
+- Services NÃO orquestram casos de uso — eles são chamados pelas Actions.
+- Services têm interface para permitir troca de implementação.
+- Se a operação for lenta ou depender de rede externa, a Action dispara um Job — o Job chama o Service.
+- Nunca crie classes "XxxService" com dezenas de métodos não relacionados.
+- Nomeie Actions com verbo no imperativo; Services com substantivo.
+
+Antes de codar, liste as Actions e Services que serão criados e o contrato de cada um.</pre>
+    </article>
+
+    <!-- ═══════════ REFERENCES ═══════════ -->
+    <article class="card sources">
+      <h2>Fontes e próximos passos</h2>
+      <p>Esta lição foi construída a partir de:</p>
+      <ul>
+        <li><a href="https://martinfowler.com/eaaCatalog/serviceLayer.html" target="_blank" rel="noopener">Martin Fowler — Service Layer</a> (definição clássica de camada de serviço como fronteira de operações)</li>
+        <li><a href="https://stitcher.io/blog/laravel-beyond-crud-01-domain-oriented-laravel" target="_blank" rel="noopener">Spatie: Laravel Beyond CRUD</a> — Actions como classes de propósito único</li>
+        <li><a href="https://spatie.be/docs/laravel-data/v4/introduction" target="_blank" rel="noopener">Spatie: laravel-data</a> — Actions que recebem DTOs tipados</li>
+        <li><a href="https://laravel.com/docs/controllers" target="_blank" rel="noopener">Laravel Docs — Controllers</a> — "thin controllers, fat models" evoluiu para "thin controllers, Actions + Services"</li>
+        <li>Pi Skill: <code>pi-laravel-best-practices</code> — Architecture rules (§15): Single-purpose Action classes</li>
+      </ul>
+      <p style="margin-top:12px;"><strong>Referência de consulta rápida:</strong> <code>reference/0004-action-vs-service-cheat-sheet.html</code> — imprima e cole do lado do monitor.</p>
+    </article>
+
+    <!-- ═══════════ REMINDER ═══════════ -->
+    <div class="reminder">
+      <strong>💬 Está com um &quot;Service&quot; que já tem 10 métodos e não sabe como dividir?</strong> Mande o código para este agente. O trabalho do professor é ajudar você a identificar quais métodos são Actions e quais são Services de verdade — e fazer a cirurgia com segurança. É assim que o learning loop fecha.
+    </div>
+
+  </main>
+</body>
+</html>
+
+... [truncated, wrote 9959 chars]

@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lição 0001 — Onde colocar a query? Controller, Scope, Action ou Query Object</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --accent-dark: #1d4ed8;
+      --good: #047857;
+      --good-bg: #ecfdf5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+      --code: #111827;
+      --pill-ct: #dbeafe;
+      --pill-sc: #d1fae5;
+      --pill-ac: #fef3c7;
+      --pill-qo: #ede9fe;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at top left, #e0f2fe 0, transparent 32rem), var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* ── Header ── */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #3b82f6 100%);
+      color: white;
+      border-radius: 28px;
+      padding: 40px 36px;
+      margin-bottom: 32px;
+      box-shadow: 0 24px 80px rgba(15, 23, 42, 0.18);
+    }
+    .hero .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      font-size: .78rem;
+      font-weight: 800;
+      color: #bfdbfe;
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      font-size: clamp(1.8rem, 4.5vw, 3rem);
+      line-height: 1.14;
+      margin-bottom: 14px;
+    }
+    .hero p { color: #dbeafe; max-width: 680px; font-size: 1.06rem; }
+
+    /* ── Cards ── */
+    .card {
+      background: rgba(255, 255, 255, .94);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 12px 40px rgba(15, 23, 42, .06);
+    }
+    .card h2 {
+      font-size: 1.35rem;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .card h3 {
+      font-size: 1.05rem;
+      margin-bottom: 8px;
+      margin-top: 20px;
+    }
+
+    /* ── Pills (badges para os 4 destinos) ── */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-weight: 750;
+      font-size: .84rem;
+      white-space: nowrap;
+    }
+    .pill-ct { background: var(--pill-ct); color: #1e3a8a; }
+    .pill-sc { background: var(--pill-sc); color: #065f46; }
+    .pill-ac { background: var(--pill-ac); color: #92400e; }
+    .pill-qo { background: var(--pill-qo); color: #5b21b6; }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    /* ── Code ── */
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    pre {
+      overflow: auto;
+      background: var(--code);
+      color: #e5e7eb;
+      padding: 18px 20px;
+      border-radius: 14px;
+      line-height: 1.5;
+      font-size: .88rem;
+      margin: 14px 0;
+    }
+    code.inline {
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: .88em;
+    }
+
+    /* ── Decision tree ── */
+    .tree {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: .94rem;
+    }
+    .tree-node {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+    }
+    .tree-node .q {
+      font-weight: 800;
+      color: var(--accent-dark);
+      min-width: 140px;
+    }
+    .tree-node .arrow-label {
+      font-weight: 700;
+      color: var(--muted);
+      margin-right: 8px;
+    }
+
+    /* ── Scenario cards ── */
+    .scenario {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 20px 22px;
+      margin-bottom: 14px;
+    }
+    .scenario .code-snippet {
+      background: var(--code);
+      color: #e5e7eb;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: .86rem;
+      margin: 10px 0 12px;
+      overflow: auto;
+    }
+    .scenario .ask {
+      font-weight: 750;
+      color: var(--accent-dark);
+      margin-bottom: 10px;
+    }
+    .scenario label {
+      display: block;
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background .12s;
+    }
+    .scenario label:hover { background: var(--accent-soft); }
+    .scenario input[type="radio"] { margin-right: 8px; accent-color: var(--accent); }
+
+    .reveal {
+      margin-top: 10px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-weight: 650;
+      display: none;
+      line-height: 1.55;
+    }
+    .reveal.show { display: block; }
+    .reveal.correct { background: var(--good-bg); border: 1px solid #6ee7b7; color: #065f46; }
+    .reveal.incorrect { background: var(--bad-bg); border: 1px solid #fca5a5; color: #991b1b; }
+    .reveal .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: .78rem;
+      font-weight: 800;
+      margin-right: 6px;
+    }
+    .badge-ct { background: var(--pill-ct); color: #1e3a8a; }
+    .badge-sc { background: var(--pill-sc); color: #065f46; }
+    .badge-ac { background: var(--pill-ac); color: #92400e; }
+    .badge-qo { background: var(--pill-qo); color: #5b21b6; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: white;
+      font-weight: 700;
+      font-size: .9rem;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .btn:hover { background: var(--accent-dark); }
+
+    /* ── Flowchart visual ── */
+    .flowchart {
+      overflow-x: auto;
+      padding: 10px 0;
+    }
+    .flowchart svg { display: block; margin: 0 auto; }
+
+    /* ── Misc ── */
+    .note {
+      border-left: 5px solid var(--accent);
+      background: #eff6ff;
+      padding: 14px 16px;
+      border-radius: 14px;
+      color: #1e3a8a;
+      font-size: .94rem;
+    }
+    .warn {
+      border-left: 5px solid var(--warn);
+      background: var(--warn-bg);
+      padding: 14px 16px;
+      border-radius: 14px;
+      color: #92400e;
+      font-size: .94rem;
+    }
+    .sources {
+      color: var(--muted);
+      font-size: .88rem;
+    }
+    .sources a { color: var(--accent); }
+    .divider {
+      border: none;
+      border-top: 1px solid var(--line);
+      margin: 28px 0;
+    }
+    .reminder {
+      text-align: center;
+      padding: 20px;
+      background: #f0f9ff;
+      border-radius: 18px;
+      font-size: .94rem;
+    }
+
+    /* ── Tables ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--paper);
+      border-radius: 16px;
+      overflow: hidden;
+      font-size: .92rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 12px 14px;
+      vertical-align: top;
+      text-align: left;
+    }
+    th {
+      background: #f1f5f9;
+      color: #334155;
+      font-size: .76rem;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+    }
+    tr:last-child td { border-bottom: 0; }
+
+    /* ── Checklist ── */
+    .checklist {
+      list-style: none;
+      padding: 0;
+    }
+    .checklist li {
+      padding: 11px 0 11px 36px;
+      border-bottom: 1px solid var(--line);
+      position: relative;
+    }
+    .checklist li:last-child { border-bottom: 0; }
+    .checklist li::before {
+      content: "☐";
+      position: absolute;
+      left: 2px;
+      top: 10px;
+      font-size: 1.1rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 700px) {
+      main { padding: 24px 14px 60px; }
+      .hero { padding: 28px 20px; }
+      .card { padding: 20px 16px; }
+      pre { font-size: .8rem; padding: 14px; }
+      .tree-node { flex-direction: column; gap: 4px; }
+    }
+
+    @media print {
+      body { background: white; }
+      main { padding: 0; max-width: none; }
+      .hero, .card { box-shadow: none; }
+      .hero { color: var(--ink); background: white; border: 1px solid var(--line); }
+      .hero p, .hero .eyebrow { color: var(--muted); }
+      a { color: var(--ink); text-decoration: underline; }
+      .card { break-inside: avoid; }
+      .btn { display: none; }
+      .reveal { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+
+    <!-- ═══════════ HERO ═══════════ -->
+    <header class="hero">
+      <p class="eyebrow">Lição 0001 · ≈10 min</p>
+      <h1>Onde colocar a query? Controller, Scope, Action ou Query&nbsp;Object</h1>
+      <p>Uma query Eloquent pode morar em pelo menos 4 lugares diferentes. Cada um tem um custo e um benefício. Esta lição te dá um <strong>decision tree</strong> prático para nunca mais errar — e para saber explicar para a IA <em>onde</em> e <em>por quê</em>.</p>
+    </header>
+
+    <!-- ═══════════ OS 4 DESTINOS ═══════════ -->
+    <article class="card">
+      <h2>1. Os quatro destinos em 2 minutos</h2>
+
+      <h3><span class="pill pill-ct">Controller</span> — query de montagem de resposta</h3>
+      <p>Use quando a query <strong>serve exclusivamente àquela rota</strong>, tem ≤ 2 cláusulas, e não é reutilizada. O controller já orquestra HTTP — uma busca simples de recurso é parte natural dessa orquestração.</p>
+      <pre>// ✅ Controller: query simples, única, parte da resposta
+public function show(Order $order): InertiaResponse
+{
+    return Inertia::render('Orders/Show', [
+        'order' => $order->load('items.product'),
+    ]);
+}
+
+public function index(): InertiaResponse
+{
+    return Inertia::render('Orders/Index', [
+        'orders' => Order::where('user_id', auth()->id())
+            ->latest()
+            ->paginate(20),
+    ]);
+}</pre>
+      <p class="warn"><strong>Cuidado:</strong> se a mesma condição <code class="inline">where('user_id', auth()->id())</code> aparece em 3 controllers, já é sinal de que merece um scope.</p>
+
+      <h3><span class="pill pill-sc">Model Scope</span> — condição reutilizável do domínio</h3>
+      <p>Use quando a condição <strong>expressa uma propriedade ou estado da entidade</strong> e é usada em mais de um lugar. O scope dá nome à intenção e evita duplicação.</p>
+      <pre>// ✅ Model Scope: condição reutilizável com nome expressivo
+class Order extends Model
+{
+    public function scopePaid(Builder $query): Builder
+    {
+        return $query->whereNotNull('paid_at');
+    }
+
+    public function scopeForCustomer(Builder $query, User|int $customer): Builder
+    {
+        return $query->where('user_id', $customer instanceof User ? $customer->id : $customer);
+    }
+}
+
+// Uso em qualquer lugar:
+Order::paid()->forCustomer($user)->latest()->paginate();</pre>
+      <p class="note"><strong>Dica:</strong> scopes são compostos — você encadeia vários. Isso torna o código muito mais legível que uma sopa de <code class="inline">where</code>.</p>
+
+      <h3><span class="pill pill-ac">Action</span> — query como parte de um caso de uso</h3>
+      <p>Use quando a query <strong>faz parte de uma operação de negócio maior</strong> que envolve mais do que só buscar dados (persistir, notificar, logar). A Action encapsula o <em>o quê</em> — queries simples podem viver inline dentro dela.</p>
+      <pre>// ✅ Action: a query mora dentro do caso de uso
+class CancelOrderAction
+{
+    public function execute(CancelOrderDTO $dto): Order
+    {
+        $order = Order::findOrFail($dto->orderId);       // query simples inline
+        $order->update(['status' => 'cancelled']);         // persistência
+        $order->items()->update(['status' => 'cancelled']);
+
+        defer(fn () => OrderCancelled::dispatch($order));  // notificação pós-response
+
+        return $order->fresh();
+    }
+}</pre>
+
+      <h3><span class="pill pill-qo">Query Object</span> — query complexa e testável</h3>
+      <p>Use quando a query <strong>é complexa por si só</strong>: múltiplos joins, subqueries, filtros dinâmicos por período/status, ou quando você precisa testar a query isoladamente. Um Query Object é uma classe dedicada só a construir aquela consulta.</p>
+      <pre>// ✅ Query Object: query complexa com sua própria classe
+class PendingOrdersReportQuery
+{
+    public function __construct(
+        private readonly ?Carbon $from = null,
+        private readonly ?Carbon $to = null,
+        private readonly ?string $statusFilter = null,
+    ) {}
+
+    public function get(): Collection
+    {
+        return Order::query()
+            ->select('orders.*')
+            ->selectRaw('SUM(order_items.quantity * order_items.unit_price) as total')
+            ->join('order_items', 'orders.id', '=', 'order_items.order_id')
+            ->when($this->statusFilter, fn ($q) => $q->where('orders.status', $this->statusFilter))
+            ->when($this->from, fn ($q) => $q->where('orders.created_at', '>=', $this->from))
+            ->when($this->to, fn ($q) => $q->where('orders.created_at', '<=', $this->to))
+            ->groupBy('orders.id')
+            ->having('total', '>', 0)
+            ->get();
+    }
+}</pre>
+    </article>
+
+    <!-- ═══════════ DECISION TREE ═══════════ -->
+    <article class="card">
+      <h2>2. O decision tree (pergunte nesta ordem)</h2>
+      <p>Sempre que você estiver escrevendo uma query e não souber onde colocá-la, faça estas perguntas na sequência. A primeira que responder "sim" determina o destino.</p>
+
+      <div class="tree">
+        <div class="tree-node">
+          <span class="q">① É reutilizada?</span>
+          <span>A mesma condição aparece (ou vai aparecer) em ≥ 2 lugares?</span>
+          <span class="arrow-label">→ Sim</span>
+          <span>Vá para ②</span>
+        </div>
+        <div class="tree-node">
+          <span class="q">② Expressa estado do modelo?</span>
+          <span>A condição descreve uma propriedade natural da entidade (ativo, pago, pendente, do tenant)?</span>
+          <span class="arrow-label">→ Sim</span>
+          <span class="pill pill-sc">Model Scope</span>
+          <span class="arrow-label">→ Não</span>
+          <span>Vá para ③</span>
+        </div>
+        <div class="tree-node">
+          <span class="q">③ É complexa?</span>
+          <span>Tem ≥ 4 cláusulas, joins, subqueries, filtros condicionais (<code class="inline">when</code>), ou precisa de teste isolado?</span>
+          <span class="arrow-label">→ Sim</span>
+          <span class="pill pill-qo">Query Object</span>
+          <span class="arrow-label">→ Não</span>
+          <span>Vá para ④</span>
+        </div>
+        <div class="tree-node">
+          <span class="q">④ Faz parte de um caso de uso?</span>
+          <span>A query está dentro de uma operação de negócio que envolve mais que só leitura (persistir, eventos, notificações)?</span>
+          <span class="arrow-label">→ Sim</span>
+          <span class="pill pill-ac">Action</span>
+          <span class="arrow-label">→ Não</span>
+          <span class="pill pill-ct">Controller</span>
+        </div>
+      </div>
+
+      <p class="note" style="margin-top:20px;"><strong>Regra de ouro:</strong> Controller é o destino padrão só quando nenhuma das outras se aplica. Na dúvida, suba um nível: de Controller → Action, de Action → Query Object.</p>
+    </article>
+
+    <!-- ═══════════ SCENARIOS (INTERATIVO) ═══════════ -->
+    <article class="card">
+      <h2>3. Pratique: onde você colocaria?</h2>
+      <p>Para cada cenário abaixo, escolha o destino correto e clique em <strong>Verificar</strong>.</p>
+
+      <!-- Scenario 1 -->
+      <div class="scenario" id="scenario1">
+        <h3>Cenário A — Listagem de pedidos do usuário logado</h3>
+        <div class="code-snippet"><pre>// Rota GET /orders — só existe em um lugar
+public function index(): InertiaResponse
+{
+    return Inertia::render('Orders/Index', [
+        'orders' => Order::where('user_id', auth()->id())
+            ->latest()
+            ->paginate(20),
+    ]);
+}</pre></div>
+        <p class="ask">Onde a query <code class="inline">where('user_id', auth()->id())</code> deveria morar?</p>
+        <label><input type="radio" name="s1" value="controller" /> Controller</label>
+        <label><input type="radio" name="s1" value="scope" /> Model Scope</label>
+        <label><input type="radio" name="s1" value="action" /> Action</label>
+        <label><input type="radio" name="s1" value="queryobject" /> Query Object</label>
+        <button class="btn" onclick="check('s1', 'controller', 's1-feedback')">Verificar</button>
+        <div id="s1-feedback" class="reveal"></div>
+      </div>
+
+      <!-- Scenario 2 -->
+      <div class="scenario" id="scenario2">
+        <h3>Cenário B — Filtrar pedidos "pagos" em 5 lugares diferentes</h3>
+        <div class="code-snippet"><pre>// Essa mesma condição aparece no dashboard, no relatório,
+// no admin, na API, no webhook...
+Order::whereNotNull('paid_at')->...  // repetido em 5 lugares</pre></div>
+        <p class="ask">Onde a condição <code class="inline">whereNotNull('paid_at')</code> deveria morar?</p>
+        <label><input type="radio" name="s2" value="controller" /> Controller</label>
+        <label><input type="radio" name="s2" value="scope" /> Model Scope</label>
+        <label><input type="radio" name="s2" value="action" /> Action</label>
+        <label><input type="radio" name="s2" value="queryobject" /> Query Object</label>
+        <button class="btn" onclick="check('s2', 'scope', 's2-feedback')">Verificar</button>
+        <div id="s2-feedback" class="reveal"></div>
+      </div>
+
+      <!-- Scenario 3 -->
+      <div class="scenario" id="scenario3">
+        <h3>Cenário C — Relatório de vendas com joins, agregações e filtros dinâmicos</h3>
+        <div class="code-snippet"><pre>class SalesReportController extends Controller
+{
+    public function __invoke(SalesReportRequest $request): InertiaResponse
+    {
+        $from = $request->date('from');
+        $to   = $request->date('to');
+
+        $report = Order::query()
+            ->select('orders.id', 'orders.status', 'users.name as customer')
+            ->selectRaw('SUM(order_items.quantity * order_items.unit_price) as total')
+            ->join('users', 'orders.user_id', '=', 'users.id')
+            ->join('order_items', 'orders.id', '=', 'order_items.order_id')
+            ->when($request->status, fn ($q, $s) => $q->where('orders.status', $s))
+            ->when($from, fn ($q) => $q->where('orders.created_at', '>=', $from))
+            ->when($to, fn ($q) => $q->where('orders.created_at', '<=', $to))
+            ->groupBy('orders.id', 'orders.status', 'users.name')
+            ->having('total', '>', 0)
+            ->orderByDesc('total')
+            ->get();
+
+        return Inertia::render('Reports/Sales', ['report' => $report]);
+    }
+}</pre></div>
+        <p class="ask">Essa query tem 3 joins, 3 <code class="inline">when()</code>, agregações e group by. Onde ela deveria morar?</p>
+        <label><input type="radio" name="s3" value="controller" /> Controller</label>
+        <label><input type="radio" name="s3" value="scope" /> Model Scope</label>
+        <label><input type="radio" name="s3" value="action" /> Action</label>
+        <label><input type="radio" name="s3" value="queryobject" /> Query Object</label>
+        <button class="btn" onclick="check('s3', 'queryobject', 's3-feedback')">Verificar</button>
+        <div id="s3-feedback" class="reveal"></div>
+      </div>
+
+      <!-- Scenario 4 -->
+      <div class="scenario" id="scenario4">
+        <h3>Cenário D — Ação "Cancelar pedido" que busca, atualiza e notifica</h3>
+        <div class="code-snippet"><pre>class CancelOrderController extends Controller
+{
+    public function __invoke(Order $order): RedirectResponse
+    {
+        $order->update(['status' => 'cancelled']);
+        $order->items()->update(['status' => 'cancelled']);
+
+        OrderCancelled::dispatch($order);
+
+        return redirect()->back()->with('success', 'Pedido cancelado.');
+    }
+}</pre></div>
+        <p class="ask">O controller está fazendo atualização, notificação e redirect. Onde o caso de uso deveria morar?</p>
+        <label><input type="radio" name="s4" value="controller" /> Controller</label>
+        <label><input type="radio" name="s4" value="scope" /> Model Scope</label>
+        <label><input type="radio" name="s4" value="action" /> Action</label>
+        <label><input type="radio" name="s4" value="queryobject" /> Query Object</label>
+        <button class="btn" onclick="check('s4', 'action', 's4-feedback')">Verificar</button>
+        <div id="s4-feedback" class="reveal"></div>
+      </div>
+
+      <!-- Scenario 5 — tricky -->
+      <div class="scenario" id="scenario5">
+        <h3>Cenário E — Query reutilizada, mas <em>não</em> é propriedade do modelo</h3>
+        <div class="code-snippet"><pre>// Esse filtro aparece em 3 lugares: dashboard, admin, API pública.
+// Mas "popular" não é um atributo do model — é uma regra de negócio
+// que combina quantidade de pedidos e total gasto.
+Order::whereHas('items', function ($q) {
+    $q->selectRaw('SUM(quantity) as qty')
+      ->groupBy('order_id')
+      ->having('qty', '>', 10);
+})->where('total', '>', 5000)->get();</pre></div>
+        <p class="ask">É reutilizada, mas não expressa um estado direto do model. Onde colocar?</p>
+        <label><input type="radio" name="s5" value="scope" /> Model Scope</label>
+        <label><input type="radio" name="s5" value="action" /> Action</label>
+        <label><input type="radio" name="s5" value="queryobject" /> Query Object</label>
+        <label><input type="radio" name="s5" value="controller" /> Controller</label>
+        <button class="btn" onclick="check('s5', 'queryobject', 's5-feedback')">Verificar</button>
+        <div id="s5-feedback" class="reveal"></div>
+      </div>
+
+      <script>
+        function check(groupName, correctAnswer, feedbackId) {
+          const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+          const feedback = document.getElementById(feedbackId);
+          if (!selected) {
+            feedback.className = 'reveal show incorrect';
+            feedback.innerHTML = '⚠️ Selecione uma opção antes de verificar.';
+            return;
+          }
+          const badges = {
+            controller: '<span class="badge badge-ct">Controller</span>',
+            scope: '<span class="badge badge-sc">Model Scope</span>',
+            action: '<span class="badge badge-ac">Action</span>',
+            queryobject: '<span class="badge badge-qo">Query Object</span>',
+          };
+          if (selected.value === correctAnswer) {
+            feedback.className = 'reveal show correct';
+            feedback.innerHTML = `✅ Correto! ${badges[correctAnswer]} é o destino ideal para esta query.`;
+          } else {
+            feedback.className = 'reveal show incorrect';
+            feedback.innerHTML = `❌ Você escolheu ${badges[selected.value] || selected.value}. O destino ideal é ${badges[correctAnswer]}.`;
+          }
+        }
+      </script>
+    </article>
+
+    <!-- ═══════════ COMPARAÇÃO RÁPIDA ═══════════ -->
+    <article class="card">
+      <h2>4. Tabela comparativa</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Destino</th>
+            <th>Critério principal</th>
+            <th>Complexidade típica</th>
+            <th>Reuso</th>
+            <th>Teste isolado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="pill pill-ct">Controller</span></td>
+            <td>Serve só àquela resposta HTTP</td>
+            <td>≤ 2 cláusulas</td>
+            <td>Não</td>
+            <td>Via feature test</td>
+          </tr>
+          <tr>
+            <td><span class="pill pill-sc">Model Scope</span></td>
+            <td>Expressa propriedade/estado da entidade</td>
+            <td>1–3 cláusulas</td>
+            <td>≥ 2 lugares</td>
+            <td>Via model test</td>
+          </tr>
+          <tr>
+            <td><span class="pill pill-ac">Action</span></td>
+            <td>Query é parte de um caso de uso maior</td>
+            <td>Média (comportamento)</td>
+            <td>1 caso de uso</td>
+            <td>Teste da Action</td>
+          </tr>
+          <tr>
+            <td><span class="pill pill-qo">Query Object</span></td>
+            <td>Query é complexa por si só</td>
+            <td>Alta (≥ 4 cláusulas)</td>
+            <td>≥ 2 lugares OU precisa de teste próprio</td>
+            <td>Teste unitário dedicado</td>
+          </tr>
+        </tbody>
+      </table>
+    </article>
+
+    <!-- ═══════════ SINAIS DE ALERTA ═══════════ -->
+    <article class="card">
+      <h2>5. Sinais de que a query está no lugar errado</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Sintoma</th>
+            <th>Diagnóstico provável</th>
+            <th>Mover para</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Mesma condição copiada em 3 controllers</td>
+            <td>Falta de reuso</td>
+            <td class="pill pill-sc">Model Scope</td>
+          </tr>
+          <tr>
+            <td>Controller com > 15 linhas só de query builder</td>
+            <td>Controller gordo</td>
+            <td class="pill pill-qo">Query Object</td>
+          </tr>
+          <tr>
+            <td>Model com 20+ scopes obscuros</td>
+            <td>Model inchado</td>
+            <td class="pill pill-qo">Query Object</td>
+          </tr>
+          <tr>
+            <td>Controller com create/update/event/dispatch</td>
+            <td>Caso de uso no lugar errado</td>
+            <td class="pill pill-ac">Action</td>
+          </tr>
+          <tr>
+            <td>Query complexa mas sem teste isolado</td>
+            <td>Intestabilidade</td>
+            <td class="pill pill-qo">Query Object</td>
+          </tr>
+          <tr>
+            <td>Scope que faz join com 3 tabelas e usa having</td>
+            <td>Scope complexo demais</td>
+            <td class="pill pill-qo">Query Object</td>
+          </tr>
+        </tbody>
+      </table>
+    </article>
+
+    <!-- ═══════════ CHECKLIST PARA IA ═══════════ -->
+    <article class="card">
+      <h2>6. Checklist para pedir queries para a IA</h2>
+      <p>Ao escrever um prompt pedindo uma feature que envolve queries, use este checklist:</p>
+      <ul class="checklist">
+        <li>A query é específica desta rota ou será usada em outros lugares?</li>
+        <li>Ela descreve uma propriedade do domínio que merece um nome (scope)?</li>
+        <li>Ela é complexa o suficiente para justificar uma classe própria (Query Object)?</li>
+        <li>Ela faz parte de um caso de uso que envolve mais que leitura (Action)?</li>
+        <li>Inclua no prompt: "Se a query tiver mais de 3 cláusulas ou for reutilizada, extraia para um Query Object ou Scope."</li>
+      </ul>
+
+      <h3 style="margin-top:20px;">Prompt-template para IA</h3>
+      <pre>Implemente [FEATURE] com as seguintes regras de query:
+
+- Use Model Scopes para condições reutilizáveis que expressam estado da entidade.
+- Use Query Objects para queries com ≥ 4 cláusulas, joins, agregações ou filtros dinâmicos.
+- Coloque queries simples e específicas da rota diretamente no Controller.
+- Se a query faz parte de um caso de uso com side effects, encapsule na Action.
+- Testes: Query Objects devem ter teste unitário dedicado; Scopes podem ser testados no model test; queries no Controller são cobertas por feature tests.</pre>
+    </article>
+
+    <!-- ═══════════ REFERÊNCIAS ═══════════ -->
+    <article class="card sources">
+      <h2>Fontes e próximos passos</h2>
+      <p>Esta lição foi construída a partir de:</p>
+      <ul>
+        <li><a href="https://laravel.com/docs/eloquent#local-scopes" target="_blank" rel="noopener">Laravel Docs — Local Scopes</a></li>
+        <li><a href="https://stitcher.io/blog/laravel-beyond-crud-01-domain-oriented-laravel" target="_blank" rel="noopener">Spatie: Laravel Beyond CRUD</a> — Actions e Query Objects como padrão de domínio</li>
+        <li><a href="https://martinfowler.com/eaaCatalog/serviceLayer.html" target="_blank" rel="noopener">Martin Fowler — Service Layer</a></li>
+        <li>Pi Skill: <code>pi-laravel-best-practices</code> — Eloquent &amp; Architecture rules</li>
+      </ul>
+      <p style="margin-top:12px;"><strong>Referência de consulta rápida:</strong> <code>reference/0002-criterios-queries.html</code> — imprima e cole do lado do monitor.</p>
+    </article>
+
+    <!-- ═══════════ REMINDER ═══════════ -->
+    <div class="reminder">
+      <strong>💬 Travou em uma decisão real de código?</strong> Pergunte para este agente. Ele é seu professor e pode revisar seu código, sugerir o destino certo e explicar o porquê. É assim que o learning loop fecha.
+    </div>
+
+  </main>
+</body>
+</html>

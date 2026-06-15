@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Referência 0001 — Mapa de Responsabilidades Laravel/Inertia</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --good: #047857;
+      --warn: #b45309;
+      --code: #111827;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top left, #e0f2fe 0, transparent 32rem), var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+    }
+
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 48px 24px 72px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f172a, #1d4ed8);
+      color: white;
+      border-radius: 28px;
+      padding: 36px;
+      box-shadow: 0 24px 80px rgba(15, 23, 42, 0.18);
+      margin-bottom: 28px;
+    }
+
+    header p { color: #dbeafe; max-width: 760px; }
+
+    .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      font-size: .78rem;
+      font-weight: 800;
+      color: #bfdbfe;
+      margin: 0 0 8px;
+    }
+
+    h1, h2, h3 { line-height: 1.12; }
+    h1 { font-size: clamp(2rem, 5vw, 4rem); margin: 0 0 14px; }
+    h2 { font-size: 1.5rem; margin-top: 0; }
+    h3 { font-size: 1rem; margin-bottom: 6px; }
+
+    a { color: var(--accent); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 18px;
+    }
+
+    .card {
+      grid-column: span 12;
+      background: rgba(255, 255, 255, .92);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 12px 40px rgba(15, 23, 42, .06);
+    }
+
+    .half { grid-column: span 6; }
+
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 14px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #1e3a8a;
+      font-weight: 750;
+      font-size: .88rem;
+      white-space: nowrap;
+    }
+
+    .arrow { color: var(--muted); font-weight: 900; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--paper);
+      border-radius: 18px;
+      overflow: hidden;
+      font-size: .94rem;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 14px 16px;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    th {
+      background: #f1f5f9;
+      color: #334155;
+      font-size: .78rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    .term {
+      font-weight: 850;
+      color: #172554;
+      white-space: nowrap;
+    }
+
+    .dont {
+      color: #7f1d1d;
+    }
+
+    .do {
+      color: var(--good);
+      font-weight: 750;
+    }
+
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    pre {
+      overflow: auto;
+      background: var(--code);
+      color: #e5e7eb;
+      padding: 18px;
+      border-radius: 16px;
+      line-height: 1.5;
+      font-size: .9rem;
+    }
+
+    .checklist {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .checklist li {
+      padding: 10px 0 10px 34px;
+      border-bottom: 1px solid var(--line);
+      position: relative;
+    }
+
+    .checklist li:last-child { border-bottom: 0; }
+    .checklist li::before {
+      content: "?";
+      position: absolute;
+      left: 0;
+      top: 9px;
+      width: 22px;
+      height: 22px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #fef3c7;
+      color: var(--warn);
+      font-weight: 900;
+      font-size: .8rem;
+    }
+
+    .note {
+      border-left: 5px solid var(--accent);
+      background: #eff6ff;
+      padding: 14px 16px;
+      border-radius: 14px;
+      color: #1e3a8a;
+    }
+
+    .sources {
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    @media (max-width: 800px) {
+      .half { grid-column: span 12; }
+      main { padding: 24px 14px 48px; }
+      header { padding: 28px 22px; }
+      table { display: block; overflow-x: auto; }
+    }
+
+    @media print {
+      body { background: white; }
+      main { padding: 0; max-width: none; }
+      header, .card { box-shadow: none; }
+      header { color: var(--ink); background: white; border: 1px solid var(--line); }
+      header p, .eyebrow { color: var(--muted); }
+      a { color: var(--ink); text-decoration: underline; }
+      .card { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Referência 0001</p>
+      <h1>Mapa de Responsabilidades Laravel/Inertia</h1>
+      <p>Use este mapa antes de pedir código para uma IA. A pergunta central é: <strong>qual peça deve ser dona de qual decisão?</strong> Se a resposta estiver clara, o código tende a sair mais simples, testável e revisável.</p>
+    </header>
+
+    <section class="grid">
+      <article class="card">
+        <h2>Fluxo base de uma feature</h2>
+        <p>Para uma aplicação monolítica Laravel + Inertia + React, pense em uma feature como uma fatia vertical:</p>
+        <div class="flow" aria-label="Fluxo base">
+          <span class="pill">React/Inertia Page</span><span class="arrow">→</span>
+          <span class="pill">Route</span><span class="arrow">→</span>
+          <span class="pill">Controller</span><span class="arrow">→</span>
+          <span class="pill">Form Request</span><span class="arrow">→</span>
+          <span class="pill">DTO</span><span class="arrow">→</span>
+          <span class="pill">Action</span><span class="arrow">→</span>
+          <span class="pill">Eloquent/Domain</span><span class="arrow">→</span>
+          <span class="pill">Resource/Props</span><span class="arrow">→</span>
+          <span class="pill">Inertia Response</span>
+        </div>
+        <p class="note"><strong>Regra prática:</strong> controller coordena HTTP; Form Request valida entrada; DTO carrega dados; Action executa o caso de uso; model representa persistência/comportamento do domínio; React renderiza e interage com o usuário.</p>
+      </article>
+
+      <article class="card">
+        <h2>Tabela de responsabilidades</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Peça</th>
+              <th>Responsabilidade principal</th>
+              <th>Evite colocar aqui</th>
+              <th>Como pedir para a IA</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="term">Route</td>
+              <td>Nomear o endpoint e conectá-lo ao controller.</td>
+              <td class="dont">Regras de negócio, validação complexa ou queries.</td>
+              <td>“Use named routes e route model binding quando fizer sentido.”</td>
+            </tr>
+            <tr>
+              <td class="term">Controller</td>
+              <td>Receber a requisição, chamar validação/autorização, acionar o caso de uso e retornar redirect/response/Inertia.</td>
+              <td class="dont">Algoritmo de negócio, múltiplas queries espalhadas, montagem extensa de arrays.</td>
+              <td>“Mantenha o controller fino; ele só deve orquestrar o fluxo HTTP.”</td>
+            </tr>
+            <tr>
+              <td class="term">Form Request</td>
+              <td>Validar dados de entrada e, quando apropriado, autorizar a requisição.</td>
+              <td class="dont">Persistência, envio de e-mail, chamadas externas.</td>
+              <td>“Crie um Form Request e use apenas dados validados.”</td>
+            </tr>
+            <tr>
+              <td class="term">Policy/Gate</td>
+              <td>Responder se um usuário pode executar uma ação sobre um recurso.</td>
+              <td class="dont">Validação de formato ou persistência.</td>
+              <td>“Coloque permissão em Policy/Gate, não em condicionais soltos no controller.”</td>
+            </tr>
+            <tr>
+              <td class="term">DTO</td>
+              <td>Transportar dados já validados de forma tipada entre fronteiras.</td>
+              <td class="dont">Queries, regras com efeitos colaterais, acesso ao request.</td>
+              <td>“Use um DTO readonly para a entrada da Action.”</td>
+            </tr>
+            <tr>
+              <td class="term">Action</td>
+              <td>Executar um caso de uso específico: convidar membro, criar pedido, sincronizar integração.</td>
+              <td class="dont">Renderização de tela, dependência direta de request, HTML.</td>
+              <td>“Extraia o caso de uso para uma Action de propósito único.”</td>
+            </tr>
+            <tr>
+              <td class="term">Service</td>
+              <td>Encapsular uma capacidade reutilizável ou integração: gateway de pagamento, cliente de IA, cálculo reutilizado.</td>
+              <td class="dont">Um ‘saco’ genérico de métodos não relacionados.</td>
+              <td>“Use Service apenas se houver uma capacidade coesa/reutilizável.”</td>
+            </tr>
+            <tr>
+              <td class="term">Model</td>
+              <td>Representar entidade persistida, relationships, casts, scopes e pequenos comportamentos do domínio.</td>
+              <td class="dont">Fluxos inteiros de aplicação, HTTP, lógica de UI.</td>
+              <td>“Use Eloquent para persistência e relationships; não coloque o fluxo completo no model.”</td>
+            </tr>
+            <tr>
+              <td class="term">Query/Scope</td>
+              <td>Reutilizar filtros e consultas nomeadas.</td>
+              <td class="dont">Criar/alterar estado do domínio.</td>
+              <td>“Extraia filtros repetidos para local scopes ou query objects simples.”</td>
+            </tr>
+            <tr>
+              <td class="term">Resource</td>
+              <td>Transformar model/collection em payload controlado para API ou props.</td>
+              <td class="dont">Regra de criação/edição, validação de input.</td>
+              <td>“Não envie o model inteiro; transforme para campos necessários.”</td>
+            </tr>
+            <tr>
+              <td class="term">Job</td>
+              <td>Executar trabalho assíncrono ou demorado.</td>
+              <td class="dont">Lógica de tela ou validação de request.</td>
+              <td>“Se for lento ou externo, considere Job; mantenha a Action como caso de uso.”</td>
+            </tr>
+            <tr>
+              <td class="term">Inertia Page</td>
+              <td>Ser a tela roteada pelo backend, receber props e compor componentes React.</td>
+              <td class="dont">Regras de negócio críticas, autorização, validação definitiva.</td>
+              <td>“Crie uma página Inertia tipada e use as props mínimas necessárias.”</td>
+            </tr>
+            <tr>
+              <td class="term">React Component</td>
+              <td>Renderizar UI e gerenciar estado local de interação.</td>
+              <td class="dont">Decisão de permissão final, regra de domínio, acesso direto ao banco.</td>
+              <td>“Componentes devem focar em apresentação/interação; regras críticas ficam no backend.”</td>
+            </tr>
+            <tr>
+              <td class="term">TypeScript Type</td>
+              <td>Documentar e checar shape de props, forms e dados no frontend.</td>
+              <td class="dont">Substituir validação/autorização do backend.</td>
+              <td>“Tipar props e form data; não confiar no TS como validação de segurança.”</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <article class="card half">
+        <h2>Perguntas de decisão</h2>
+        <ul class="checklist">
+          <li><strong>É entrada HTTP?</strong> Route, Controller ou Form Request.</li>
+          <li><strong>É formato/obrigatoriedade de dados?</strong> Form Request.</li>
+          <li><strong>É permissão?</strong> Policy/Gate ou authorize do Form Request.</li>
+          <li><strong>É o caso de uso?</strong> Action.</li>
+          <li><strong>É persistência/relacionamento?</strong> Model/Eloquent.</li>
+          <li><strong>É apresentação/interação?</strong> Inertia Page ou React Component.</li>
+          <li><strong>É dado atravessando uma fronteira?</strong> DTO, Resource ou TypeScript type.</li>
+        </ul>
+      </article>
+
+      <article class="card half">
+        <h2>Prompt-base para IA</h2>
+        <pre>Implemente a feature [NOME] em Laravel + Inertia React + TypeScript.
+
+Regras arquiteturais:
+- Controller fino: apenas orquestra request, action e response.
+- Validação em Form Request; use apenas dados validados.
+- Autorização em Policy/Gate ou authorize() do Form Request.
+- Use DTO readonly para transportar entrada validada até a Action.
+- Use uma Action de propósito único para o caso de uso.
+- Use Eloquent models/relationships/casts para persistência.
+- Envie para Inertia apenas props necessárias, tipadas no frontend.
+- Escreva testes Pest para caminho feliz e regras importantes.
+
+Antes de codar, liste os arquivos que serão criados/alterados e a responsabilidade de cada um.</pre>
+      </article>
+
+      <article class="card sources">
+        <h2>Fontes principais</h2>
+        <p>Baseado nas fontes oficiais e referências listadas em <code>../RESOURCES.md</code>: Laravel Controllers, Validation, Authorization, Eloquent, Eloquent Resources e Testing; Inertia Responses, Pages, Forms e Validation; React “Thinking in React”; TypeScript Handbook; Martin Fowler sobre Service Layer e Data Transfer Object.</p>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

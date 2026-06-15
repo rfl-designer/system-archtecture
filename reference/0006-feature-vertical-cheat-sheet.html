@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Referência 0006 — Anatomia da Feature Vertical</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #7c3aed;
+      --accent-soft: #ede9fe;
+      --code: #111827;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top left, #ede9fe 0, transparent 32rem), var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+    }
+
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 48px 24px 72px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f172a, #5b21b6);
+      color: white;
+      border-radius: 28px;
+      padding: 36px;
+      box-shadow: 0 24px 80px rgba(15, 23, 42, 0.18);
+      margin-bottom: 28px;
+    }
+
+    header p { color: #c4b5fd; max-width: 760px; }
+
+    .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      font-size: .78rem;
+      font-weight: 800;
+      color: #a78bfa;
+      margin: 0 0 8px;
+    }
+
+    h1, h2, h3 { line-height: 1.12; }
+    h1 { font-size: clamp(2rem, 5vw, 4rem); margin: 0 0 14px; }
+    h2 { font-size: 1.5rem; margin-top: 0; }
+    h3 { font-size: 1rem; margin-bottom: 6px; }
+
+    .card {
+      background: rgba(255, 255, 255, .94);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 12px 40px rgba(15, 23, 42, .06);
+    }
+
+    .card h2 { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .88rem;
+      margin-top: 12px;
+    }
+    thead th {
+      text-align: left;
+      padding: 10px 14px;
+      background: var(--line);
+      border-radius: 8px 8px 0 0;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    code.inline {
+      background: var(--line);
+      color: var(--ink);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: .88em;
+    }
+    pre {
+      overflow: auto;
+      background: var(--code);
+      color: #f1f5f9;
+      border-radius: 16px;
+      padding: 18px 22px;
+      font-size: .84rem;
+      line-height: 1.55;
+      margin: 12px 0;
+    }
+
+    .note {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 14px 18px;
+      font-size: .93rem;
+      margin-top: 14px;
+    }
+
+    /* Layer colours */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-weight: 750;
+      font-size: .84rem;
+      white-space: nowrap;
+    }
+    .pill-http { background: #dbeafe; color: #1e3a8a; }
+    .pill-validation { background: #fef3c7; color: #92400e; }
+    .pill-dto { background: #ffedd5; color: #9a3412; }
+    .pill-action { background: #fce7f3; color: #9d174d; }
+    .pill-service { background: #d1fae5; color: #065f46; }
+    .pill-domain { background: #ede9fe; color: #5b21b6; }
+    .pill-infra { background: #f1f5f9; color: #475569; }
+    .pill-presentation { background: #cffafe; color: #155e75; }
+
+    .flow-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 16px 0;
+    }
+    .flow-arrow { font-weight: 800; color: var(--muted); font-size: 1.2rem; }
+
+    /* Checklist style */
+    .checklist { list-style: none; padding: 0; }
+    .checklist li {
+      padding: 7px 0;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      font-size: .9rem;
+    }
+    .checklist li:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+
+<main>
+
+  <header>
+    <p class="eyebrow">Referência 0006 — Quick Reference</p>
+    <h1>Anatomia da Feature Vertical</h1>
+    <p>
+      A ordem canônica das camadas numa feature Laravel + Inertia + React + TypeScript. Use como checklist ao projetar, implementar ou revisar código (humano ou gerado por IA).
+    </p>
+  </header>
+
+  <!-- ═══════════ FLOW ═══════════ -->
+  <article class="card">
+    <h2>1. O fluxo canônico</h2>
+
+    <div class="flow-row">
+      <span class="pill pill-http">Route</span>
+      <span class="flow-arrow">→</span>
+      <span class="pill pill-validation">FormRequest</span>
+      <span class="flow-arrow">→</span>
+      <span class="pill pill-http">Controller</span>
+      <span class="flow-arrow">→</span>
+      <span class="pill pill-dto">DTO</span>
+      <span class="flow-arrow">→</span>
+      <span class="pill pill-action">Action</span>
+      <span class="flow-arrow">→</span>
+      <span class="pill pill-service">Service</span>
+      <span class="flow-arrow">→</span>
+      <span class="pill pill-domain">Model / VO</span>
+      <span class="flow-arrow">→</span>
+      <span class="pill pill-infra">Event / Job</span>
+      <span class="flow-arrow">→</span>
+      <span class="pill pill-presentation">Resource</span>
+      <span class="flow-arrow">→</span>
+      <span class="pill pill-presentation">Inertia Page</span>
+    </div>
+
+    <p class="note">
+      <strong>Inviolável:</strong> Cada camada só conhece a camada imediatamente abaixo. O Controller nunca chama Service diretamente. O Service nunca sabe que existe HTTP. Nenhuma camada "pula".
+    </p>
+  </article>
+
+  <!-- ═══════════ TABLE ═══════════ -->
+  <article class="card">
+    <h2>2. Tabela de responsabilidades</h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Camada</th>
+          <th>Responsabilidade</th>
+          <th>Recebe</th>
+          <th>Devolve</th>
+          <th>NÃO pode</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><span class="pill pill-http">Route</span></td>
+          <td>Autenticar e apontar</td>
+          <td>HTTP Request</td>
+          <td>— (encaminha)</td>
+          <td>Conter lógica</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><span class="pill pill-validation">FormRequest</span></td>
+          <td>Validar forma + autorizar</td>
+          <td>Array do input</td>
+          <td>Array validado ou 422</td>
+          <td>Tocar no banco (exceto rules built-in)</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td><span class="pill pill-http">Controller</span></td>
+          <td>Orquestrar HTTP → Response</td>
+          <td>FormRequest</td>
+          <td>Response (Inertia, Redirect, JSON)</td>
+          <td>Ter query Eloquent, chamar Service, ter >10 linhas</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td><span class="pill pill-dto">DTO</span></td>
+          <td>Transportar dados validados</td>
+          <td>Dados validados (FormRequest)</td>
+          <td>Objeto tipado imutável</td>
+          <td>Validar — a validação já ocorreu</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td><span class="pill pill-action">Action</span></td>
+          <td>Caso de uso atômico</td>
+          <td>DTO</td>
+          <td>Entidade persistida ou exceção</td>
+          <td>Ler <code class="inline">request()</code>, ter múltiplos métodos públicos</td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td><span class="pill pill-service">Service</span></td>
+          <td>Capacidade técnica reutilizável</td>
+          <td>Primitivos, DTOs, VOs</td>
+          <td>Resultado tipado</td>
+          <td>Orquestrar casos de uso (isso é Action)</td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td><span class="pill pill-domain">Model</span></td>
+          <td>Persistência + relações</td>
+          <td>Array de atributos</td>
+          <td>Entidade persistida</td>
+          <td>Conter regras de negócio complexas</td>
+        </tr>
+        <tr>
+          <td>8</td>
+          <td><span class="pill pill-domain">Value Object</span></td>
+          <td>Invariante de domínio</td>
+          <td>Construtor validado</td>
+          <td>Objeto imutável, sempre válido</td>
+          <td>Ter identidade (se tem ID, é Entidade)</td>
+        </tr>
+        <tr>
+          <td>9</td>
+          <td><span class="pill pill-domain">Enum</span></td>
+          <td>Conjunto finito de estados</td>
+          <td>Valor do enum</td>
+          <td>Instância do enum</td>
+          <td>Ser usado como string mágica</td>
+        </tr>
+        <tr>
+          <td>10</td>
+          <td><span class="pill pill-infra">Event / Job</span></td>
+          <td>Side effects assíncronos</td>
+          <td>Event disparado / Job despachado</td>
+          <td>— (fire and forget)</td>
+          <td>Conter lógica transacional</td>
+        </tr>
+        <tr>
+          <td>11</td>
+          <td><span class="pill pill-presentation">Resource</span></td>
+          <td>Contrato da resposta</td>
+          <td>Model ou Collection</td>
+          <td>Array (JSON)</td>
+          <td>Executar queries não lazy-loaded (N+1)</td>
+        </tr>
+        <tr>
+          <td>12</td>
+          <td><span class="pill pill-presentation">Inertia Page</span></td>
+          <td>Renderizar UI</td>
+          <td>Props tipadas (TypeScript)</td>
+          <td>HTML</td>
+          <td>Chamar endpoints (use Inertia form helpers)</td>
+        </tr>
+      </tbody>
+    </table>
+  </article>
+
+  <!-- ═══════════ CHECKLIST ═══════════ -->
+  <article class="card">
+    <h2>3. Checklist de 10 pontos</h2>
+    <p>Passe por estes 10 itens ao projetar ou revisar qualquer feature:</p>
+
+    <ol class="checklist">
+      <li><span>🔷</span> <span><strong>Route:</strong> só autentica e aponta? Sem lógica.</span></li>
+      <li><span>🔷</span> <span><strong>FormRequest:</strong> <code class="inline">authorize()</code> implementado? Nunca <code class="inline">return true</code> cego.</span></li>
+      <li><span>🔷</span> <span><strong>Controller:</strong> ≤ 10 linhas? Se mais, extraia para Action ou Service.</span></li>
+      <li><span>🔷</span> <span><strong>DTO:</strong> dados validados passam por DTO? Nunca <code class="inline">$request->all()</code> direto.</span></li>
+      <li><span>🔷</span> <span><strong>Action:</strong> um único método <code class="inline">execute()</code> no imperativo?</span></li>
+      <li><span>🔷</span> <span><strong>Services:</strong> injetados na Action, não chamados pelo Controller.</span></li>
+      <li><span>🔷</span> <span><strong>Domain:</strong> conceitos de negócio têm tipos próprios (VO, Enum)?</span></li>
+      <li><span>🔷</span> <span><strong>Queries:</strong> complexas em Query Objects ou Scopes, não no Controller/Action.</span></li>
+      <li><span>🔷</span> <span><strong>Resource:</strong> define exatamente o que o frontend recebe? Sem <code class="inline">toArray()</code>.</span></li>
+      <li><span>🔷</span> <span><strong>TypeScript:</strong> props da Inertia Page têm tipos? Contrato verificável.</span></li>
+    </ol>
+  </article>
+
+  <!-- ═══════════ ANTI-PATTERNS ═══════════ -->
+  <article class="card">
+    <h2>4. Anti-padrões comuns (e como corrigir)</h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Anti-padrão</th>
+          <th>Sintoma</th>
+          <th>Correção</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Controller Gordo</strong></td>
+          <td>Controller com >10 linhas, queries Eloquent, chamadas diretas a Service</td>
+          <td>Extrair: validação → FormRequest, lógica → Action, queries → Scope/QueryObject</td>
+        </tr>
+        <tr>
+          <td><strong>God Service</strong></td>
+          <td>Uma classe <code class="inline">XxxService</code> com >5 métodos não relacionados</td>
+          <td>Quebrar em Actions (1 por caso de uso) + Services focados (1 capacidade cada)</td>
+        </tr>
+        <tr>
+          <td><strong>Model Anêmico</strong></td>
+          <td>Model só com <code class="inline">$fillable</code>, casts e relações; zero comportamento</td>
+          <td>Adicionar Scopes, Accessors com VOs, casts para Enums; mas cuidado com Model Gordo</td>
+        </tr>
+        <tr>
+          <td><strong>Model Gordo</strong></td>
+          <td>Model com 30+ métodos de domínio, lógica de negócio, queries complexas</td>
+          <td>Extrair: queries → QueryObject, regras → ValueObjects, orquestração → Actions</td>
+        </tr>
+        <tr>
+          <td><strong>Primitive Obsession</strong></td>
+          <td>Usar <code class="inline">string</code> para CPF, <code class="inline">float</code> para dinheiro, <code class="inline">string</code> para status</td>
+          <td>Criar Value Objects (Money, Cpf, Email) e Enums (OrderStatus, PaymentMethod)</td>
+        </tr>
+        <tr>
+          <td><strong>DTO sem propósito</strong></td>
+          <td>DTO que só replica o FormRequest 1:1 sem transformar ou nomear</td>
+          <td>DTO deve transformar: arrays do request → objetos tipados com nome de domínio</td>
+        </tr>
+        <tr>
+          <td><strong>Service chamado do Controller</strong></td>
+          <td><code class="inline">$this->inventoryService->reserve()</code> direto no Controller</td>
+          <td>Camada pulada: Controller → Action → Service. Action orquestra.</td>
+        </tr>
+        <tr>
+          <td><strong>Resource vazando dados</strong></td>
+          <td><code class="inline">new OrderResource($order)</code> sem <code class="inline">toArray()</code> explícito</td>
+          <td>Sempre definir <code class="inline">toArray()</code> com campos explícitos. Se um campo não está lá, o frontend não recebe.</td>
+        </tr>
+      </tbody>
+    </table>
+  </article>
+
+  <!-- ═══════════ DATA TRANSFORMATIONS ═══════════ -->
+  <article class="card">
+    <h2>5. Transformações de dados em cada fronteira</h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Fronteira</th>
+          <th>Entrada</th>
+          <th>Saída</th>
+          <th>Transformação</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>HTTP → App</td>
+          <td><code class="inline">$_POST</code> array associativo</td>
+          <td>Array validado</td>
+          <td>FormRequest: required, exists, in, size, etc.</td>
+        </tr>
+        <tr>
+          <td>App → Domain</td>
+          <td>Array validado</td>
+          <td>DTO tipado</td>
+          <td>DTO::fromRequest(): array → objeto imutável</td>
+        </tr>
+        <tr>
+          <td>Domain entrada</td>
+          <td>DTO</td>
+          <td>Value Objects</td>
+          <td>Construtor do VO: valida invariantes (Money nunca negativo)</td>
+        </tr>
+        <tr>
+          <td>Domain → DB</td>
+          <td>Objetos de domínio</td>
+          <td>Colunas do banco</td>
+          <td>Casts do Eloquent: MoneyCast, Enum casting</td>
+        </tr>
+        <tr>
+          <td>DB → Domain</td>
+          <td>Colunas do banco</td>
+          <td>Objetos de domínio</td>
+          <td>Casts reversos: int → Money::BRL(), string → OrderStatus::from()</td>
+        </tr>
+        <tr>
+          <td>Domain → HTTP</td>
+          <td>Model / Collection</td>
+          <td>Array JSON</td>
+          <td>Resource::toArray(): Money::toReais(), Enum::value</td>
+        </tr>
+        <tr>
+          <td>HTTP → React</td>
+          <td>Array JSON (props)</td>
+          <td>TypeScript interface</td>
+          <td>Contrato tipado: o que o Resource retorna = o que o TS espera</td>
+        </tr>
+      </tbody>
+    </table>
+  </article>
+
+  <!-- ═══════════ DIRECTORY STRUCTURE ═══════════ -->
+  <article class="card">
+    <h2>6. Estrutura de diretórios recomendada</h2>
+
+    <pre>app/
+├── Actions/
+│   └── Orders/
+│       ├── CreateOrder.php          ← Action: 1 caso de uso
+│       ├── CancelOrder.php
+│       ├── ShipOrder.php
+│       └── RefundOrder.php
+├── DTOs/
+│   ├── CreateOrderInput.php         ← DTO de entrada
+│   ├── TaxResult.php                ← DTO de resultado
+│   └── OrderItemInput.php           ← Sub-DTO
+├── Enums/
+│   ├── OrderStatus.php              ← Enum PHP 8.1+
+│   └── PaymentMethod.php
+├── ValueObjects/
+│   ├── Money.php                    ← Value Object
+│   ├── Email.php
+│   └── ShippingAddress.php          ← VO com cast Eloquent
+├── Services/
+│   ├── InventoryService.php         ← Capacidade técnica
+│   ├── TaxCalculator.php
+│   └── PaymentGateway.php           ← Integração externa
+├── Http/
+│   ├── Controllers/
+│   │   └── OrderController.php      ← ≤ 10 linhas
+│   ├── Requests/
+│   │   └── CreateOrderRequest.php   ← Validação + auth
+│   └── Resources/
+│       ├── OrderResource.php        ← Contrato da resposta
+│       └── OrderItemResource.php
+├── Models/
+│   ├── Order.php                    ← Casts, relações, scopes
+│   └── OrderItem.php
+├── QueryObjects/
+│   └── PendingOrdersQuery.php       ← Query complexa
+├── Jobs/
+│   ├── SendOrderConfirmation.php    ← Side effect assíncrono
+│   └── ExportOrderToERP.php
+└── Events/
+    └── OrderCreated.php             ← Evento de domínio
+
+resources/js/Pages/Orders/
+├── Confirmation.tsx                 ← Inertia Page com tipos TS
+├── Index.tsx
+└── Show.tsx
+
+tests/Feature/Orders/
+├── CreateOrderTest.php              ← Feature test Pest
+└── CancelOrderTest.php</pre>
+  </article>
+
+  <!-- ═══════════ PROMPT TEMPLATE ═══════════ -->
+  <article class="card">
+    <h2>7. Template de prompt para IA</h2>
+    <p>Copie e complete este template ao pedir uma feature para a IA:</p>
+
+    <pre style="white-space: pre-wrap;">Implemente a feature [Nome da Feature] seguindo esta arquitetura:
+
+1. Route: [método] [path] → [Controller]@[método] ([middleware])
+2. FormRequest: [Nome]Request — validar: [campos e regras]; authorize: [condição]
+3. DTO: [Nome]Input — readonly, imutável, com sub-DTOs se necessário. Método fromRequest([Nome]Request): self
+4. Action: [Nome]Action — 1 método execute([Nome]Input): [Retorno]. Injetar Services: [lista]. Usar DB::transaction se múltiplas escritas.
+5. Services: [Nome]Service::método() — [o que faz, que exceção lança]; [Nome]Service::método() — [o que faz]
+6. Value Objects: [VO] — [invariante]; [Enum] — [valores possíveis]
+7. Model: [Model] — casts: [mapeamento coluna → VO/Enum]; relações: [lista]; scopes: [lista]
+8. Resource: [Nome]Resource — campos explícitos no toArray(); transformar VOs para formato de apresentação
+9. Inertia Page: [caminho].tsx — interface TypeScript espelhando o Resource; sem lógica de negócio
+10. Testes: Feature test Pest — validar [códigos HTTP], [estrutura do Resource], [exceções de domínio], [atomicidade]
+
+Constraints:
+- Controller ≤ 5 linhas
+- Nada de query Eloquent no Controller
+- Nada de lógica de negócio no FormRequest
+- Nada de request() ou auth() dentro da Action (usar DTO)
+- Nada de toArray() sem Resource explícito
+- Tipar props da Inertia Page</pre>
+  </article>
+
+</main>
+</body>
+</html>

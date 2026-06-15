@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Referência 0009: Multi-tenancy Cheat Sheet</title>
+<style>
+  :root {
+    --bg: #fafafa;
+    --card: #ffffff;
+    --text: #1a1a2e;
+    --muted: #6b7280;
+    --accent: #7c3aed;
+    --accent-light: #ede9fe;
+    --danger: #dc2626;
+    --danger-light: #fef2f2;
+    --warning: #d97706;
+    --warning-light: #fffbeb;
+    --success: #059669;
+    --success-light: #ecfdf5;
+    --border: #e5e7eb;
+    --code-bg: #1e1e2e;
+    --code-fg: #cdd6f4;
+    --radius: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08);
+    --font: system-ui, -apple-system, sans-serif;
+    --mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+  }
+  @media print {
+    body { font-size: 10pt; max-width: 100%; }
+    .card { break-inside: avoid; }
+    pre { font-size: 8pt; white-space: pre-wrap; }
+    h2 { font-size: 13pt; }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 1.5rem 1.2rem 3rem;
+  }
+  h1 { font-size: 1.5rem; color: var(--accent); margin-bottom: 0.2rem; }
+  h2 { font-size: 1.15rem; margin: 1.8rem 0 0.6rem; padding-bottom: 0.25rem; border-bottom: 2px solid var(--accent-light); color: var(--accent); }
+  h3 { font-size: 1rem; margin: 1.2rem 0 0.4rem; }
+  .meta { color: var(--muted); font-size: 0.8rem; margin-bottom: 1.5rem; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    margin: 0.8rem 0;
+    box-shadow: var(--shadow);
+  }
+  .card.danger { border-left: 4px solid var(--danger); background: var(--danger-light); }
+  .card.info { border-left: 4px solid var(--accent); background: var(--accent-light); }
+  .card.warning { border-left: 4px solid var(--warning); background: var(--warning-light); }
+  pre {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    padding: 0.8rem 1rem;
+    border-radius: var(--radius);
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    line-height: 1.5;
+    margin: 0.6rem 0;
+  }
+  code { font-family: var(--mono); font-size: 0.85em; }
+  .kw { color: #cba6f7; } .fn { color: #89b4fa; } .str { color: #a6e3a1; }
+  .cm { color: #6c7086; } .va { color: #f9e2af; } .ty { color: #f38ba8; }
+  ul, ol { margin: 0.4rem 0 0.6rem 1.3rem; }
+  li { margin-bottom: 0.25rem; font-size: 0.92rem; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0.6rem 0;
+    font-size: 0.85rem;
+  }
+  th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; }
+  th { background: var(--accent-light); font-weight: 600; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+  .tag {
+    display: inline-block;
+    padding: 0.15em 0.55em;
+    border-radius: 3px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .tag.danger { background: var(--danger-light); color: var(--danger); }
+  .tag.success { background: var(--success-light); color: var(--success); }
+</style>
+</head>
+<body>
+
+<h1>Referência 0009: Multi-tenancy Cheat Sheet</h1>
+<p class="meta"><code>tenant_id</code> como fronteira de segurança · Acompanha a Lição 0008</p>
+
+<hr>
+
+<h2>Conceitos Fundamentais</h2>
+
+<div class="card">
+  <strong>Multi-tenancy:</strong> Uma instância de software servindo múltiplos clientes com <strong>dados isolados</strong> entre si. Modelo padrão de SaaS.
+</div>
+
+<div class="card danger">
+  <strong>Fronteira de Segurança:</strong> <code>tenant_id</code> é uma barreira <strong>horizontal</strong> que corta todas as camadas. Se uma única query escapa do filtro, ocorre <strong>data leak</strong> entre tenants — o incidente mais grave em SaaS.
+</div>
+
+<h2>Estratégias</h2>
+
+<table>
+  <tr><th>Estratégia</th><th>Mecanismo</th><th>Complexidade</th><th>Quando usar</th></tr>
+  <tr><td>Single DB + tenant_id</td><td>Coluna <code>tenant_id</code> + WHERE em toda query</td><td>⭐ Baixa</td><td>MVP, early-stage, dados de baixa sensibilidade regulatória</td></tr>
+  <tr><td>Database por tenant</td><td>Conexão dinâmica resolvida por tenant</td><td>⭐⭐⭐ Alta</td><td>Alta segurança, compliance (LGPD/HIPAA), planos enterprise</td></tr>
+  <tr><td>Schema por tenant</td><td>Schema Postgres por tenant</td><td>⭐⭐ Média</td><td>Meio-termo, exclusivo Postgres</td></tr>
+</table>
+
+<h2>As 4 Camadas de Defesa</h2>
+
+<div class="card">
+  <h3 style="margin-top:0;">Camada 1: Middleware — Resolver o tenant</h3>
+  <p>Identifica <strong>qual</strong> tenant está ativo na request (subdomínio, header, usuário autenticado). Injeta no container. <strong>Não</strong> filtra queries.</p>
+  <pre><code><span class="cm">// app/Http/Middleware/ResolveTenant.php</span>
+<span class="va">$tenant</span> = <span class="ty">Tenant</span>::<span class="fn">where</span>(<span class="str">'slug'</span>, <span class="va">$slug</span>)-><span class="fn">firstOrFail</span>();
+<span class="fn">app</span>()-><span class="fn">instance</span>(<span class="ty">Tenant</span>::<span class="kw">class</span>, <span class="va">$tenant</span>);</code></pre>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0;">Camada 2: Contexto — Acessar o tenant atual</h3>
+  <p>Fachada estática tipada. Substitui acesso direto ao container.</p>
+  <pre><code><span class="kw">class</span> <span class="ty">TenantContext</span> {
+    <span class="kw">public static function</span> <span class="fn">id</span>(): <span class="ty">int</span> { <span class="kw">return</span> <span class="fn">app</span>(<span class="ty">Tenant</span>::<span class="kw">class</span>)-><span class="fn">id</span>; }
+    <span class="kw">public static function</span> <span class="fn">tenant</span>(): <span class="ty">Tenant</span> { <span class="kw">return</span> <span class="fn">app</span>(<span class="ty">Tenant</span>::<span class="kw">class</span>); }
+}</code></pre>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0;">Camada 3: Global Scope — Filtrar automaticamente</h3>
+  <p>O coração da fronteira. Anexado a todo model tenantável. Injeta <code>WHERE tenant_id = ?</code> em <strong>toda</strong> query.</p>
+  <pre><code><span class="kw">class</span> <span class="ty">TenantScope</span> <span class="kw">implements</span> <span class="ty">Scope</span> {
+    <span class="kw">public function</span> <span class="fn">apply</span>(Builder <span class="va">$b</span>, Model <span class="va">$m</span>): <span class="ty">void</span> {
+        <span class="kw">if</span> (<span class="va">$tid</span> = <span class="ty">TenantContext</span>::<span class="fn">id</span>())
+            <span class="va">$b</span>-><span class="fn">where</span>(<span class="va">$m</span>-><span class="fn">getTable</span>().<span class="str">'.tenant_id'</span>, <span class="va">$tid</span>);
+    }
+}
+<span class="cm">// Aplicar no model:</span>
+<span class="kw">static</span>::<span class="fn">addGlobalScope</span>(<span class="kw">new</span> <span class="ty">TenantScope</span>);</code></pre>
+  <p style="margin-top:0.4rem;"><span class="tag danger">IMPORTANTE</span> O scope só afeta <strong>queries</strong> (SELECT/UPDATE/DELETE). Para <strong>INSERT</strong> (<code>create()</code>), o <code>tenant_id</code> precisa ser incluído no array de atributos ou injetado via event <code>creating</code>.</p>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0;">Camada 4: Arch Tests — Verificação no CI</h3>
+  <p>Testes automáticos que falham se alguém criar models tenantáveis sem o scope.</p>
+  <pre><code><span class="fn">arch</span>(<span class="str">'models tenantáveis usam TenantScope'</span>)
+    -><span class="fn">expect</span>([<span class="ty">Order</span>::<span class="kw">class</span>, <span class="ty">Customer</span>::<span class="kw">class</span>])
+    -><span class="fn">toHaveGlobalScope</span>(<span class="ty">TenantScope</span>::<span class="kw">class</span>);</code></pre>
+</div>
+
+<h2>Onde tenant_id aparece em cada camada</h2>
+
+<table>
+  <tr><th>Camada</th><th>Responsabilidade com tenant_id</th></tr>
+  <tr><td>Route</td><td>Middleware <code>ResolveTenant</code> no grupo de rotas</td></tr>
+  <tr><td>Middleware</td><td>Identificar tenant e injetar no container</td></tr>
+  <tr><td>Controller</td><td><strong>Nada</strong> — o scope já filtra automaticamente</td></tr>
+  <tr><td>Form Request</td><td>Validar que <code>tenant_id</code> no input pertence ao tenant atual</td></tr>
+  <tr><td>DTO</td><td>Não incluir <code>tenant_id</code> como campo de input do usuário</td></tr>
+  <tr><td>Action</td><td><strong>Injetar <code>tenant_id</code> no create/insert</strong></td></tr>
+  <tr><td>Service</td><td>Não acessar tenant diretamente; receber o que precisa via parâmetro</td></tr>
+  <tr><td>Model</td><td>Ter <code>TenantScope</code> aplicado via <code>booted()</code> ou trait</td></tr>
+  <tr><td>Query Object</td><td>Não adicionar <code>where tenant_id</code> — o scope já faz</td></tr>
+  <tr><td>Policy</td><td>Permissões <strong>dentro</strong> do tenant; complementar ao scope</td></tr>
+  <tr><td>Resource</td><td><strong>Nunca</strong> expor <code>tenant_id</code> — é detalhe interno</td></tr>
+</table>
+
+<h2>Anti-padrões</h2>
+
+<div class="card danger">
+  <strong>❌ Filtrar tenant_id manualmente em cada query</strong><br>
+  Use Global Scope. Uma vez que esquece, data leak.
+</div>
+
+<div class="card danger">
+  <strong>❌ Confiar que auth()->user()->tenant_id resolve</strong><br>
+  Usuário pode ter múltiplos tenants. Use middleware + TenantContext desacoplado.
+</div>
+
+<div class="card danger">
+  <strong>❌ withoutGlobalScopes() em produção</strong><br>
+  Se precisar, seja explícito: parâmetro <code>bool $allTenants = false</code> com nome claro.
+</div>
+
+<div class="card danger">
+  <strong>❌ Esquecer tenant_id em relacionamentos polimórficos</strong><br>
+  Scope no parent não protege queries no child polimórfico.
+</div>
+
+<h2>Checklist de Implementação</h2>
+
+<ol>
+  <li>Tabela <code>tenants</code> (slug, domain, name)</li>
+  <li>Coluna <code>tenant_id</code> (FK) em toda tabela tenantável</li>
+  <li>Middleware <code>ResolveTenant</code></li>
+  <li>Classe <code>TenantContext</code></li>
+  <li>Classe <code>TenantScope</code></li>
+  <li>Scope aplicado em todos models tenantáveis</li>
+  <li>Arch tests para models tenantáveis</li>
+  <li>Actions de criação injetam <code>tenant_id</code></li>
+  <li>Jobs serializam/restauram <code>tenant_id</code></li>
+  <li>Comandos de console: <code>--tenant=</code> ou iteração</li>
+  <li>Seeders de teste: tenant primeiro</li>
+</ol>
+
+<h2>Jobs e Contexto do Tenant</h2>
+
+<div class="card warning">
+  <strong>Problema:</strong> Jobs rodam em processo worker separado — sem request HTTP, sem container populado pelo middleware. <code>TenantContext::id()</code> retorna <code>null</code>.
+</div>
+
+<pre><code><span class="cm">// Solução: serializar tenant_id no Job</span>
+<span class="kw">class</span> <span class="ty">ProcessOrders</span> <span class="kw">implements</span> <span class="ty">ShouldQueue</span>
+{
+    <span class="kw">public function</span> <span class="fn">__construct</span>(<span class="kw">private</span> <span class="ty">int</span> <span class="va">$tenantId</span>) {}
+
+    <span class="kw">public function</span> <span class="fn">handle</span>(): <span class="ty">void</span>
+    {
+        <span class="fn">app</span>()-><span class="fn">instance</span>(<span class="ty">Tenant</span>::<span class="kw">class</span>, <span class="ty">Tenant</span>::<span class="fn">find</span>(<span class="va">$this</span>-><span class="fn">tenantId</span>));
+        <span class="cm">// Agora TenantScope funciona</span>
+    }
+}
+
+<span class="cm">// Dispatch:</span>
+<span class="ty">ProcessOrders</span>::<span class="fn">dispatch</span>(<span class="ty">TenantContext</span>::<span class="fn">id</span>());</code></pre>
+
+<hr>
+
+<p style="text-align:center; color:var(--muted); font-size:0.8rem; margin-top:1.5rem;">
+  Referência 0009 · Acompanha Lição 0008 · <code>tenant_id</code> como Fronteira de Segurança
+</p>
+
+</body>
+</html>

@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lição 0010 — Events e Listeners: fatos, reações e desacoplamento</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #0f766e;
+      --accent-soft: #ccfbf1;
+      --accent-dark: #115e59;
+      --good: #047857;
+      --good-bg: #ecfdf5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+      --code: #111827;
+      --pill-action: #fce7f3;
+      --pill-event: #ccfbf1;
+      --pill-listener: #dbeafe;
+      --pill-job: #ede9fe;
+      --pill-observer: #fef3c7;
+      --pill-service: #d1fae5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at top right, #ccfbf1 0, transparent 34rem), var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+
+    main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #134e4a 50%, #0f766e 100%);
+      color: white;
+      border-radius: 28px;
+      padding: 40px 36px;
+      margin-bottom: 32px;
+      box-shadow: 0 24px 80px rgba(15, 23, 42, .18);
+    }
+    .hero .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      font-size: .78rem;
+      font-weight: 800;
+      color: #99f6e4;
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      font-size: clamp(1.8rem, 4.4vw, 3rem);
+      line-height: 1.14;
+      margin-bottom: 14px;
+    }
+    .hero p { color: #ccfbf1; max-width: 720px; font-size: 1.06rem; }
+
+    .card {
+      background: rgba(255, 255, 255, .94);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 12px 40px rgba(15, 23, 42, .06);
+    }
+    .card h2 {
+      font-size: 1.35rem;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .card h2 .emoji { font-size: 1.5rem; }
+    .card h3 {
+      font-size: 1.1rem;
+      margin: 20px 0 10px;
+      color: var(--ink);
+    }
+    .card p { margin-bottom: 12px; color: var(--muted); }
+    .card ul, .card ol { margin: 0 0 16px 24px; color: var(--muted); }
+    .card li { margin-bottom: 6px; }
+    .card a { color: var(--accent-dark); font-weight: 650; }
+
+    .pill {
+      display: inline-block;
+      font-size: .78rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 99px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      white-space: nowrap;
+    }
+    .pill-action { background: var(--pill-action); color: #9d174d; }
+    .pill-event { background: var(--pill-event); color: #115e59; }
+    .pill-listener { background: var(--pill-listener); color: #1e40af; }
+    .pill-job { background: var(--pill-job); color: #5b21b6; }
+    .pill-observer { background: var(--pill-observer); color: #92400e; }
+    .pill-service { background: var(--pill-service); color: #065f46; }
+
+    code.inline {
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: .85rem;
+      font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
+    }
+
+    pre {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 18px 22px;
+      border-radius: 16px;
+      font-size: .84rem;
+      font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
+      line-height: 1.55;
+      overflow-x: auto;
+      margin-bottom: 16px;
+    }
+    pre .kw { color: #c084fc; }
+    pre .fn { color: #60a5fa; }
+    pre .str { color: #fbbf24; }
+    pre .cmt { color: #64748b; font-style: italic; }
+    pre .var { color: #fde68a; }
+    pre .cls { color: #22d3ee; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .89rem;
+      margin-bottom: 12px;
+    }
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border-bottom: 2px solid var(--line);
+      font-weight: 800;
+      color: var(--ink);
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      vertical-align: top;
+    }
+
+    .note {
+      background: #fef9c3;
+      border: 1px solid #fde68a;
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: .9rem;
+      color: #854d0e;
+      margin: 14px 0 16px;
+    }
+    .note strong { color: #713f12; }
+
+    .success {
+      background: var(--good-bg);
+      border: 1px solid #a7f3d0;
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: .9rem;
+      color: var(--good);
+      margin: 14px 0 16px;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin: 18px 0;
+    }
+    .flow .step {
+      padding: 14px 12px;
+      border-radius: 12px;
+      text-align: center;
+      font-size: .84rem;
+      font-weight: 800;
+      border: 1px solid transparent;
+    }
+    .step-action { background: var(--pill-action); color: #9d174d; }
+    .step-event { background: var(--pill-event); color: #115e59; }
+    .step-listener { background: var(--pill-listener); color: #1e40af; }
+    .step-job { background: var(--pill-job); color: #5b21b6; }
+    .step-service { background: var(--pill-service); color: #065f46; }
+
+    .decision-tree {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 24px;
+      margin: 16px 0;
+      font-size: .9rem;
+    }
+    .decision-tree .node {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px 16px;
+      margin: 8px 0 8px 24px;
+    }
+    .decision-tree .root {
+      margin-left: 0;
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 800;
+    }
+    .decision-tree .direct { border-left: 4px solid #ec4899; }
+    .decision-tree .event { border-left: 4px solid #0f766e; }
+    .decision-tree .queue { border-left: 4px solid #7c3aed; }
+
+    .scenario {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px 24px;
+      margin: 18px 0;
+      background: #fafafa;
+    }
+    .scenario h3 {
+      margin-top: 0;
+      font-size: 1.05rem;
+      color: var(--ink);
+    }
+    .scenario .ask {
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+    .scenario label {
+      display: block;
+      padding: 8px 12px;
+      margin: 4px 0;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: .9rem;
+      color: var(--muted);
+      background: white;
+      border: 1px solid transparent;
+      transition: background .12s, border-color .12s;
+    }
+    .scenario label:hover { background: #f1f5f9; border-color: var(--line); }
+    .scenario input { margin-right: 8px; accent-color: var(--accent); }
+
+    .btn {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 8px 20px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: .88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .btn:hover { background: var(--accent-dark); }
+
+    .reveal {
+      display: none;
+      margin-top: 12px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      font-size: .9rem;
+      line-height: 1.55;
+    }
+    .reveal.show { display: block; }
+    .reveal.correct { background: var(--good-bg); color: var(--good); border: 1px solid #a7f3d0; }
+    .reveal.incorrect { background: var(--bad-bg); color: var(--bad); border: 1px solid #fecaca; }
+
+    .checklist { list-style: none; margin-left: 0 !important; }
+    .checklist li {
+      padding: 6px 0 6px 28px;
+      position: relative;
+      color: var(--muted);
+      font-size: .9rem;
+    }
+    .checklist li::before {
+      content: "☐";
+      position: absolute;
+      left: 0;
+      color: var(--line);
+      font-size: 1rem;
+    }
+
+    .footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: .82rem;
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+    .footer a { color: var(--accent-dark); }
+
+    @media (max-width: 760px) {
+      .flow { grid-template-columns: 1fr; }
+      table { font-size: .82rem; }
+      th, td { padding: 8px; }
+    }
+
+    @media print {
+      body { background: white; }
+      main { padding: 20px; }
+      .card { box-shadow: none; break-inside: avoid; }
+      .scenario { break-inside: avoid; }
+      .btn { display: none; }
+      pre { background: #f1f5f9; color: var(--ink); }
+    }
+  </style>
+</head>
+<body>
+<main>
+
+  <header class="hero">
+    <div class="eyebrow">Lição 0010</div>
+    <h1>Events e Listeners: fatos, reações e desacoplamento</h1>
+    <p>
+      Aprenda quando criar um evento Laravel, onde dispará-lo, quando enfileirar listeners,
+      e como evitar o anti-padrão de esconder o fluxo principal atrás de eventos.
+    </p>
+  </header>
+
+  <article class="card">
+    <h2><span class="emoji">🧭</span> Onde estamos na jornada</h2>
+    <p>
+      Você já tem as peças principais da arquitetura vertical: Controller, FormRequest, DTO,
+      Action, Service, Model/VO, Resource, Inertia Page, testes arch e Jobs/Filas. A peça de hoje
+      responde uma pergunta que aparece em sistemas reais de e-commerce, SaaS e backoffice:
+    </p>
+    <div class="note">
+      <strong>“Quando algo aconteceu no meu domínio, como aviso outras partes do sistema sem acoplar tudo na Action?”</strong>
+    </div>
+    <p>
+      A resposta é: use <span class="pill pill-event">Event</span> para anunciar um <strong>fato que já aconteceu</strong>
+      e <span class="pill pill-listener">Listener</span> para reagir a esse fato. A documentação oficial do Laravel
+      chama esse mecanismo de <a href="https://laravel.com/docs/events" target="_blank">Events</a>.
+    </p>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">🎯</span> O objetivo desta lição</h2>
+    <p>Ao final, você deve conseguir olhar para uma feature e decidir:</p>
+    <ul>
+      <li>se a lógica deve ficar <strong>direta na Action</strong> ou sair para um <strong>Event + Listener</strong>;</li>
+      <li>se o listener deve ser síncrono ou <strong>queued</strong>;</li>
+      <li>onde disparar o evento sem quebrar transações;</li>
+      <li>como pedir para a IA gerar esse fluxo sem criar “mágica escondida”.</li>
+    </ul>
+    <div class="success">
+      <strong>Vitória tangível:</strong> ao terminar, você terá um checklist para revisar qualquer PR que use Events/Listeners em Laravel.
+    </div>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">🧠</span> 1. Modelo mental: evento é fato, não comando</h2>
+    <p>
+      O erro mais comum é nomear evento como se ele fosse uma ordem. Evento bom não diz
+      “faça isso”; evento bom diz “isso aconteceu”.
+    </p>
+
+    <table>
+      <thead>
+        <tr><th>Conceito</th><th>Pergunta que responde</th><th>Nome típico</th><th>Responsabilidade</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="pill pill-action">Action</span></td>
+          <td>“Como executo este caso de uso?”</td>
+          <td><code class="inline">CreateOrderAction</code></td>
+          <td>Orquestra o fluxo principal e garante o resultado esperado.</td>
+        </tr>
+        <tr>
+          <td><span class="pill pill-event">Event</span></td>
+          <td>“Qual fato relevante acabou de acontecer?”</td>
+          <td><code class="inline">OrderPlaced</code></td>
+          <td>Carrega contexto mínimo sobre o fato. Não decide nada.</td>
+        </tr>
+        <tr>
+          <td><span class="pill pill-listener">Listener</span></td>
+          <td>“Como uma parte do sistema reage a esse fato?”</td>
+          <td><code class="inline">SendOrderConfirmation</code></td>
+          <td>Executa uma reação específica. Pode chamar Service, Notification, Mail ou Job.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="note">
+      <strong>Regra de nomenclatura:</strong> evento no passado (<code class="inline">OrderPlaced</code>, <code class="inline">InvoicePaid</code>, <code class="inline">UserRegistered</code>);
+      listener no imperativo/ação (<code class="inline">SendWelcomeEmail</code>, <code class="inline">SyncOrderToErp</code>, <code class="inline">RecordAuditLog</code>).
+    </div>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">🌳</span> 2. Decision Tree: chamada direta ou Event + Listener?</h2>
+    <p>
+      Use esta sequência antes de criar um evento. Ela protege você de dois extremos:
+      Action gigante demais e evento mágico demais.
+    </p>
+
+    <div class="decision-tree">
+      <div class="node root">⚡ Existe uma operação ou efeito colateral na feature — onde ela deve ficar?</div>
+
+      <div class="node direct">
+        <strong>P1: Essa operação é obrigatória para o caso de uso ser considerado concluído?</strong><br>
+        <small>Sim → chamada direta na <span class="pill pill-action">Action</span> ou em um <span class="pill pill-service">Service</span>. Não esconda fluxo principal em listener.</small>
+      </div>
+
+      <div class="node event">
+        <strong>P2: Você consegue nomear um fato de domínio no passado?</strong><br>
+        <small>Não → ainda não é evento. Talvez seja comando, Service ou parte da Action. Sim → candidato a <span class="pill pill-event">Event</span>.</small>
+      </div>
+
+      <div class="node event">
+        <strong>P3: Existem reações independentes a esse fato?</strong><br>
+        <small>Sim → <span class="pill pill-event">Event</span> + um <span class="pill pill-listener">Listener</span> por reação. Ex.: enviar e-mail, gravar auditoria, sincronizar ERP.</small>
+      </div>
+
+      <div class="node queue">
+        <strong>P4: Alguma reação é lenta, externa ou precisa de retry?</strong><br>
+        <small>Sim → listener com <code class="inline">ShouldQueue</code> ou listener que dispatcha Job. A documentação do Laravel cobre <a href="https://laravel.com/docs/events#queued-event-listeners" target="_blank">queued listeners</a>.</small>
+      </div>
+
+      <div class="node queue">
+        <strong>P5: O evento é disparado dentro de transação?</strong><br>
+        <small>Sim → dispare depois do commit ou use <code class="inline">ShouldDispatchAfterCommit</code>. Evita listener ler dados que ainda não existem no banco.</small>
+      </div>
+    </div>
+
+    <p class="note">
+      <strong>Regra de ouro:</strong> Action controla o fluxo principal. Event anuncia que algo aconteceu. Listener reage sem virar dependência oculta do resultado principal.
+    </p>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">🏗️</span> 3. Onde Events entram na arquitetura vertical</h2>
+    <p>
+      Pense em Event/Listener como uma bifurcação depois que a Action concluiu a parte essencial do caso de uso.
+    </p>
+
+    <div class="flow">
+      <div class="step step-action">Controller chama Action</div>
+      <div class="step step-action">Action conclui caso de uso</div>
+      <div class="step step-event">Event anuncia fato</div>
+      <div class="step step-listener">Listeners reagem</div>
+      <div class="step step-job">Queued se lento/retry</div>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th>Cenário</th><th>Melhor encaixe</th><th>Por quê</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Calcular total do pedido</td>
+          <td><span class="pill pill-action">Action</span> / <span class="pill pill-service">Service</span></td>
+          <td>É fluxo principal. Sem total correto, o pedido não existe.</td>
+        </tr>
+        <tr>
+          <td>Reservar estoque antes de confirmar pedido</td>
+          <td><span class="pill pill-action">Action</span> / <span class="pill pill-service">Service</span></td>
+          <td>É obrigatório e provavelmente transacional.</td>
+        </tr>
+        <tr>
+          <td>Enviar e-mail de confirmação</td>
+          <td><span class="pill pill-event">OrderPlaced</span> → <span class="pill pill-listener">SendOrderConfirmation</span></td>
+          <td>É reação ao fato. Pode falhar/retry sem desfazer pedido.</td>
+        </tr>
+        <tr>
+          <td>Sincronizar pedido com ERP</td>
+          <td><span class="pill pill-event">OrderPlaced</span> → <span class="pill pill-listener">SyncOrderToErp</span> queued</td>
+          <td>É externo, lento e precisa de retry.</td>
+        </tr>
+        <tr>
+          <td>Registrar auditoria</td>
+          <td><span class="pill pill-event">OrderPlaced</span> → <span class="pill pill-listener">RecordAuditLog</span></td>
+          <td>Cross-cutting: aparece em várias features.</td>
+        </tr>
+      </tbody>
+    </table>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">🧩</span> 4. Template Laravel: Event + Listener do jeito arquitetural</h2>
+    <p>
+      Exemplo: após criar um pedido, queremos enviar confirmação e sincronizar com ERP.
+      Para deixar a fronteira clara para humanos e IA, o evento carrega contexto mínimo.
+    </p>
+
+    <h3>4.1 Event: o fato</h3>
+<pre><span class="kw">use</span> Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
+<span class="kw">use</span> Illuminate\Foundation\Events\Dispatchable;
+
+<span class="kw">final class</span> <span class="cls">OrderPlaced</span> <span class="kw">implements</span> <span class="cls">ShouldDispatchAfterCommit</span>
+{
+    <span class="kw">use</span> Dispatchable;
+
+    <span class="kw">public function</span> <span class="fn">__construct</span>(
+        <span class="kw">public readonly int</span> <span class="var">$orderId</span>,
+        <span class="kw">public readonly int</span> <span class="var">$tenantId</span>,
+    ) {}
+}</pre>
+
+    <p>
+      <code class="inline">ShouldDispatchAfterCommit</code> é útil quando o evento pode ser disparado dentro de uma transação:
+      os listeners só rodam depois que o banco confirmou os dados. Veja a seção de eventos da
+      <a href="https://laravel.com/docs/events" target="_blank">documentação oficial</a>.
+    </p>
+
+    <h3>4.2 Action: onde o evento nasce</h3>
+<pre><span class="kw">final class</span> <span class="cls">CreateOrderAction</span>
+{
+    <span class="kw">public function</span> <span class="fn">__construct</span>(
+        <span class="kw">private readonly</span> <span class="cls">InventoryService</span> <span class="var">$inventory</span>,
+    ) {}
+
+    <span class="kw">public function</span> <span class="fn">execute</span>(<span class="cls">CreateOrderData</span> <span class="var">$data</span>): <span class="cls">Order</span>
+    {
+        <span class="var">$order</span> = DB::transaction(<span class="kw">function</span> () <span class="kw">use</span> (<span class="var">$data</span>) {
+            <span class="var">$order</span> = <span class="cls">Order</span>::create([
+                <span class="str">'tenant_id'</span> =&gt; <span class="var">$data</span>-&gt;tenantId,
+                <span class="str">'customer_id'</span> =&gt; <span class="var">$data</span>-&gt;customerId,
+                <span class="str">'status'</span> =&gt; <span class="cls">OrderStatus</span>::Placed,
+            ]);
+
+            <span class="var">$this</span>-&gt;inventory-&gt;reserveFor(<span class="var">$order</span>);
+
+            <span class="kw">return</span> <span class="var">$order</span>;
+        });
+
+        <span class="cls">OrderPlaced</span>::dispatch(<span class="var">$order</span>-&gt;id, <span class="var">$order</span>-&gt;tenant_id);
+
+        <span class="kw">return</span> <span class="var">$order</span>;
+    }
+}</pre>
+
+    <div class="note">
+      <strong>Por que não no Controller?</strong> O Controller não deveria saber quais fatos de domínio a feature emite. Ele recebe HTTP, chama a Action e devolve resposta.
+    </div>
+
+    <h3>4.3 Listener: uma reação específica</h3>
+<pre><span class="kw">use</span> Illuminate\Contracts\Queue\ShouldQueue;
+<span class="kw">use</span> Illuminate\Queue\InteractsWithQueue;
+
+<span class="kw">final class</span> <span class="cls">SendOrderConfirmation</span> <span class="kw">implements</span> <span class="cls">ShouldQueue</span>
+{
+    <span class="kw">use</span> InteractsWithQueue;
+
+    <span class="kw">public</span> <span class="var">$tries</span> = 3;
+    <span class="kw">public</span> <span class="var">$backoff</span> = [1, 5, 10];
+
+    <span class="kw">public function</span> <span class="fn">__construct</span>(
+        <span class="kw">private readonly</span> <span class="cls">OrderMailer</span> <span class="var">$mailer</span>,
+    ) {}
+
+    <span class="kw">public function</span> <span class="fn">handle</span>(<span class="cls">OrderPlaced</span> <span class="var">$event</span>): <span class="kw">void</span>
+    {
+        <span class="var">$order</span> = <span class="cls">Order</span>::query()-&gt;findOrFail(<span class="var">$event</span>-&gt;orderId);
+
+        <span class="var">$this</span>-&gt;mailer-&gt;sendConfirmation(<span class="var">$order</span>);
+    }
+}</pre>
+
+    <p>
+      Listener deve ser pequeno: carregar o contexto necessário e delegar trabalho técnico para Services, Mailables,
+      Notifications ou Jobs. Se crescer demais, você criou uma Action escondida.
+    </p>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">🗂️</span> 5. Registro dos listeners: discovery primeiro</h2>
+    <p>
+      Em projetos novos, prefira <strong>Event Discovery</strong>: o Laravel descobre listeners pela assinatura
+      <code class="inline">handle(OrderPlaced $event)</code>. Em projetos existentes, siga o padrão local.
+      A documentação oficial cobre <a href="https://laravel.com/docs/events#event-discovery" target="_blank">event discovery</a>.
+    </p>
+
+<pre><span class="cmt"># Criar as classes</span>
+php artisan make:event OrderPlaced
+php artisan make:listener SendOrderConfirmation --event=OrderPlaced
+
+<span class="cmt"># Conferir o mapeamento descoberto</span>
+php artisan event:list
+
+<span class="cmt"># Em deploy de produção</span>
+php artisan optimize
+<span class="cmt"># ou, especificamente:</span>
+php artisan event:cache</pre>
+
+    <div class="note">
+      <strong>Consistência vence preferência:</strong> se o projeto já registra eventos manualmente em provider, siga o padrão até haver uma refatoração combinada.
+    </div>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">🧪</span> 6. Como testar sem executar tudo junto</h2>
+    <p>
+      Teste Events/Listeners em duas camadas: a Action dispara o evento certo; cada Listener reage corretamente.
+      O Laravel oferece fakes para isso, incluindo <a href="https://laravel.com/docs/mocking#event-fake" target="_blank">Event::fake()</a>.
+    </p>
+
+    <h3>6.1 Teste da Action: evento foi disparado?</h3>
+<pre><span class="kw">use</span> Illuminate\Support\Facades\Event;
+
+it(<span class="str">'dispatches order placed event after creating an order'</span>, <span class="kw">function</span> () {
+    <span class="var">$tenant</span> = <span class="cls">Tenant</span>::factory()-&gt;create();
+    <span class="var">$customer</span> = <span class="cls">Customer</span>::factory()-&gt;for(<span class="var">$tenant</span>)-&gt;create();
+
+    <span class="cmt">// Fakes depois das factories, antes da ação.</span>
+    Event::fake();
+
+    <span class="var">$order</span> = app(<span class="cls">CreateOrderAction</span>::class)-&gt;execute(
+        <span class="kw">new</span> <span class="cls">CreateOrderData</span>(
+            tenantId: <span class="var">$tenant</span>-&gt;id,
+            customerId: <span class="var">$customer</span>-&gt;id,
+        )
+    );
+
+    Event::assertDispatched(
+        <span class="cls">OrderPlaced</span>::class,
+        fn (<span class="cls">OrderPlaced</span> <span class="var">$event</span>) =&gt; <span class="var">$event</span>-&gt;orderId === <span class="var">$order</span>-&gt;id
+            &amp;&amp; <span class="var">$event</span>-&gt;tenantId === <span class="var">$tenant</span>-&gt;id,
+    );
+});</pre>
+
+    <h3>6.2 Teste do Listener: reação funciona?</h3>
+<pre><span class="kw">use</span> Illuminate\Support\Facades\Mail;
+
+it(<span class="str">'sends order confirmation when order was placed'</span>, <span class="kw">function</span> () {
+    Mail::fake();
+
+    <span class="var">$order</span> = <span class="cls">Order</span>::factory()-&gt;placed()-&gt;create();
+
+    app(<span class="cls">SendOrderConfirmation</span>::class)-&gt;handle(
+        <span class="kw">new</span> <span class="cls">OrderPlaced</span>(<span class="var">$order</span>-&gt;id, <span class="var">$order</span>-&gt;tenant_id)
+    );
+
+    Mail::assertQueued(<span class="cls">OrderConfirmationMail</span>::class);
+});</pre>
+
+    <h3>6.3 Teste de wiring: listener está registrado?</h3>
+<pre>Event::assertListening(
+    <span class="cls">OrderPlaced</span>::class,
+    <span class="cls">SendOrderConfirmation</span>::class,
+);</pre>
+
+    <div class="note">
+      <strong>Atenção:</strong> <code class="inline">Event::fake()</code> impede listeners de rodarem. Por isso, não teste “disparou evento” e “listener executou” no mesmo teste.
+    </div>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">🚫</span> 7. Anti-padrões que a IA costuma gerar</h2>
+    <table>
+      <thead>
+        <tr><th>Anti-padrão</th><th>Sintoma</th><th>Correção</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Evento-comando</strong></td>
+          <td><code class="inline">SendInvoiceEmail</code> como nome de evento.</td>
+          <td>Renomear para fato: <code class="inline">InvoicePaid</code>. Listener: <code class="inline">SendInvoiceEmail</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Fluxo principal escondido</strong></td>
+          <td>Pedido só “funciona” se listener reservar estoque.</td>
+          <td>Reserva obrigatória fica na Action/Service. Event só depois do fato.</td>
+        </tr>
+        <tr>
+          <td><strong>God Listener</strong></td>
+          <td>Um listener envia e-mail, chama ERP, grava log e muda status.</td>
+          <td>Um listener por reação. Delegar lógica técnica para Services.</td>
+        </tr>
+        <tr>
+          <td><strong>Event no Controller</strong></td>
+          <td>Controller chama Action e depois dispara <code class="inline">OrderPlaced</code>.</td>
+          <td>Action é dona do caso de uso e dos fatos que ela emite.</td>
+        </tr>
+        <tr>
+          <td><strong>Listener lento síncrono</strong></td>
+          <td>HTTP espera ERP, e-mail, Slack ou API externa.</td>
+          <td><code class="inline">ShouldQueue</code> ou Job com retry/backoff.</td>
+        </tr>
+        <tr>
+          <td><strong>Transação furada</strong></td>
+          <td>Listener roda antes do commit e não encontra dados.</td>
+          <td>Disparar após commit ou implementar <code class="inline">ShouldDispatchAfterCommit</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">🎮</span> 8. Prática interativa: decida o encaixe</h2>
+    <p>Escolha a melhor opção. O feedback aparece imediatamente.</p>
+
+    <div class="scenario" data-answer="b">
+      <h3>Cenário 1 — Pedido criado</h3>
+      <p>Após criar um pedido, o sistema precisa enviar e-mail, registrar auditoria e sincronizar com ERP.</p>
+      <p class="ask">Onde o fato <code class="inline">OrderPlaced</code> deve ser disparado?</p>
+      <label><input type="radio" name="q1" value="a"> No Controller, depois de chamar a Action.</label>
+      <label><input type="radio" name="q1" value="b"> Na Action, depois que o caso de uso foi concluído com sucesso.</label>
+      <label><input type="radio" name="q1" value="c"> Dentro de cada Listener, para encadear os próximos passos.</label>
+      <button class="btn" onclick="checkScenario(this)">Verificar</button>
+      <div class="reveal" data-correct="✅ Correto. A Action é dona do caso de uso e sabe quando o fato de domínio aconteceu. O Controller não deve conhecer efeitos colaterais da feature."
+           data-incorrect="❌ Não é o melhor encaixe. O evento deve nascer onde o caso de uso é concluído: a Action. Controller não orquestra fatos de domínio; listener não deve criar o próprio fato que escuta."></div>
+    </div>
+
+    <div class="scenario" data-answer="a">
+      <h3>Cenário 2 — Pagamento obrigatório</h3>
+      <p>Para confirmar um pedido, a cobrança no gateway precisa ser aprovada. Sem pagamento aprovado, o pedido não pode virar “paid”.</p>
+      <p class="ask">Como modelar?</p>
+      <label><input type="radio" name="q2" value="a"> Chamada direta na Action/PaymentService; depois emitir <code class="inline">PaymentCaptured</code>.</label>
+      <label><input type="radio" name="q2" value="b"> Emitir <code class="inline">OrderCreated</code> e deixar um listener cobrar o cartão.</label>
+      <label><input type="radio" name="q2" value="c"> Criar observer no model Order para cobrar sempre que salvar.</label>
+      <button class="btn" onclick="checkScenario(this)">Verificar</button>
+      <div class="reveal" data-correct="✅ Correto. A cobrança é parte obrigatória do fluxo principal. O evento vem depois do fato: PaymentCaptured, PaymentFailed ou OrderPaymentRejected."
+           data-incorrect="❌ Cuidado: isso esconderia uma etapa essencial em uma reação indireta. Se sem pagamento o caso de uso falha, a Action precisa orquestrar essa chamada explicitamente."></div>
+    </div>
+
+    <div class="scenario" data-answer="c">
+      <h3>Cenário 3 — Nome do evento</h3>
+      <p>Um usuário acabou de se cadastrar e você quer enviar um e-mail de boas-vindas.</p>
+      <p class="ask">Qual par de nomes comunica melhor a arquitetura?</p>
+      <label><input type="radio" name="q3" value="a"> Event: <code class="inline">SendWelcomeEmail</code>; Listener: <code class="inline">UserRegistered</code>.</label>
+      <label><input type="radio" name="q3" value="b"> Event: <code class="inline">WelcomeEmailRequested</code>; Listener: <code class="inline">HandleWelcomeEmail</code>.</label>
+      <label><input type="radio" name="q3" value="c"> Event: <code class="inline">UserRegistered</code>; Listener: <code class="inline">SendWelcomeEmail</code>.</label>
+      <button class="btn" onclick="checkScenario(this)">Verificar</button>
+      <div class="reveal" data-correct="✅ Correto. Evento é fato no passado; listener é reação. Esse nome permite adicionar outros listeners depois, como CreateTrialWorkspace ou RecordSignupMetric."
+           data-incorrect="❌ O evento ficou com cara de comando ou o listener com cara de fato. Inverta o modelo mental: fato no evento, ação no listener."></div>
+    </div>
+
+    <div class="scenario" data-answer="b">
+      <h3>Cenário 4 — ERP lento e instável</h3>
+      <p>Quando um pedido é criado, a sincronização com ERP pode demorar 8 segundos e falhar temporariamente.</p>
+      <p class="ask">O que o listener deve fazer?</p>
+      <label><input type="radio" name="q4" value="a"> Rodar síncrono para garantir que o ERP recebeu antes do response.</label>
+      <label><input type="radio" name="q4" value="b"> Implementar <code class="inline">ShouldQueue</code> com tries/backoff ou dispatchar um Job dedicado.</label>
+      <label><input type="radio" name="q4" value="c"> Ficar no Controller usando <code class="inline">sleep()</code> para aguardar o ERP.</label>
+      <button class="btn" onclick="checkScenario(this)">Verificar</button>
+      <div class="reveal" data-correct="✅ Correto. API externa lenta/imprevisível é caso clássico para fila: retry, backoff e não bloquear o usuário."
+           data-incorrect="❌ Isso acopla a experiência HTTP a uma dependência externa instável. Use fila quando precisa sobreviver a falhas e tentar de novo."></div>
+    </div>
+
+    <div class="scenario" data-answer="a">
+      <h3>Cenário 5 — Teste com Event::fake()</h3>
+      <p>Você quer testar que <code class="inline">CreateOrderAction</code> dispara <code class="inline">OrderPlaced</code>.</p>
+      <p class="ask">Qual sequência é mais segura?</p>
+      <label><input type="radio" name="q5" value="a"> Criar dados com factories → <code class="inline">Event::fake()</code> → executar Action → <code class="inline">Event::assertDispatched()</code>.</label>
+      <label><input type="radio" name="q5" value="b"> <code class="inline">Event::fake()</code> → criar todas as factories → executar Action → verificar banco.</label>
+      <label><input type="radio" name="q5" value="c"> Executar Action sem fake e esperar que todos os listeners também rodem no mesmo teste.</label>
+      <button class="btn" onclick="checkScenario(this)">Verificar</button>
+      <div class="reveal" data-correct="✅ Correto. Factories podem depender de model events; por isso o fake vem depois do setup e antes da ação. Listener é testado separadamente."
+           data-incorrect="❌ Essa sequência pode quebrar factories ou misturar responsabilidades. Event fake deve isolar o teste da Action; listener merece seu próprio teste."></div>
+    </div>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">✅</span> 9. Checklist de revisão para PRs com Events/Listeners</h2>
+    <ul class="checklist">
+      <li>O evento tem nome de fato no passado?</li>
+      <li>O evento nasce na Action ou em uma fronteira de domínio clara?</li>
+      <li>A Action ainda contém o fluxo obrigatório do caso de uso?</li>
+      <li>Cada listener executa uma reação única?</li>
+      <li>Listener lento/externo implementa fila, retry e backoff?</li>
+      <li>Evento disparado em transação espera commit?</li>
+      <li>O payload do evento é mínimo e explícito?</li>
+      <li>Há teste para “Action dispara evento”?</li>
+      <li>Há teste separado para cada listener relevante?</li>
+      <li>O mapeamento aparece em <code class="inline">php artisan event:list</code>?</li>
+    </ul>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">🤖</span> 10. Prompt reutilizável para IA</h2>
+    <p>Use este prompt quando quiser pedir uma feature com Events/Listeners sem perder arquitetura:</p>
+
+<pre>Implemente esta feature em Laravel seguindo nossa arquitetura:
+
+- Controller fino, chamando uma Action.
+- A Action mantém o fluxo principal obrigatório.
+- Emita eventos apenas para fatos de domínio já concluídos, com nomes no passado.
+- Não esconda etapas obrigatórias em listeners.
+- Crie um listener por reação independente.
+- Listeners lentos/externos devem ser queued, com tries/backoff.
+- Se o evento for disparado dentro de transação, garanta after-commit.
+- Use payload mínimo no evento.
+- Adicione testes Pest:
+  1. Action dispara o evento correto usando Event::fake().
+  2. Cada listener executa sua reação isoladamente.
+  3. Event::assertListening() quando fizer sentido.
+
+Explique brevemente por que cada reação virou listener ou chamada direta.</pre>
+  </article>
+
+  <article class="card">
+    <h2><span class="emoji">📚</span> Para aprofundar</h2>
+    <ul>
+      <li><a href="https://laravel.com/docs/events" target="_blank">Laravel Docs — Events</a>: eventos, listeners, discovery, queued listeners e subscribers.</li>
+      <li><a href="https://laravel.com/docs/queues" target="_blank">Laravel Docs — Queues</a>: retry, backoff, workers e comportamento assíncrono.</li>
+      <li><a href="https://laravel.com/docs/mocking#event-fake" target="_blank">Laravel Docs — Event Fake</a>: como isolar testes com <code class="inline">Event::fake()</code>.</li>
+      <li><a href="../reference/0011-events-e-listeners-cheat-sheet.html">Referência 0011 — Events e Listeners Cheat Sheet</a>.</li>
+    </ul>
+    <div class="note">
+      Se algo ficou nebuloso, peça ao agente: “me dê 3 cenários e corrija minhas decisões sobre Events/Listeners”.
+      A prática com feedback é onde esse padrão realmente fixa.
+    </div>
+  </article>
+
+  <footer class="footer">
+    <p>Lição 0010 · Arquitetura de Software com Laravel · Events e Listeners</p>
+    <p>Missão: direcionar IA e revisar código para features coesas, testáveis e sustentáveis.</p>
+  </footer>
+
+</main>
+
+<script>
+  function checkScenario(button) {
+    const scenario = button.closest('.scenario');
+    const expected = scenario.dataset.answer;
+    const selected = scenario.querySelector('input[type="radio"]:checked');
+    const reveal = scenario.querySelector('.reveal');
+
+    if (!selected) {
+      reveal.textContent = 'Escolha uma alternativa antes de verificar.';
+      reveal.className = 'reveal show incorrect';
+      return;
+    }
+
+    const isCorrect = selected.value === expected;
+    reveal.textContent = isCorrect ? reveal.dataset.correct : reveal.dataset.incorrect;
+    reveal.className = 'reveal show ' + (isCorrect ? 'correct' : 'incorrect');
+  }
+</script>
+</body>
+</html>

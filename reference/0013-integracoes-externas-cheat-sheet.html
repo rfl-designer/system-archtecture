@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Referência 0013 — Integrações Externas Cheat Sheet</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #0f766e;
+      --pill-action: #fce7f3;
+      --pill-job: #ede9fe;
+      --pill-client: #ccfbf1;
+      --pill-dto: #dbeafe;
+      --pill-config: #fef3c7;
+      --pill-test: #dcfce7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+    }
+    main { max-width: 900px; margin: 0 auto; padding: 32px 20px; }
+
+    .hero {
+      background: linear-gradient(135deg, #0f172a, #0f766e);
+      color: white;
+      border-radius: 24px;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 16px 60px rgba(15, 23, 42, 0.15);
+    }
+    .hero .eyebrow { text-transform: uppercase; letter-spacing: .13em; font-size: .74rem; font-weight: 800; color: #99f6e4; margin-bottom: 6px; }
+    .hero h1 { font-size: 1.75rem; margin-bottom: 8px; }
+    .hero p { color: #ccfbf1; font-size: .94rem; }
+
+    .card {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 30px rgba(15, 23, 42, 0.05);
+    }
+    .card h2 { font-size: 1.15rem; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid var(--line); display: flex; align-items: center; gap: 8px; }
+    .card h3 { font-size: .95rem; margin: 14px 0 8px; }
+    .card p, .card li { color: var(--muted); font-size: .88rem; }
+    .card ul { margin-left: 20px; margin-bottom: 8px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: .82rem; margin-bottom: 10px; }
+    th { text-align: left; padding: 8px 10px; background: #f8fafc; border-bottom: 2px solid var(--line); font-weight: 800; }
+    td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--muted); }
+
+    .pill { display: inline-block; font-size: .72rem; font-weight: 800; padding: 2px 8px; border-radius: 99px; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+    .pill-action { background: var(--pill-action); color: #9d174d; }
+    .pill-job { background: var(--pill-job); color: #5b21b6; }
+    .pill-client { background: var(--pill-client); color: #115e59; }
+    .pill-dto { background: var(--pill-dto); color: #1e40af; }
+    .pill-config { background: var(--pill-config); color: #92400e; }
+    .pill-test { background: var(--pill-test); color: #166534; }
+
+    pre {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 14px 18px;
+      border-radius: 12px;
+      font-size: .77rem;
+      font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
+      line-height: 1.5;
+      overflow-x: auto;
+      margin-bottom: 10px;
+    }
+    code.inline { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-size: .8rem; font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace; }
+    .note { background: #fef9c3; border: 1px solid #fde68a; border-radius: 10px; padding: 10px 14px; font-size: .82rem; color: #854d0e; margin: 10px 0; }
+
+    .decision { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 0; }
+    .decision .opt { flex: 1; min-width: 190px; padding: 14px 16px; border-radius: 12px; font-size: .84rem; }
+    .opt-action { background: var(--pill-action); border: 1px solid #f9a8d4; }
+    .opt-job { background: var(--pill-job); border: 1px solid #c4b5fd; }
+    .opt-client { background: var(--pill-client); border: 1px solid #5eead4; }
+    .opt-test { background: var(--pill-test); border: 1px solid #86efac; }
+
+    .footer { text-align: center; font-size: .76rem; color: var(--muted); margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+    @media print { body { background: white; } .card { box-shadow: none; break-inside: avoid; } pre { background: #f1f5f9; color: var(--ink); } }
+  </style>
+</head>
+<body>
+<main>
+
+  <header class="hero">
+    <div class="eyebrow">Referência 0013</div>
+    <h1>Integrações Externas — Cheat Sheet</h1>
+    <p>Onde colocar HTTP externo, baseline de timeout/retry, templates de Client e testes com fakes.</p>
+  </header>
+
+  <article class="card">
+    <h2>🧠 Modelo mental</h2>
+    <table>
+      <thead><tr><th>Peça</th><th>Use para</th><th>Evite</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="pill pill-action">Action</span></td>
+          <td>Orquestrar o caso de uso e decidir síncrono vs assíncrono.</td>
+          <td>URL, token, headers e payload bruto do terceiro.</td>
+        </tr>
+        <tr>
+          <td><span class="pill pill-job">Job</span></td>
+          <td>Executar chamada lenta, instável ou não bloqueante com IDs/primitivos.</td>
+          <td>Receber Model inteiro ou substituir o Client.</td>
+        </tr>
+        <tr>
+          <td><span class="pill pill-client">Client/Gateway</span></td>
+          <td>Traduzir intenção interna para HTTP externo e resposta externa para DTO interno.</td>
+          <td>Regra de negócio do fluxo inteiro.</td>
+        </tr>
+        <tr>
+          <td><span class="pill pill-dto">DTO</span></td>
+          <td>Isolar formato de entrada/saída da integração.</td>
+          <td>Deixar <code class="inline">Response</code> ou array cru vazar.</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note"><strong>Regra:</strong> API externa é fronteira. A instabilidade e o formato do terceiro ficam no Client/Gateway.</div>
+    <div class="note"><strong><code class="inline">Integrations</code> vs <code class="inline">Services</code>:</strong> não é obrigação do Laravel; é semântica arquitetural. Use <code class="inline">App\Integrations</code> para fornecedores externos e <code class="inline">App\Services</code> para capacidades internas. Se o projeto já padronizou <code class="inline">App\Services\Integrations</code>, siga a consistência.</div>
+  </article>
+
+  <article class="card">
+    <h2>🌳 Decision tree</h2>
+    <div class="decision">
+      <div class="opt opt-action">
+        <strong><span class="pill pill-action">Síncrono</span></strong><br>
+        ✅ Usuário precisa da resposta agora<br>
+        ✅ Ex.: cotar frete, validar cupom externo<br>
+        ➜ Action chama Client
+      </div>
+      <div class="opt opt-job">
+        <strong><span class="pill pill-job">Assíncrono</span></strong><br>
+        ✅ Lento/instável<br>
+        ✅ Não bloqueia o usuário<br>
+        ➜ Action despacha Job com IDs
+      </div>
+      <div class="opt opt-client">
+        <strong><span class="pill pill-client">Client/Gateway</span></strong><br>
+        ✅ URL, token, headers<br>
+        ✅ timeout/retry/throw<br>
+        ✅ mapeamento DTO
+      </div>
+      <div class="opt opt-test">
+        <strong><span class="pill pill-test">Teste</span></strong><br>
+        ✅ Http::fake()<br>
+        ✅ preventStrayRequests()<br>
+        ✅ assertSent()
+      </div>
+    </div>
+  </article>
+
+  <article class="card">
+    <h2>⏱️ Baseline HTTP Client</h2>
+    <table>
+      <thead><tr><th>Método</th><th>Função</th><th>Padrão inicial</th></tr></thead>
+      <tbody>
+        <tr><td><code class="inline">baseUrl()</code></td><td>Centraliza host do fornecedor.</td><td>Vem de <code class="inline">config/services.php</code>.</td></tr>
+        <tr><td><code class="inline">withToken()</code></td><td>Autenticação bearer.</td><td>Token em config, não <code class="inline">env()</code> na classe.</td></tr>
+        <tr><td><code class="inline">acceptJson()</code> / <code class="inline">asJson()</code></td><td>Contrato JSON explícito.</td><td>Use quando API fala JSON.</td></tr>
+        <tr><td><code class="inline">connectTimeout(2)</code></td><td>Limita abertura de conexão.</td><td>Baixo.</td></tr>
+        <tr><td><code class="inline">timeout(5)</code></td><td>Limita request inteiro.</td><td>Sempre defina.</td></tr>
+        <tr><td><code class="inline">retry(3, 250)</code></td><td>Falhas transitórias.</td><td>Poucos retries; cuidado com POST idempotente.</td></tr>
+        <tr><td><code class="inline">throw()</code></td><td>Falha explícita em 4xx/5xx.</td><td>Use ou mapeie erros conscientemente.</td></tr>
+      </tbody>
+    </table>
+  </article>
+
+  <article class="card">
+    <h2>🧩 Template de Client/Gateway</h2>
+<pre><code>namespace App\Integrations\Vendor;
+
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Http;
+
+final class VendorClient
+{
+    public function createThing(CreateThingData $data): ThingCreatedData
+    {
+        $response = $this-&gt;request()
+            -&gt;post('/things', [
+                'local_id' =&gt; (string) $data-&gt;id,
+                'name' =&gt; $data-&gt;name,
+            ])
+            -&gt;throw();
+
+        return ThingCreatedData::fromApi($response-&gt;json());
+    }
+
+    private function request(): PendingRequest
+    {
+        return Http::baseUrl((string) config('services.vendor.base_url'))
+            -&gt;withToken((string) config('services.vendor.token'))
+            -&gt;acceptJson()
+            -&gt;asJson()
+            -&gt;connectTimeout(2)
+            -&gt;timeout(5)
+            -&gt;retry(3, 250);
+    }
+}</code></pre>
+    <div class="note">Client retorna DTO seu, não <code class="inline">Response</code> nem array bruto do fornecedor.</div>
+  </article>
+
+  <article class="card">
+    <h2>🧪 Template de teste com fake</h2>
+<pre><code>use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+
+beforeEach(function () {
+    Http::preventStrayRequests();
+    config()-&gt;set('services.vendor.base_url', 'https://vendor.test');
+    config()-&gt;set('services.vendor.token', 'token-test');
+});
+
+it('sends a request to the vendor', function () {
+    Http::fake([
+        'vendor.test/*' =&gt; Http::response([
+            'id' =&gt; 'ext_123',
+        ], 201),
+    ]);
+
+    $result = app(VendorClient::class)-&gt;createThing(
+        new CreateThingData(id: 10, name: 'Example'),
+    );
+
+    expect($result-&gt;externalId)-&gt;toBe('ext_123');
+
+    Http::assertSent(fn (Request $request) =&gt;
+        $request-&gt;method() === 'POST'
+        &amp;&amp; $request-&gt;url() === 'https://vendor.test/things'
+        &amp;&amp; $request['local_id'] === '10'
+    );
+});</code></pre>
+
+    <h3>Retry com sequência</h3>
+<pre><code>Http::fake([
+    'vendor.test/*' =&gt; Http::sequence()
+        -&gt;pushStatus(500)
+        -&gt;push(['id' =&gt; 'ext_123'], 201),
+]);
+
+app(VendorClient::class)-&gt;createThing($data);
+
+Http::assertSentCount(2);</code></pre>
+  </article>
+
+  <article class="card">
+    <h2>🚫 Anti-padrões</h2>
+    <ul>
+      <li><code class="inline">Http::post()</code> em Controller, Model, Observer ou página React.</li>
+      <li><code class="inline">env()</code> dentro do Client em vez de <code class="inline">config()</code>.</li>
+      <li>Chamada externa sem <code class="inline">timeout()</code>.</li>
+      <li>Retry cego em POST com efeito colateral e sem idempotência.</li>
+      <li>Retornar <code class="inline">Response</code> ou array cru para Action.</li>
+      <li>Teste automatizado chamando API real.</li>
+      <li>Criar interface/mocks complexos antes de precisar; comece com Client concreto + <code class="inline">Http::fake()</code>.</li>
+    </ul>
+  </article>
+
+  <article class="card">
+    <h2>✅ Checklist de PR</h2>
+    <ul>
+      <li>HTTP externo está em <code class="inline">app/Integrations/{Vendor}</code> ou Service técnico equivalente.</li>
+      <li>Configuração está em <code class="inline">config/services.php</code>.</li>
+      <li>Client tem <code class="inline">connectTimeout()</code>, <code class="inline">timeout()</code>, <code class="inline">retry()</code> e <code class="inline">throw()</code>.</li>
+      <li>POST com efeito colateral considera idempotency key se a API suportar.</li>
+      <li>Resposta externa é convertida para DTO interno.</li>
+      <li>Action decide se chama Client diretamente ou despacha Job.</li>
+      <li>Testes usam <code class="inline">Http::fake()</code>, <code class="inline">preventStrayRequests()</code> e <code class="inline">assertSent()</code>.</li>
+    </ul>
+  </article>
+
+  <article class="card">
+    <h2>🤖 Prompt curto para IA</h2>
+<pre><code>Crie uma integração Laravel com {API}.
+- Client/Gateway em app/Integrations/{Vendor}; nenhum Http:: no Controller/Model/Observer/Inertia.
+- Config em config/services.php; não use env() fora de config.
+- Use acceptJson(), asJson(), connectTimeout(), timeout(), retry() e throw().
+- Retorne DTOs internos, não Response/array cru.
+- Se for lento/não bloquear usuário, use Job com IDs/primitivos.
+- Testes Pest com Http::preventStrayRequests(), Http::fake() e Http::assertSent().</code></pre>
+  </article>
+
+  <div class="footer">
+    Referência 0013 — Integrações Externas. Lição completa: <code class="inline">lessons/0012-integracoes-externas-http-client-retries-timeouts-fakes.html</code>
+  </div>
+
+</main>
+</body>
+</html>

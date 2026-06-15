@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reference — AI Code Review CAFE Cheat Sheet</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --good: #047857;
+      --warn: #b45309;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+      --code-bg: #111827;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+      font-size: 10pt;
+    }
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 32px 28px 60px;
+    }
+    h1 { font-size: 1.55rem; margin-bottom: 6px; }
+    h2 {
+      font-size: 1.1rem;
+      margin: 22px 0 10px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--line);
+    }
+    h3 { font-size: .95rem; margin: 14px 0 6px; }
+    p { margin: 6px 0; }
+    ul, ol { margin: 8px 0 0 22px; }
+    li { margin: 3px 0; }
+    a { color: #1d4ed8; font-weight: 650; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .88rem;
+      margin: 10px 0;
+    }
+    thead th {
+      text-align: left;
+      padding: 7px 10px;
+      background: var(--line);
+      font-weight: 800;
+    }
+    tbody td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+
+    pre {
+      overflow: auto;
+      background: var(--code-bg);
+      color: #f1f5f9;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: .78rem;
+      line-height: 1.45;
+      margin: 8px 0;
+    }
+    code.inline {
+      background: var(--line);
+      color: var(--ink);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: .9em;
+    }
+    .note {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      border-radius: 5px;
+      padding: 8px 12px;
+      font-size: .86rem;
+      margin: 8px 0;
+    }
+    .rule {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin: 8px 0;
+      background: white;
+    }
+    .rule.blocker { border-left: 4px solid var(--bad); }
+    .rule.required { border-left: 4px solid var(--warn); }
+    .rule.good { border-left: 4px solid var(--good); }
+
+    @media print {
+      body { background: white; font-size: 9pt; }
+      main { padding: 14px 18px; }
+      pre { font-size: .72rem; }
+      .rule { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h1>☕ AI Code Review — CAFE Cheat Sheet</h1>
+  <p style="color: var(--muted); margin-bottom: 16px;">
+    Reference 0008 &nbsp;|&nbsp; Da Lição 0007: Revisão de Código IA com CAFE
+  </p>
+
+  <div class="note">
+    Ordem fixa: <strong>Contrato → Arquitetura → Fluxo → Evidência</strong>. Se encontrar um bloqueador cedo, peça correção dele antes de discutir polimento.
+  </div>
+
+  <h2>1. Review Ladder CAFE</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:16%">Etapa</th>
+        <th style="width:34%">Perguntas</th>
+        <th style="width:28%">Red flags Laravel/Inertia</th>
+        <th style="width:22%">Pare se...</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>C — Contrato</strong></td>
+        <td>O diff faz o que foi pedido? Valida entrada? Autoriza? Controla shape da resposta?</td>
+        <td>Sem FormRequest/policy; cliente controla <code class="inline">user_id</code>, <code class="inline">tenant_id</code>, preço, total, status; props vazam model inteiro.</td>
+        <td>Há risco de segurança, permissão ou integridade.</td>
+      </tr>
+      <tr>
+        <td><strong>A — Arquitetura</strong></td>
+        <td>Cada responsabilidade está na camada certa?</td>
+        <td>Controller gordo; model inchado; God Service; Query complexa no controller; Resource ausente; DTO pulado em fronteira importante.</td>
+        <td>Uma camada virou “tudo em um”.</td>
+      </tr>
+      <tr>
+        <td><strong>F — Fluxo</strong></td>
+        <td>O caminho real preserva consistência, performance e isolamento?</td>
+        <td>Múltiplas escritas sem transação; side effect antes do commit; N+1; tenant scope ausente; chamada HTTP sem timeout/fake; job síncrono desnecessário.</td>
+        <td>Dados podem ficar inconsistentes ou vazar.</td>
+      </tr>
+      <tr>
+        <td><strong>E — Evidência</strong></td>
+        <td>Existe prova automatizada proporcional ao risco?</td>
+        <td>Sem feature test; sem teste 403/422; sem database assertions; mail/queue/http sem fake; arch test ausente para regra nova.</td>
+        <td>Mudança crítica veio sem teste.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>2. Severidade de comentários</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Severidade</th>
+        <th>Use quando...</th>
+        <th>Exemplo</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Blocker</strong></td>
+        <td>Quebra contrato, segurança, autorização, integridade de dados ou causa vazamento/perda.</td>
+        <td>Cliente envia preço/status/tenant; policy ausente; escopo de tenant faltando.</td>
+      </tr>
+      <tr>
+        <td><strong>Required</strong></td>
+        <td>Precisa mudar antes do merge, mas não é vulnerabilidade imediata.</td>
+        <td>Controller gordo, falta transação, falta teste essencial.</td>
+      </tr>
+      <tr>
+        <td><strong>Suggestion</strong></td>
+        <td>Melhora manutenção, mas não bloqueia se o PR já melhora a saúde do sistema.</td>
+        <td>Nome mais claro, simplificação pequena, extração opcional.</td>
+      </tr>
+      <tr>
+        <td><strong>Nit</strong></td>
+        <td>Polimento pequeno ou preferência local.</td>
+        <td>Ordem de imports, comentário levemente melhor.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>3. Template de comentário</h2>
+  <div class="rule blocker">
+    <p><strong>{Severity} — {CAFE step} / {rule}</strong></p>
+    <p><strong>Local:</strong> <code class="inline">path/to/file.php:line</code></p>
+    <p><strong>Problema:</strong> o código {descrição objetiva do risco}.</p>
+    <p><strong>Correção mínima:</strong> {menor mudança que respeita o escopo do PR}.</p>
+    <p><strong>Evidência esperada:</strong> {teste, assertion, fake, arch test ou demo necessária}.</p>
+  </div>
+
+  <h2>4. Prompt para agente revisor</h2>
+<pre><code>Review this AI-generated diff in a Laravel + Inertia React + TypeScript app.
+Use CAFE in order: Contract, Architecture, Flow, Evidence.
+
+For each issue return:
+- severity: Blocker | Required | Suggestion | Nit
+- file/location
+- violated rule
+- minimal fix
+- expected test/evidence
+
+Rules:
+- Do not request broad refactors outside this PR.
+- Do not comment on style unless it affects readability or project conventions.
+- Ask questions when context is missing.
+- Prefer tests/fakes/arch tests as evidence.</code></pre>
+
+  <h2>5. Decisão final</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Situação</th>
+        <th>Decisão</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Qualquer <strong>Blocker</strong> aberto</td>
+        <td><strong>Request changes</strong>. Não discuta nits antes de corrigir o bloqueador.</td>
+      </tr>
+      <tr>
+        <td><strong>Required</strong> sem correção/teste</td>
+        <td><strong>Request changes</strong> ou peça commit pequeno com a correção mínima.</td>
+      </tr>
+      <tr>
+        <td>Só <strong>Suggestion/Nit</strong> e o PR melhora a saúde do sistema</td>
+        <td><strong>Approve com comentários</strong> ou deixe como follow-up.</td>
+      </tr>
+      <tr>
+        <td>Diff grande demais para revisar com confiança</td>
+        <td>Peça divisão em PRs menores por feature vertical/tracer bullet.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>6. Referências</h2>
+  <ul>
+    <li><a href="https://google.github.io/eng-practices/review/reviewer/looking-for.html">Google Engineering Practices — What to look for in a code review</a></li>
+    <li><a href="https://google.github.io/eng-practices/review/reviewer/standard.html">Google Engineering Practices — The Standard of Code Review</a></li>
+    <li><a href="https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/reviewing-proposed-changes-in-a-pull-request">GitHub Docs — Reviewing proposed changes in a pull request</a></li>
+    <li><a href="https://docs.github.com/en/copilot/how-tos/use-copilot-agents/request-a-code-review/use-code-review">GitHub Docs — Using GitHub Copilot code review</a></li>
+    <li><a href="https://owasp.org/www-project-code-review-guide/">OWASP Code Review Guide</a></li>
+  </ul>
+</main>
+</body>
+</html>

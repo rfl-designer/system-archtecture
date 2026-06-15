@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Aula 0001 — Mapear responsabilidades de uma feature</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-2: #0891b2;
+      --accent-soft: #eef2ff;
+      --good: #047857;
+      --bad: #b91c1c;
+      --warn: #b45309;
+      --code: #101827;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(79, 70, 229, .14), transparent 30rem),
+        radial-gradient(circle at 90% 20%, rgba(8, 145, 178, .14), transparent 28rem),
+        var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.58;
+    }
+
+    main {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 40px 0 72px;
+    }
+
+    header.hero {
+      background: linear-gradient(135deg, #111827, #3730a3 55%, #0e7490);
+      color: white;
+      border-radius: 32px;
+      padding: clamp(28px, 6vw, 56px);
+      box-shadow: 0 28px 90px rgba(15, 23, 42, .22);
+      overflow: hidden;
+      position: relative;
+    }
+
+    header.hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -8rem -12rem auto;
+      width: 26rem;
+      height: 26rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .1);
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: #c7d2fe;
+      font-weight: 850;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      font-size: .8rem;
+    }
+
+    h1, h2, h3 { line-height: 1.12; }
+    h1 {
+      margin: 0 0 16px;
+      font-size: clamp(2.15rem, 6vw, 4.75rem);
+      max-width: 880px;
+      letter-spacing: -.04em;
+    }
+
+    h2 { font-size: clamp(1.45rem, 3vw, 2rem); margin: 0 0 14px; }
+    h3 { font-size: 1.05rem; margin: 0 0 8px; }
+
+    .hero p { color: #e0e7ff; max-width: 760px; font-size: 1.08rem; }
+
+    a { color: var(--accent); }
+    .hero a { color: white; }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .badge {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .13);
+      border: 1px solid rgba(255, 255, 255, .18);
+      color: #eff6ff;
+      font-weight: 750;
+      font-size: .9rem;
+    }
+
+    section {
+      margin-top: 22px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    .card {
+      grid-column: span 12;
+      background: rgba(255, 255, 255, .94);
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      padding: 24px;
+      box-shadow: 0 16px 48px rgba(15, 23, 42, .07);
+    }
+
+    .half { grid-column: span 6; }
+    .third { grid-column: span 4; }
+
+    .callout {
+      border-left: 5px solid var(--accent);
+      background: var(--accent-soft);
+      color: #312e81;
+      padding: 16px 18px;
+      border-radius: 16px;
+      margin: 16px 0;
+    }
+
+    .mission {
+      background: #ecfeff;
+      border-color: #a5f3fc;
+      color: #164e63;
+    }
+
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 18px 0 4px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 9px 13px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: #312e81;
+      border: 1px solid #c7d2fe;
+      font-size: .9rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .arrow { color: var(--muted); font-weight: 900; }
+
+    .rule-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .rule-list li {
+      padding: 14px 14px 14px 44px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      position: relative;
+    }
+
+    .rule-list li::before {
+      content: attr(data-n);
+      position: absolute;
+      left: 13px;
+      top: 13px;
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #111827;
+      color: white;
+      font-size: .78rem;
+      font-weight: 900;
+    }
+
+    code, pre, textarea, input, select {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    pre {
+      overflow: auto;
+      background: var(--code);
+      color: #e5e7eb;
+      padding: 18px;
+      border-radius: 18px;
+      line-height: 1.5;
+      font-size: .9rem;
+    }
+
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .quiz-card {
+      border: 1px solid var(--line);
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 16px;
+      transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+    }
+
+    .quiz-card.correct {
+      border-color: rgba(4, 120, 87, .45);
+      box-shadow: 0 0 0 4px rgba(4, 120, 87, .09);
+    }
+
+    .quiz-card.incorrect {
+      border-color: rgba(185, 28, 28, .45);
+      box-shadow: 0 0 0 4px rgba(185, 28, 28, .08);
+    }
+
+    .quiz-card p { margin-top: 0; }
+
+    select, input, textarea {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      background: white;
+      color: var(--ink);
+      padding: 11px 12px;
+      font-size: .94rem;
+    }
+
+    textarea { min-height: 82px; resize: vertical; }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      color: #334155;
+      font-weight: 800;
+      font-size: .92rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 18px;
+      background: var(--accent);
+      color: white;
+      font-weight: 850;
+      cursor: pointer;
+      box-shadow: 0 12px 24px rgba(79, 70, 229, .22);
+    }
+
+    button.secondary {
+      background: #0f172a;
+      box-shadow: none;
+    }
+
+    button:hover { filter: brightness(1.05); }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 16px;
+    }
+
+    .result {
+      font-weight: 850;
+      color: var(--muted);
+    }
+
+    .result.good { color: var(--good); }
+    .result.bad { color: var(--bad); }
+
+    .small { color: var(--muted); font-size: .92rem; }
+
+    .sources {
+      color: var(--muted);
+      font-size: .92rem;
+    }
+
+    .exit-ticket li { margin-bottom: 10px; }
+
+    @media (max-width: 860px) {
+      .half, .third { grid-column: span 12; }
+      .quiz-grid, .form-grid { grid-template-columns: 1fr; }
+      main { width: min(100% - 24px, 1120px); padding-top: 20px; }
+    }
+
+    @media print {
+      body { background: white; }
+      main { width: auto; padding: 0; }
+      header.hero { background: white; color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+      .hero p, .eyebrow, .badge { color: var(--muted); }
+      .badge { border-color: var(--line); background: white; }
+      .card { box-shadow: none; break-inside: avoid; }
+      button, select, textarea, input { display: none; }
+      a { color: var(--ink); text-decoration: underline; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <p class="eyebrow">Aula 0001 · Arquitetura Laravel/Inertia</p>
+      <h1>Mapear responsabilidades antes de pedir código à IA</h1>
+      <p>Hoje você vai aprender uma única habilidade: transformar uma feature em um mapa de responsabilidades. Esse mapa vira um prompt melhor para IA e também uma régua para revisar o código gerado.</p>
+      <div class="meta" aria-label="Metadados da aula">
+        <span class="badge">⏱️ 30 minutos</span>
+        <span class="badge">🎯 1 habilidade</span>
+        <span class="badge">🧭 Laravel + Inertia + React + TypeScript</span>
+      </div>
+    </header>
+
+    <section class="grid">
+      <article class="card half">
+        <h2>Resultado esperado</h2>
+        <p>Ao final, você deve conseguir olhar para uma feature como “convidar membro para um tenant” e dizer:</p>
+        <ul>
+          <li>o que fica no controller;</li>
+          <li>o que fica no Form Request;</li>
+          <li>o que vira DTO;</li>
+          <li>o que vira Action/Service;</li>
+          <li>o que fica no model;</li>
+          <li>o que fica na página Inertia/React;</li>
+          <li>como pedir isso explicitamente para uma IA.</li>
+        </ul>
+      </article>
+
+      <article class="card half">
+        <h2>Por que isso importa para sua missão</h2>
+        <p class="callout mission">Sua meta não é só “saber arquitetura”: é melhorar projetos reais e direcionar IA para produzir bom código. IA tende a colocar tudo no lugar mais óbvio se você não der limites. Arquitetura, aqui, é a arte de dar limites claros.</p>
+        <p class="small">Referência de bolso: <a href="../reference/0001-mapa-de-responsabilidades.html">Mapa de Responsabilidades Laravel/Inertia</a>.</p>
+      </article>
+    </section>
+
+    <section class="card">
+      <h2>1. O modelo mental: fatia vertical</h2>
+      <p>Em Laravel + Inertia, uma feature não é “só um controller” nem “só uma tela”. Ela atravessa backend e frontend. Uma fatia vertical típica passa por estes pontos:</p>
+      <div class="flow" aria-label="Fluxo de uma fatia vertical">
+        <span class="pill">React/Inertia Page</span><span class="arrow">→</span>
+        <span class="pill">Route</span><span class="arrow">→</span>
+        <span class="pill">Controller</span><span class="arrow">→</span>
+        <span class="pill">Form Request</span><span class="arrow">→</span>
+        <span class="pill">DTO</span><span class="arrow">→</span>
+        <span class="pill">Action</span><span class="arrow">→</span>
+        <span class="pill">Eloquent/Domain</span><span class="arrow">→</span>
+        <span class="pill">Resource/Props</span><span class="arrow">→</span>
+        <span class="pill">Inertia Response</span>
+      </div>
+      <p>A documentação oficial do Laravel apresenta controllers como classes que organizam a lógica de manipulação de requisições HTTP; validação pode ser extraída para Form Requests; policies/gates tratam autorização; Eloquent modela persistência. Inertia define a fronteira onde o backend retorna uma página e props para o client. Veja as fontes no fim da aula.</p>
+    </section>
+
+    <section class="grid">
+      <article class="card third">
+        <h2>Controller</h2>
+        <p><strong>Coordena HTTP.</strong> Recebe request, chama Action, retorna redirect ou <code>Inertia::render()</code>.</p>
+        <p class="small">Se ele tem muitas regras de negócio, ele está virando um “mini sistema” dentro de um método.</p>
+      </article>
+
+      <article class="card third">
+        <h2>Action</h2>
+        <p><strong>Executa o caso de uso.</strong> Ex.: <code>InviteMemberAction</code>, <code>CreateOrderAction</code>, <code>SyncProductCatalogAction</code>.</p>
+        <p class="small">Uma Action deve ter propósito único. Se ela faz cinco coisas não relacionadas, o nome provavelmente está mentindo.</p>
+      </article>
+
+      <article class="card third">
+        <h2>Inertia/React</h2>
+        <p><strong>Renderiza e interage.</strong> Mostra formulário, estado de loading, erros e componentes.</p>
+        <p class="small">React pode melhorar UX, mas a decisão crítica continua no backend: validação, autorização e persistência.</p>
+      </article>
+    </section>
+
+    <section class="card">
+      <h2>2. Regra de decisão rápida</h2>
+      <ul class="rule-list">
+        <li data-n="1"><strong>É detalhe de HTTP?</strong> Route, Controller ou Form Request.</li>
+        <li data-n="2"><strong>É formato/obrigatoriedade de dados?</strong> Form Request.</li>
+        <li data-n="3"><strong>É permissão?</strong> Policy/Gate ou <code>authorize()</code> do Form Request.</li>
+        <li data-n="4"><strong>É execução do caso de uso?</strong> Action.</li>
+        <li data-n="5"><strong>É persistência, relacionamento, cast ou query reutilizável?</strong> Model/Eloquent.</li>
+        <li data-n="6"><strong>É apresentação, estado local ou interação?</strong> Inertia Page/React Component.</li>
+        <li data-n="7"><strong>É dado atravessando fronteira?</strong> DTO, Resource ou TypeScript type.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="quiz">
+      <h2>3. Prática com feedback: onde isso deve viver?</h2>
+      <p>Cenário: em um SaaS multi-tenant, um administrador quer convidar um novo membro para o tenant atual.</p>
+      <div class="quiz-grid">
+        <div class="quiz-card" data-answer="Route">
+          <p><strong>A.</strong> Definir <code>POST /tenants/{tenant}/invitations</code> com nome de rota.</p>
+          <select aria-label="Resposta A"></select>
+          <p class="small feedback"></p>
+        </div>
+        <div class="quiz-card" data-answer="Form Request">
+          <p><strong>B.</strong> Validar que <code>email</code> é obrigatório, tem formato válido e <code>role</code> existe.</p>
+          <select aria-label="Resposta B"></select>
+          <p class="small feedback"></p>
+        </div>
+        <div class="quiz-card" data-answer="Policy/Form Request">
+          <p><strong>C.</strong> Verificar se o usuário atual pode convidar membros para este tenant.</p>
+          <select aria-label="Resposta C"></select>
+          <p class="small feedback"></p>
+        </div>
+        <div class="quiz-card" data-answer="DTO">
+          <p><strong>D.</strong> Carregar <code>email</code> e <code>role</code> já validados em um objeto tipado.</p>
+          <select aria-label="Resposta D"></select>
+          <p class="small feedback"></p>
+        </div>
+        <div class="quiz-card" data-answer="Action">
+          <p><strong>E.</strong> Gerar token, criar o convite e disparar o próximo passo do fluxo.</p>
+          <select aria-label="Resposta E"></select>
+          <p class="small feedback"></p>
+        </div>
+        <div class="quiz-card" data-answer="Model/Eloquent">
+          <p><strong>F.</strong> Definir relationship entre <code>Tenant</code> e <code>Invitation</code>.</p>
+          <select aria-label="Resposta F"></select>
+          <p class="small feedback"></p>
+        </div>
+        <div class="quiz-card" data-answer="Controller">
+          <p><strong>G.</strong> Retornar a página de criação com as roles disponíveis.</p>
+          <select aria-label="Resposta G"></select>
+          <p class="small feedback"></p>
+        </div>
+        <div class="quiz-card" data-answer="Inertia React Page">
+          <p><strong>H.</strong> Renderizar o formulário e desabilitar o botão enquanto envia.</p>
+          <select aria-label="Resposta H"></select>
+          <p class="small feedback"></p>
+        </div>
+        <div class="quiz-card" data-answer="TypeScript Type">
+          <p><strong>I.</strong> Tipar as props da página: <code>{ roles: RoleOption[] }</code>.</p>
+          <select aria-label="Resposta I"></select>
+          <p class="small feedback"></p>
+        </div>
+        <div class="quiz-card" data-answer="Resource/Props">
+          <p><strong>J.</strong> Transformar um convite em payload mínimo para a listagem.</p>
+          <select aria-label="Resposta J"></select>
+          <p class="small feedback"></p>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" onclick="checkQuiz()">Checar respostas</button>
+        <button type="button" class="secondary" onclick="resetQuiz()">Limpar</button>
+        <span id="quiz-result" class="result"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>4. Transforme o mapa em prompt para IA</h2>
+      <p>Agora use o mesmo raciocínio para criar um prompt arquitetural. Preencha rapidamente e gere um prompt reutilizável.</p>
+      <div class="form-grid">
+        <div>
+          <label for="feature">Nome da feature</label>
+          <input id="feature" value="Convidar membro para um tenant" />
+        </div>
+        <div>
+          <label for="domain">Entidades principais</label>
+          <input id="domain" value="Tenant, User, Invitation, Role" />
+        </div>
+        <div>
+          <label for="rules">Regras importantes</label>
+          <textarea id="rules">Somente administradores do tenant podem convidar. O email deve ser válido. Não pode haver convite pendente duplicado para o mesmo tenant.</textarea>
+        </div>
+        <div>
+          <label for="tests">Testes esperados</label>
+          <textarea id="tests">Admin consegue convidar. Usuário sem permissão recebe forbidden. Email inválido falha validação. Convite duplicado é bloqueado.</textarea>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" onclick="generatePrompt()">Gerar prompt</button>
+        <button type="button" class="secondary" onclick="copyPrompt()">Copiar prompt</button>
+        <span id="copy-result" class="result"></span>
+      </div>
+      <pre id="prompt-output" aria-live="polite">Clique em “Gerar prompt”.</pre>
+    </section>
+
+    <section class="grid">
+      <article class="card half">
+        <h2>5. Mini-exemplo de estrutura</h2>
+        <pre>app/Http/Controllers/TenantInvitationController.php
+app/Http/Requests/StoreTenantInvitationRequest.php
+app/Data/InviteMemberData.php
+app/Actions/InviteMemberAction.php
+app/Models/Tenant.php
+app/Models/Invitation.php
+app/Http/Resources/InvitationResource.php
+resources/js/Pages/Tenants/Invitations/Create.tsx
+tests/Feature/TenantInvitationTest.php</pre>
+        <p class="small">Não é uma regra universal. É um ponto de partida para impedir que tudo caia no controller ou no React.</p>
+      </article>
+
+      <article class="card half">
+        <h2>Exit ticket</h2>
+        <p>Antes de encerrar, responda mentalmente — ou me mande suas respostas:</p>
+        <ol class="exit-ticket">
+          <li>Qual responsabilidade desta aula você ainda colocaria no controller por impulso?</li>
+          <li>Qual é a diferença entre DTO e Form Request?</li>
+          <li>Se a IA gerar tudo em um controller, quais três instruções você daria para corrigir?</li>
+        </ol>
+        <p class="callout">Se algo ficou nebuloso, pergunte ao agente. Eu posso revisar suas respostas, corrigir o prompt ou aplicar este mapa a uma feature real sua.</p>
+      </article>
+    </section>
+
+    <section class="card sources">
+      <h2>Fontes e aprofundamento</h2>
+      <ul>
+        <li><a href="https://laravel.com/docs/controllers">Laravel Docs — Controllers</a></li>
+        <li><a href="https://laravel.com/docs/validation">Laravel Docs — Validation / Form Requests</a></li>
+        <li><a href="https://laravel.com/docs/authorization">Laravel Docs — Authorization</a></li>
+        <li><a href="https://laravel.com/docs/eloquent">Laravel Docs — Eloquent ORM</a></li>
+        <li><a href="https://laravel.com/docs/eloquent-resources">Laravel Docs — Eloquent Resources</a></li>
+        <li><a href="https://inertiajs.com/responses">Inertia.js Docs — Responses</a>, <a href="https://inertiajs.com/pages">Pages</a>, <a href="https://inertiajs.com/forms">Forms</a> e <a href="https://inertiajs.com/validation">Validation</a></li>
+        <li><a href="https://react.dev/learn/thinking-in-react">React Docs — Thinking in React</a></li>
+        <li><a href="https://www.typescriptlang.org/docs/handbook/intro.html">TypeScript Handbook</a></li>
+        <li><a href="https://martinfowler.com/eaaCatalog/serviceLayer.html">Martin Fowler — Service Layer</a> e <a href="https://martinfowler.com/eaaCatalog/dataTransferObject.html">Data Transfer Object</a></li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    const options = [
+      "",
+      "Route",
+      "Controller",
+      "Form Request",
+      "Policy/Form Request",
+      "DTO",
+      "Action",
+      "Service",
+      "Model/Eloquent",
+      "Resource/Props",
+      "Inertia React Page",
+      "React Component",
+      "TypeScript Type"
+    ];
+
+    const labels = {
+      "": "Escolha uma camada...",
+      "Route": "Route",
+      "Controller": "Controller",
+      "Form Request": "Form Request",
+      "Policy/Form Request": "Policy/Form Request",
+      "DTO": "DTO",
+      "Action": "Action",
+      "Service": "Service",
+      "Model/Eloquent": "Model/Eloquent",
+      "Resource/Props": "Resource/Props",
+      "Inertia React Page": "Inertia React Page",
+      "React Component": "React Component",
+      "TypeScript Type": "TypeScript Type"
+    };
+
+    document.querySelectorAll('.quiz-card select').forEach(select => {
+      options.forEach(value => {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = labels[value];
+        select.appendChild(option);
+      });
+    });
+
+    function checkQuiz() {
+      let correct = 0;
+      const cards = [...document.querySelectorAll('.quiz-card')];
+
+      cards.forEach(card => {
+        const answer = card.dataset.answer;
+        const select = card.querySelector('select');
+        const feedback = card.querySelector('.feedback');
+        card.classList.remove('correct', 'incorrect');
+
+        if (select.value === answer) {
+          correct += 1;
+          card.classList.add('correct');
+          feedback.textContent = 'Correto — essa camada é a dona natural desta responsabilidade.';
+          feedback.style.color = 'var(--good)';
+        } else {
+          card.classList.add('incorrect');
+          feedback.textContent = `Quase. Resposta sugerida: ${answer}.`;
+          feedback.style.color = 'var(--bad)';
+        }
+      });
+
+      const result = document.getElementById('quiz-result');
+      result.textContent = `${correct}/${cards.length} corretas`;
+      result.className = 'result ' + (correct >= 8 ? 'good' : 'bad');
+    }
+
+    function resetQuiz() {
+      document.querySelectorAll('.quiz-card').forEach(card => {
+        card.classList.remove('correct', 'incorrect');
+        card.querySelector('select').value = '';
+        card.querySelector('.feedback').textContent = '';
+      });
+      const result = document.getElementById('quiz-result');
+      result.textContent = '';
+      result.className = 'result';
+    }
+
+    function generatePrompt() {
+      const feature = document.getElementById('feature').value.trim() || '[feature]';
+      const domain = document.getElementById('domain').value.trim() || '[entidades]';
+      const rules = document.getElementById('rules').value.trim() || '[regras]';
+      const tests = document.getElementById('tests').value.trim() || '[testes]';
+
+      const prompt = `Implemente a feature "${feature}" em uma aplicação Laravel + Inertia.js com React e TypeScript.
+
+Contexto de domínio:
+- Entidades principais: ${domain}
+- Regras importantes: ${rules}
+
+Antes de escrever código, liste os arquivos que serão criados/alterados e a responsabilidade de cada um.
+
+Regras arquiteturais obrigatórias:
+- Controller fino: apenas recebe a requisição, chama a Action e retorna redirect/Inertia response.
+- Validação em Form Request; use somente dados validados.
+- Autorização em Policy/Gate ou authorize() do Form Request.
+- Crie um DTO readonly para transportar os dados validados até a Action.
+- Coloque o caso de uso em uma Action de propósito único.
+- Use Eloquent models, relationships, casts e scopes para persistência/consultas.
+- Não coloque regra de negócio crítica no React.
+- Envie para Inertia apenas props necessárias e tipe essas props no TypeScript.
+- Escreva testes Pest para: ${tests}
+
+Depois do código, explique rapidamente por que cada responsabilidade ficou no arquivo escolhido.`;
+
+      document.getElementById('prompt-output').textContent = prompt;
+      document.getElementById('copy-result').textContent = '';
+    }
+
+    async function copyPrompt() {
+      const text = document.getElementById('prompt-output').textContent;
+      const result = document.getElementById('copy-result');
+
+      if (!text || text.includes('Clique em')) {
+        result.textContent = 'Gere o prompt primeiro.';
+        result.className = 'result bad';
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(text);
+        result.textContent = 'Prompt copiado.';
+        result.className = 'result good';
+      } catch (error) {
+        result.textContent = 'Não consegui copiar automaticamente; selecione o texto acima.';
+        result.className = 'result bad';
+      }
+    }
+  </script>
+</body>
+</html>

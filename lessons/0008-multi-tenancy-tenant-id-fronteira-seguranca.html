@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lição 0008: Multi-tenancy Básico — tenant_id como Fronteira de Segurança</title>
+<style>
+  :root {
+    --bg: #fafafa;
+    --card: #ffffff;
+    --text: #1a1a2e;
+    --muted: #6b7280;
+    --accent: #7c3aed;
+    --accent-light: #ede9fe;
+    --danger: #dc2626;
+    --danger-light: #fef2f2;
+    --warning: #d97706;
+    --warning-light: #fffbeb;
+    --success: #059669;
+    --success-light: #ecfdf5;
+    --info: #2563eb;
+    --info-light: #eff6ff;
+    --border: #e5e7eb;
+    --code-bg: #1e1e2e;
+    --code-fg: #cdd6f4;
+    --radius: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08);
+    --font: system-ui, -apple-system, sans-serif;
+    --mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+  }
+  h1 { font-size: 1.8rem; margin-bottom: 0.3rem; color: var(--accent); }
+  h2 { font-size: 1.35rem; margin: 2.5rem 0 1rem; padding-bottom: 0.4rem; border-bottom: 2px solid var(--accent-light); color: var(--accent); }
+  h3 { font-size: 1.1rem; margin: 1.5rem 0 0.5rem; color: var(--text); }
+  p { margin-bottom: 1rem; }
+  .meta { color: var(--muted); font-size: 0.85rem; margin-bottom: 2rem; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    margin: 1.2rem 0;
+    box-shadow: var(--shadow);
+  }
+  .card.danger { border-left: 4px solid var(--danger); background: var(--danger-light); }
+  .card.warning { border-left: 4px solid var(--warning); background: var(--warning-light); }
+  .card.success { border-left: 4px solid var(--success); background: var(--success-light); }
+  .card.info { border-left: 4px solid var(--info); background: var(--info-light); }
+  .card.accent { border-left: 4px solid var(--accent); background: var(--accent-light); }
+  pre {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    padding: 1.2rem 1.4rem;
+    border-radius: var(--radius);
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 0.88rem;
+    line-height: 1.55;
+    margin: 1rem 0;
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 0.85em;
+    background: var(--accent-light);
+    color: var(--accent);
+    padding: 0.12em 0.4em;
+    border-radius: 3px;
+  }
+  pre code {
+    background: none;
+    color: inherit;
+    padding: 0;
+    font-size: inherit;
+  }
+  .kw { color: #cba6f7; }  /* purple keyword */
+  .fn { color: #89b4fa; }  /* blue function */
+  .str { color: #a6e3a1; } /* green string */
+  .cm { color: #6c7086; }  /* gray comment */
+  .va { color: #f9e2af; }  /* yellow variable */
+  .ty { color: #f38ba8; }  /* red type */
+  ul, ol { margin: 0.8rem 0 1rem 1.5rem; }
+  li { margin-bottom: 0.4rem; }
+  .scenario {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin: 1.5rem 0;
+    overflow: hidden;
+  }
+  .scenario-header {
+    background: var(--accent);
+    color: white;
+    padding: 0.7rem 1.2rem;
+    font-weight: 600;
+  }
+  .scenario-body { padding: 1.2rem; }
+  .scenario-body pre { margin: 0.8rem 0; }
+  .options { margin: 1rem 0; }
+  .option {
+    display: block;
+    padding: 0.6rem 1rem;
+    margin: 0.4rem 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    background: var(--card);
+    transition: background 0.15s;
+  }
+  .option:hover { background: var(--accent-light); }
+  .feedback {
+    display: none;
+    margin-top: 0.8rem;
+    padding: 1rem;
+    border-radius: var(--radius);
+    border-left: 4px solid var(--muted);
+    background: #f9fafb;
+  }
+  .feedback.correct { display: block; border-left-color: var(--success); background: var(--success-light); }
+  .feedback.wrong { display: block; border-left-color: var(--danger); background: var(--danger-light); }
+  .feedback strong { display: block; margin-bottom: 0.3rem; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1rem 0;
+    font-size: 0.9rem;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 0.55rem 0.8rem;
+    text-align: left;
+  }
+  th { background: var(--accent-light); font-weight: 600; }
+  .checklist { list-style: none; margin-left: 0; }
+  .checklist li::before { content: "☐ "; color: var(--muted); }
+  .checklist li.done::before { content: "☑ "; color: var(--success); }
+  .btn {
+    display: inline-block;
+    padding: 0.5rem 1.2rem;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 0.85rem;
+    cursor: pointer;
+    font-family: var(--font);
+  }
+  .btn:hover { opacity: 0.9; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 2.5rem 0; }
+  .layer-diagram {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    margin: 1.5rem 0;
+  }
+  .layer-box {
+    width: 100%;
+    max-width: 500px;
+    padding: 0.6rem 1.2rem;
+    border: 1px solid var(--border);
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.88rem;
+  }
+  .layer-box.security { background: var(--danger-light); border-left: 4px solid var(--danger); }
+  .layer-box.app { background: var(--accent-light); border-left: 4px solid var(--accent); }
+  .layer-arrow {
+    color: var(--muted);
+    font-size: 1.2rem;
+    margin: 0.15rem 0;
+  }
+</style>
+</head>
+<body>
+
+<h1>Lição 0008: Multi-tenancy Básico</h1>
+<p class="meta"><strong>tenant_id como Fronteira de Segurança</strong> — como garantir que um tenant jamais veja dados de outro</p>
+
+<div class="card info">
+  <strong>Contexto:</strong> Você já sabe projetar uma feature vertical ponta-a-ponta (Controller → FormRequest → DTO → Action → Service → Model/VO → Resource → Inertia Page). Agora vamos adicionar <strong>multi-tenancy</strong> — o requisito de que a mesma aplicação sirva múltiplos clientes (<em>tenants</em>) com <strong>dados completamente isolados</strong> entre eles.
+</div>
+
+<hr>
+
+<h2>1. O que é Multi-tenancy?</h2>
+
+<p>Multi-tenancy é uma arquitetura onde <strong>uma única instância de software</strong> serve múltiplos clientes (tenants). Cada tenant <strong>não pode acessar</strong> dados de outro tenant. É o modelo padrão de SaaS como Slack, Notion, Linear, GitHub, Shopify.</p>
+
+<p>No contexto Laravel, existem três estratégias principais:</p>
+
+<table>
+  <tr>
+    <th>Estratégia</th>
+    <th>Descrição</th>
+    <th>Complexidade</th>
+    <th>Quando usar</th>
+  </tr>
+  <tr>
+    <td><strong>Single DB + tenant_id</strong></td>
+    <td>Todas as tabelas têm coluna <code>tenant_id</code>. Queries são filtradas com <code>WHERE tenant_id = ?</code>.</td>
+    <td>⭐ Baixa</td>
+    <td>MVP, early-stage, número moderado de tenants, dados de baixa sensibilidade regulatória</td>
+  </tr>
+  <tr>
+    <td><strong>Database por tenant</strong></td>
+    <td>Cada tenant tem seu próprio banco. Conexão é resolvida dinamicamente.</td>
+    <td>⭐⭐⭐ Alta</td>
+    <td>Alta segurança, compliance (LGPD/HIPAA), muitos tenants, planos enterprise com DB isolado</td>
+  </tr>
+  <tr>
+    <td><strong>Schema por tenant</strong></td>
+    <td>Postgres-specific. Cada tenant tem seu schema dentro do mesmo banco.</td>
+    <td>⭐⭐ Média</td>
+    <td>Meio-termo entre os dois anteriores, exclusivo Postgres</td>
+  </tr>
+</table>
+
+<div class="card accent">
+  <strong>Foco desta lição:</strong> <code>tenant_id</code> em single database — a estratégia mais comum para projetos Laravel e a base conceitual para as outras. Os princípios de fronteira de segurança se aplicam a qualquer estratégia.
+</div>
+
+<hr>
+
+<h2>2. Por que tenant_id é uma <em>Fronteira de Segurança</em>?</h2>
+
+<p>Uma <strong>fronteira de segurança</strong> (<em>security boundary</em>) é uma linha no código onde, se você falhar em aplicá-la, ocorre uma <strong>violação de segurança</strong> — neste caso, exposição de dados entre tenants.</p>
+
+<div class="card danger">
+  <strong>O cenário de pesadelo:</strong>
+  <p style="margin-top:0.3rem;">Um usuário do <strong>Tenant A</strong> faz login, acessa uma rota, e a query esquece o filtro <code>WHERE tenant_id = ?</code>. O resultado: ela vê pedidos, clientes ou documentos do <strong>Tenant B</strong>. Isso é <strong>data leak</strong> — o incidente de segurança mais grave em SaaS.</p>
+</div>
+
+<p>Comparação com outras fronteiras que você já conhece:</p>
+
+<table>
+  <tr><th>Fronteira</th><th>O que protege</th><th>Falha = </th></tr>
+  <tr><td>Form Request</td><td>Dados inválidos ou maliciosos entrando no sistema</td><td>❌ Dados corrompidos</td></tr>
+  <tr><td>Policy / Gate</td><td>Ações que o usuário não tem permissão para executar</td><td>❌ Acesso não autorizado</td></tr>
+  <tr><td><strong>tenant_id</strong></td><td><strong>Dados de outros tenants</strong></td><td>🔥 <strong>Data leak entre organizações</strong></td></tr>
+</table>
+
+<div class="card danger">
+  <strong>A diferença crítica:</strong> Policy e Form Request protegem <em>dentro</em> de um tenant. <code>tenant_id</code> protege <em>entre</em> tenants. É uma barreira <strong>horizontal</strong> que corta <strong>todas</strong> as camadas da aplicação. Se você falhar em UMA query, o dano está feito.
+</div>
+
+<hr>
+
+<h2>3. As Quatro Camadas da Fronteira</h2>
+
+<p>Para tornar a fronteira <strong>robusta por padrão</strong> (você precisa fazer esforço para <em>quebrá-la</em>, não para aplicá-la), implementamos <strong>quatro camadas de defesa</strong>:</p>
+
+<div class="layer-diagram">
+  <div class="layer-box security"><strong>Camada 1:</strong> Middleware — Resolve qual tenant está ativo na request</div>
+  <div class="layer-arrow">↓</div>
+  <div class="layer-box security"><strong>Camada 2:</strong> Contexto — Guarda o tenant_id atual de forma acessível</div>
+  <div class="layer-arrow">↓</div>
+  <div class="layer-box security"><strong>Camada 3:</strong> Global Scope — Toda query automaticamente filtra por tenant_id</div>
+  <div class="layer-arrow">↓</div>
+  <div class="layer-box security"><strong>Camada 4:</strong> Arch Tests — Testes verificam que nenhum model escapa do scope</div>
+</div>
+
+<h3>Camada 1: Resolução do Tenant (Middleware)</h3>
+
+<p>O middleware identifica <strong>qual tenant</strong> está fazendo a request. Normalmente via subdomínio (<code>tenant-a.meuapp.com</code>), header, ou pelo usuário autenticado.</p>
+
+<pre><code><span class="cm">// app/Http/Middleware/ResolveTenant.php</span>
+<span class="kw">class</span> <span class="ty">ResolveTenant</span>
+{
+    <span class="kw">public function</span> <span class="fn">handle</span>(Request <span class="va">$request</span>, Closure <span class="va">$next</span>)
+    {
+        <span class="cm">// Exemplo: tenant via subdomínio</span>
+        <span class="va">$slug</span> = <span class="fn">explode</span>(<span class="str">'.'</span>, <span class="va">$request</span>-><span class="fn">getHost</span>())[<span class="va">0</span>];
+
+        <span class="va">$tenant</span> = <span class="ty">Tenant</span>::<span class="fn">query</span>()
+            -><span class="fn">where</span>(<span class="str">'slug'</span>, <span class="va">$slug</span>)
+            -><span class="fn">firstOrFail</span>();
+
+        <span class="cm">// Injeta no container para as camadas abaixo</span>
+        <span class="fn">app</span>()-><span class="fn">instance</span>(<span class="ty">Tenant</span>::<span class="kw">class</span>, <span class="va">$tenant</span>);
+
+        <span class="kw">return</span> <span class="va">$next</span>(<span class="va">$request</span>);
+    }
+}</code></pre>
+
+<div class="card warning">
+  <strong>Cuidado:</strong> O middleware <strong>não</strong> aplica o filtro `tenant_id` nas queries. Ele só <em>identifica</em> qual é o tenant. A filtragem vem nas camadas seguintes. Separar resolução de filtragem é essencial para testabilidade.
+</div>
+
+<h3>Camada 2: Contexto do Tenant Atual</h3>
+
+<p>Uma classe de contexto que permite acessar o tenant atual de qualquer lugar, mas de forma explícita e tipada. Substitui o anti-padrão de acessar <code>app(Tenant::class)</code> ou <code>auth()->user()->tenant</code> diretamente em queries.</p>
+
+<pre><code><span class="cm">// app/Context/TenantContext.php</span>
+<span class="kw">class</span> <span class="ty">TenantContext</span>
+{
+    <span class="kw">public static function</span> <span class="fn">id</span>(): <span class="ty">int</span>
+    {
+        <span class="kw">return</span> <span class="fn">app</span>(<span class="ty">Tenant</span>::<span class="kw">class</span>)-><span class="fn">id</span>;
+    }
+
+    <span class="kw">public static function</span> <span class="fn">tenant</span>(): <span class="ty">Tenant</span>
+    {
+        <span class="kw">return</span> <span class="fn">app</span>(<span class="ty">Tenant</span>::<span class="kw">class</span>);
+    }
+}</code></pre>
+
+<h3>Camada 3: Global Scope — O Coração da Fronteira</h3>
+
+<p>Um <strong>Laravel Global Scope</strong> anexado a todo model que pertence a um tenant. Ele automaticamente adiciona <code>WHERE tenant_id = ?</code> em <strong>toda</strong> query daquele model — tanto reads quanto writes. Você <strong>não precisa lembrar</strong> de filtrar.</p>
+
+<pre><code><span class="cm">// app/Scopes/TenantScope.php</span>
+<span class="kw">use</span> <span class="ty">Illuminate\Database\Eloquent\Builder</span>;
+<span class="kw">use</span> <span class="ty">Illuminate\Database\Eloquent\Model</span>;
+<span class="kw">use</span> <span class="ty">Illuminate\Database\Eloquent\Scope</span>;
+
+<span class="kw">class</span> <span class="ty">TenantScope</span> <span class="kw">implements</span> <span class="ty">Scope</span>
+{
+    <span class="kw">public function</span> <span class="fn">apply</span>(Builder <span class="va">$builder</span>, Model <span class="va">$model</span>): <span class="ty">void</span>
+    {
+        <span class="kw">if</span> (<span class="va">$tenantId</span> = <span class="ty">TenantContext</span>::<span class="fn">id</span>()) {
+            <span class="va">$builder</span>-><span class="fn">where</span>(<span class="va">$model</span>-><span class="fn">getTable</span>() . <span class="str">'.tenant_id'</span>, <span class="va">$tenantId</span>);
+        }
+    }
+}</code></pre>
+
+<p>E para aplicar ao model:</p>
+
+<pre><code><span class="cm">// app/Models/Order.php</span>
+<span class="kw">class</span> <span class="ty">Order</span> <span class="kw">extends</span> <span class="ty">Model</span>
+{
+    <span class="kw">protected static function</span> <span class="fn">booted</span>(): <span class="ty">void</span>
+    {
+        <span class="kw">static</span>::<span class="fn">addGlobalScope</span>(<span class="kw">new</span> <span class="ty">TenantScope</span>);
+    }
+}</code></pre>
+
+<p>Isso significa que <strong>toda query</strong> em <code>Order</code> — queries Eloquent, relacionamentos, eager loading, <code>whereHas</code> — automaticamente inclui o filtro de tenant. Você escreve <code>Order::where('status', 'paid')->get()</code> e o SQL gerado é:</p>
+
+<pre><code><span class="kw">SELECT</span> * <span class="kw">FROM</span> orders
+<span class="kw">WHERE</span> status = <span class="str">'paid'</span>
+  <span class="kw">AND</span> tenant_id = <span class="va">42</span>  <span class="cm">← injetado automaticamente pelo scope</span></code></pre>
+
+<div class="card warning">
+  <strong>Importante:</strong> O Global Scope é a <strong>primeira linha de defesa</strong>, mas pode ser contornado com <code>::withoutGlobalScopes()</code> ou <code>::withoutGlobalScope(TenantScope::class)</code>. Por isso precisamos da Camada 4.
+</div>
+
+<h3>Camada 4: Arch Tests — A Rede de Segurança</h3>
+
+<p>Usando <code>pestphp/pest-plugin-arch</code> (que você já domina da Lição 0006), escrevemos testes que <strong>falham no CI</strong> se alguém remover o scope ou criar models sem ele:</p>
+
+<pre><code><span class="cm">// tests/Arch/MultiTenancyTest.php</span>
+<span class="fn">arch</span>(<span class="str">'models tenantáveis devem usar TenantScope'</span>)
+    -><span class="fn">expect</span>([<span class="ty">Order</span>::<span class="kw">class</span>, <span class="ty">Customer</span>::<span class="kw">class</span>, <span class="ty">Product</span>::<span class="kw">class</span>])
+    -><span class="fn">toHaveGlobalScope</span>(<span class="ty">TenantScope</span>::<span class="kw">class</span>);
+
+<span class="fn">arch</span>(<span class="str">'nenhum model tenantável pode ser usado sem o scope'</span>)
+    -><span class="fn">expect</span>(<span class="str">'App\Models'</span>)
+    -><span class="fn">toHaveTrait</span>(<span class="ty">BelongsToTenant</span>::<span class="kw">class</span>);</code></pre>
+
+<div class="card success">
+  <strong>Princípio:</strong> As quatro camadas seguem o princípio <strong>defense in depth</strong>. Se o dev pular o scope (camada 3), o arch test pega (camada 4). Se o middleware falhar, o scope não tem tenant_id para filtrar e levanta exceção. Nenhuma camada sozinha é suficiente — as quatro juntas são.
+</div>
+
+<hr>
+
+<h2>4. Como tenant_id Atravessa a Arquitetura Vertical</h2>
+
+<p>Revisitando a arquitetura que você domina (Lições 0001–0005), veja como o tenant aparece em cada camada:</p>
+
+<table>
+  <tr><th>Camada</th><th>O que muda com multi-tenancy</th></tr>
+  <tr>
+    <td><strong>Route</strong></td>
+    <td>Rotas ficam <em>dentro</em> de um grupo com middleware <code>ResolveTenant</code></td>
+  </tr>
+  <tr>
+    <td><strong>Middleware</strong></td>
+    <td><code>ResolveTenant</code> identifica o tenant e injeta no container <strong>antes</strong> do controller</td>
+  </tr>
+  <tr>
+    <td><strong>Controller</strong></td>
+    <td>Não muda. O controller não precisa saber de tenant — o scope já filtra. O controller só orquestra.</td>
+  </tr>
+  <tr>
+    <td><strong>Form Request</strong></td>
+    <td>Pode validar que um <code>tenant_id</code> no payload pertence ao tenant atual (ex: evitar que user do tenant A crie registro no tenant B)</td>
+  </tr>
+  <tr>
+    <td><strong>DTO</strong></td>
+    <td>Pode incluir <code>tenant_id</code> como campo, mas geralmente é injetado pela Action, não vem do input do usuário</td>
+  </tr>
+  <tr>
+    <td><strong>Action</strong></td>
+    <td>Responsável por injetar o <code>tenant_id</code> nos models que cria. Ex: <code>Order::create([...dados, 'tenant_id' => TenantContext::id()])</code></td>
+  </tr>
+  <tr>
+    <td><strong>Service</strong></td>
+    <td>Não deve acessar tenant diretamente. Recebe o que precisa via parâmetro.</td>
+  </tr>
+  <tr>
+    <td><strong>Model</strong></td>
+    <td>Tem <code>TenantScope</code> aplicado. Qualquer query automaticamente filtrada.</td>
+  </tr>
+  <tr>
+    <td><strong>Query Object</strong></td>
+    <td>Não precisa adicionar <code>tenant_id</code> manualmente — o scope já faz. Mas o Query Object deve ser instanciado com o contexto correto (via DI do container).</td>
+  </tr>
+  <tr>
+    <td><strong>Policy</strong></td>
+    <td>Políticas continuam verificando permissões do usuário <strong>dentro do tenant</strong>. Não substituem o scope — são complementares.</td>
+  </tr>
+  <tr>
+    <td><strong>Resource</strong></td>
+    <td>Não deve expor <code>tenant_id</code> na resposta — é detalhe interno.</td>
+  </tr>
+</table>
+
+<div class="card accent">
+  <strong>Regra de ouro:</strong> O <code>tenant_id</code> <strong>não</strong> é responsabilidade de cada camada individualmente. É uma <strong>preocupação transversal</strong> aplicada automaticamente pelo Global Scope. As Actions só precisam se preocupar com ele no momento da <strong>criação</strong> de registros — para leitura, o scope cuida.
+</div>
+
+<hr>
+
+<h2>5. Anti-padrões Comuns</h2>
+
+<div class="card danger">
+  <strong>❌ Anti-padrão 1: Filtrar tenant_id manualmente em cada query</strong>
+  <pre style="margin:0.5rem 0 0;"><code><span class="cm">// NUNCA faça isso:</span>
+<span class="va">$orders</span> = <span class="ty">Order</span>::<span class="fn">where</span>(<span class="str">'tenant_id'</span>, <span class="va">$tenant</span>-><span class="fn">id</span>)
+    -><span class="fn">where</span>(<span class="str">'status'</span>, <span class="str">'paid'</span>)
+    -><span class="fn">get</span>();</code></pre>
+  <p style="margin-top:0.5rem;">Uma vez que você esquece, data leak. Use Global Scope.</p>
+</div>
+
+<div class="card danger">
+  <strong>❌ Anti-padrão 2: Confiar que o usuário autenticado = tenant</strong>
+  <pre style="margin:0.5rem 0 0;"><code><span class="cm">// NUNCA faça isso (vulnerável a IDOR + cross-tenant):</span>
+<span class="va">$tenantId</span> = <span class="fn">auth</span>()-><span class="fn">user</span>()-><span class="fn">tenant_id</span>;
+<span class="va">$orders</span> = <span class="ty">Order</span>::<span class="fn">where</span>(<span class="str">'tenant_id'</span>, <span class="va">$tenantId</span>)-><span class="fn">get</span>();</code></pre>
+  <p style="margin-top:0.5rem;">Usuário pode ter múltiplos tenants, ou o tenant pode ser resolvido por subdomínio sem usuário logado. Use middleware + contexto desacoplado.</p>
+</div>
+
+<div class="card danger">
+  <strong>❌ Anti-padrão 3: Usar `withoutGlobalScopes()` em produção</strong>
+  <p>Se você precisa ignorar o scope, está fazendo algo errado ou é um caso muito específico (ex: job de admin que precisa varrer todos os tenants). Nesse caso, seja <strong>explícito</strong> e adicione um parâmetro <code>bool $allTenants = false</code> com nome claro.</p>
+</div>
+
+<div class="card danger">
+  <strong>❌ Anti-padrão 4: Esquecer de adicionar `tenant_id` em relacionamentos polimórficos</strong>
+  <p>Relacionamentos polimórficos (<code>morphTo</code>, <code>morphMany</code>) também precisam de <code>tenant_id</code> se os modelos envolvidos são tenantáveis. Se o <code>Comment</code> pertence a um tenant, <code>commentable</code> também precisa ser do mesmo tenant — isso é uma verificação adicional que o scope não resolve sozinho.</p>
+</div>
+
+<hr>
+
+<h2>6. Cenários Interativos</h2>
+
+<p>Para cada cenário, escolha a resposta correta sobre a fronteira de segurança <code>tenant_id</code>.</p>
+
+<!-- Scenario 1 -->
+<div class="scenario" id="s1">
+  <div class="scenario-header">Cenário 1: Onde a query "vaza"?</div>
+  <div class="scenario-body">
+    <p>Você encontra este código em produção. O app usa <strong>Global Scope com TenantScope</strong> em todos os models tenantáveis. Analise:</p>
+    <pre><code><span class="cm">// OrderController.php</span>
+<span class="kw">public function</span> <span class="fn">index</span>(<span class="ty">Request</span> <span class="va">$request</span>)
+{
+    <span class="va">$orders</span> = <span class="ty">Order</span>::<span class="fn">query</span>()
+        -><span class="fn">withoutGlobalScope</span>(<span class="ty">TenantScope</span>::<span class="kw">class</span>)
+        -><span class="fn">where</span>(<span class="str">'status'</span>, <span class="va">$request</span>-><span class="fn">get</span>(<span class="str">'status'</span>, <span class="str">'paid'</span>))
+        -><span class="fn">paginate</span>();
+
+    <span class="kw">return</span> <span class="ty">OrderResource</span>::<span class="fn">collection</span>(<span class="va">$orders</span>);
+}</code></pre>
+    <p><strong>Qual é o problema?</strong></p>
+    <div class="options">
+      <label class="option" onclick="showFeedback('s1', false, this)">
+        <input type="radio" name="s1"> O código está correto — o filtro <code>status</code> já garante que só retorna dados do tenant
+      </label>
+      <label class="option" onclick="showFeedback('s1', false, this)">
+        <input type="radio" name="s1"> O problema é estar no Controller em vez de uma Action
+      </label>
+      <label class="option" onclick="showFeedback('s1', true, this)">
+        <input type="radio" name="s1"> <code>withoutGlobalScope</code> removeu o filtro de tenant — data leak garantido
+      </label>
+      <label class="option" onclick="showFeedback('s1', false, this)">
+        <input type="radio" name="s1"> O problema é usar <code>paginate()</code> em vez de <code>get()</code>
+      </label>
+    </div>
+    <div class="feedback" id="s1-feedback"></div>
+  </div>
+</div>
+
+<!-- Scenario 2 -->
+<div class="scenario" id="s2">
+  <div class="scenario-header">Cenário 2: Action criando registros corretamente?</div>
+  <div class="scenario-body">
+    <p>Você está revisando uma Action que cria um novo pedido dentro de um tenant. O app usa Global Scope. Analise:</p>
+    <pre><code><span class="kw">class</span> <span class="ty">CreateOrder</span>
+{
+    <span class="kw">public function</span> <span class="fn">execute</span>(<span class="ty">CreateOrderDTO</span> <span class="va">$dto</span>): <span class="ty">Order</span>
+    {
+        <span class="kw">return</span> <span class="ty">Order</span>::<span class="fn">create</span>([
+            <span class="str">'customer_id'</span> => <span class="va">$dto</span>-><span class="fn">customer_id</span>,
+            <span class="str">'total'</span> => <span class="va">$dto</span>-><span class="fn">total</span>,
+            <span class="str">'status'</span> => <span class="str">'pending'</span>,
+        ]);
+    }
+}</code></pre>
+    <p><strong>A Action está correta? O que falta?</strong></p>
+    <div class="options">
+      <label class="option" onclick="showFeedback('s2', false, this)">
+        <input type="radio" name="s2"> Está correta — o Global Scope adiciona <code>tenant_id</code> automaticamente no <code>create()</code>
+      </label>
+      <label class="option" onclick="showFeedback('s2', false, this)">
+        <input type="radio" name="s2"> Falta um <code>DB::transaction()</code> ao redor do create
+      </label>
+      <label class="option" onclick="showFeedback('s2', true, this)">
+        <input type="radio" name="s2"> O Global Scope <strong>não</strong> injeta <code>tenant_id</code> no <code>create</code> — a Action deve incluir explicitamente <code>'tenant_id' => TenantContext::id()</code>
+      </label>
+      <label class="option" onclick="showFeedback('s2', false, this)">
+        <input type="radio" name="s2"> Deveria usar <code>Order::query()->create()</code> em vez de <code>Order::create()</code>
+      </label>
+    </div>
+    <div class="feedback" id="s2-feedback"></div>
+  </div>
+</div>
+
+<!-- Scenario 3 -->
+<div class="scenario" id="s3">
+  <div class="scenario-header">Cenário 3: Relacionamento polimórfico</div>
+  <div class="scenario-body">
+    <p>Você tem um model <code>Attachment</code> polimórfico que pode pertencer a <code>Order</code> (tenantável) ou <code>Invoice</code> (tenantável). Ambas as <em>parents</em> têm <code>TenantScope</code>. O <code>Attachment</code> <strong>não</strong> tem coluna <code>tenant_id</code> própria. Analise:</p>
+    <pre><code><span class="kw">class</span> <span class="ty">Attachment</span> <span class="kw">extends</span> <span class="ty">Model</span>
+{
+    <span class="kw">public function</span> <span class="fn">attachable</span>(): <span class="ty">MorphTo</span>
+    {
+        <span class="kw">return</span> <span class="va">$this</span>-><span class="fn">morphTo</span>();
+    }
+}
+
+<span class="cm">// Query:</span>
+<span class="va">$attachments</span> = <span class="ty">Attachment</span>::<span class="fn">with</span>(<span class="str">'attachable'</span>)-><span class="fn">get</span>();</code></pre>
+    <p><strong>Há risco de data leak?</strong></p>
+    <div class="options">
+      <label class="option" onclick="showFeedback('s3', false, this)">
+        <input type="radio" name="s3"> Não — o Global Scope no <code>Order</code> e <code>Invoice</code> filtra automaticamente
+      </label>
+      <label class="option" onclick="showFeedback('s3', true, this)">
+        <input type="radio" name="s3"> Sim — <code>Attachment</code> não tem scope próprio e a query retorna attachments de <strong>qualquer</strong> tenant. O scope no parent não protege a query no child.
+      </label>
+      <label class="option" onclick="showFeedback('s3', false, this)">
+        <input type="radio" name="s3"> Sim, mas só se <code>attachable</code> não estiver no eager load
+      </label>
+      <label class="option" onclick="showFeedback('s3', false, this)">
+        <input type="radio" name="s3"> Não — isso é falso positivo, o Laravel resolve sozinho
+      </label>
+    </div>
+    <div class="feedback" id="s3-feedback"></div>
+  </div>
+</div>
+
+<!-- Scenario 4 -->
+<div class="scenario" id="s4">
+  <div class="scenario-header">Cenário 4: Job em background com tenant</div>
+  <div class="scenario-body">
+    <p>Você tem um Job que processa pedidos do <strong>Tenant A</strong>. O job é despachado de dentro de uma request do Tenant A. O Job faz queries em models tenantáveis. Analise:</p>
+    <pre><code><span class="kw">class</span> <span class="ty">ProcessOrders</span> <span class="kw">implements</span> <span class="ty">ShouldQueue</span>
+{
+    <span class="kw">public function</span> <span class="fn">handle</span>(): <span class="ty">void</span>
+    {
+        <span class="va">$orders</span> = <span class="ty">Order</span>::<span class="fn">where</span>(<span class="str">'status'</span>, <span class="str">'pending'</span>)-><span class="fn">get</span>();
+
+        <span class="kw">foreach</span> (<span class="va">$orders</span> <span class="kw">as</span> <span class="va">$order</span>) {
+            <span class="va">$order</span>-><span class="fn">process</span>();
+        }
+    }
+}</code></pre>
+    <p><strong>O que acontece com o tenant_id no contexto do Job?</strong></p>
+    <div class="options">
+      <label class="option" onclick="showFeedback('s4', false, this)">
+        <input type="radio" name="s4"> Funciona normalmente — o Job herda o tenant do contexto da request
+      </label>
+      <label class="option" onclick="showFeedback('s4', true, this)">
+        <input type="radio" name="s4"> O Global Scope vai falhar — <code>TenantContext::id()</code> retorna <code>null</code> porque não há request HTTP no worker da fila. O Job precisa serializar e restaurar o tenant_id.
+      </label>
+      <label class="option" onclick="showFeedback('s4', false, this)">
+        <input type="radio" name="s4"> O Laravel Queue automaticamente serializa o tenant
+      </label>
+      <label class="option" onclick="showFeedback('s4', false, this)">
+        <input type="radio" name="s4"> O Job não deveria existir — processamento assíncrono não funciona com multi-tenancy
+      </label>
+    </div>
+    <div class="feedback" id="s4-feedback"></div>
+  </div>
+</div>
+
+<!-- Scenario 5 -->
+<div class="scenario" id="s5">
+  <div class="scenario-header">Cenário 5: Arch test para proteger a fronteira</div>
+  <div class="scenario-body">
+    <p>Você quer escrever um arch test que <strong>proíba</strong> qualquer classe no namespace <code>App\Actions</code> de chamar <code>::withoutGlobalScopes()</code>. Selecione a assertion correta:</p>
+    <div class="options">
+      <label class="option" onclick="showFeedback('s5', false, this)">
+        <input type="radio" name="s5"> <code>arch('App\Actions')->not->toUse('withoutGlobalScopes');</code>
+      </label>
+      <label class="option" onclick="showFeedback('s5', false, this)">
+        <input type="radio" name="s5"> <code>arch('App\Actions')->not->toHaveMethod('withoutGlobalScopes');</code>
+      </label>
+      <label class="option" onclick="showFeedback('s5', true, this)">
+        <input type="radio" name="s5"> As duas acima estão erradas. <code>withoutGlobalScopes</code> é um método de instância de Model — não é uma classe ou dependência. O arch test deve verificar que models têm o scope aplicado, não proibir chamadas a um método.
+      </label>
+      <label class="option" onclick="showFeedback('s5', false, this)">
+        <input type="radio" name="s5"> <code>arch('App\Models')->not->toExtend('Illuminate\Database\Eloquent\Model')->without('TenantScope');</code>
+      </label>
+    </div>
+    <div class="feedback" id="s5-feedback"></div>
+  </div>
+</div>
+
+<hr>
+
+<h2>7. Checklist de Implementação</h2>
+
+<p>Quando for implementar multi-tenancy com <code>tenant_id</code> pela primeira vez em um projeto:</p>
+
+<ol>
+  <li><strong>Criar tabela <code>tenants</code></strong> com campos de identificação (slug, domain, name)</li>
+  <li><strong>Adicionar coluna <code>tenant_id</code></strong> em toda tabela que pertence a um tenant (foreign key para <code>tenants</code>)</li>
+  <li><strong>Criar middleware <code>ResolveTenant</code></strong> que identifica o tenant e injeta no container</li>
+  <li><strong>Criar <code>TenantContext</code></strong> como fachada estática tipada para acessar o tenant atual</li>
+  <li><strong>Criar <code>TenantScope</code></strong> implementando <code>Illuminate\Database\Eloquent\Scope</code></li>
+  <li><strong>Aplicar o scope em todos os models tenantáveis</strong> via <code>booted()</code> ou trait <code>BelongsToTenant</code></li>
+  <li><strong>Criar arch tests</strong> que verificam que models tenantáveis têm o scope (Lição 0006)</li>
+  <li><strong>Nas Actions de criação</strong>, incluir <code>'tenant_id' => TenantContext::id()</code> nos dados</li>
+  <li><strong>Nos Jobs</strong>, serializar <code>tenant_id</code> no payload e restaurar no <code>handle()</code></li>
+  <li><strong>Em comandos de console</strong>, requerer <code>--tenant=</code> ou iterar todos os tenants</li>
+  <li><strong>Em seeders de teste</strong>, criar um tenant primeiro e associar todos os dados a ele</li>
+</ol>
+
+<hr>
+
+<h2>8. Template de Prompt para IA</h2>
+
+<p>Use este prompt com seu agente de código para implementar ou revisar multi-tenancy:</p>
+
+<pre><code><span class="cm">## Tarefa</span>
+{descreva a feature}
+
+<span class="cm">## Regras de Multi-tenancy (NÃO VIOLAR)</span>
+1. Todo model tenantável DEVE usar o TenantScope via trait BelongsToTenant.
+2. NUNCA chamar ::withoutGlobalScopes() exceto em comandos de admin com --all-tenants explícito.
+3. Toda Action que cria registros DEVE incluir 'tenant_id' => TenantContext::id().
+4. Query Objects e Scopes NÃO precisam adicionar where tenant_id — o scope já faz.
+5. API Resources NÃO devem expor tenant_id na resposta.
+6. Em Form Requests, validar que tenant_id no input (se houver) pertence ao tenant atual.
+7. Em Jobs, serializar tenant_id no construtor e restaurar TenantContext no handle().
+8. Em testes, criar um tenant via factory antes de criar qualquer dado tenantável.
+
+<span class="cm">## Arch Tests esperados (a serem gerados junto)</span>
+- Models em App\Models\Tenantable\ devem usar trait BelongsToTenant
+- Nenhum Action/Service deve depender de Illuminate\Http\Request</code></pre>
+
+<hr>
+
+<div class="card accent">
+  <h3 style="margin-top:0;">📚 Para Aprofundar</h3>
+  <ul style="margin-bottom:0;">
+    <li><a href="https://laravel.com/docs/eloquent#global-scopes">Laravel Docs: Global Scopes</a> — documentação oficial do mecanismo usado na Camada 3</li>
+    <li><a href="https://spatie.be/docs/laravel-multitenancy/v3/introduction">Spatie: laravel-multitenancy</a> — pacote robusto que implementa multi-tenancy com DB por tenant (e single DB também)</li>
+    <li><a href="https://tenancyforlaravel.com/docs/v3/">Stancl: Tenancy for Laravel</a> — pacote completo com suporte a múltiplas estratégias, identificação por domínio e eventos de ciclo de vida do tenant</li>
+    <li><a href="https://pestphp.com/docs/arch-testing">Pest Arch: Documentação Oficial</a> — referência de assertions para a Camada 4</li>
+  </ul>
+</div>
+
+<div class="card" style="margin-top:2rem; background:#f0f9ff; border-left:4px solid #0ea5e9;">
+  <strong>💬 Dúvidas?</strong> O agente é seu professor. Pergunte sobre qualquer conceito que não ficou claro, peça para revisar um cenário específico, ou solicite um exemplo adaptado ao seu contexto real de projeto. Esta lição é o ponto de partida — a sabedoria vem da prática.
+</div>
+
+<hr>
+
+<p style="text-align:center; color:var(--muted); font-size:0.85rem; margin-top:2rem;">
+  Lição 0008 · Referência: <code>reference/0009-multi-tenancy-cheat-sheet.html</code> · Próximo: Lição 0009 (a definir)
+</p>
+
+<script>
+function showFeedback(id, correct, el) {
+  const fb = document.getElementById(id + '-feedback');
+  const scenario = document.getElementById(id);
+
+  // Reset all options in this scenario
+  scenario.querySelectorAll('.option').forEach(o => o.style.background = '');
+  scenario.querySelectorAll('.feedback').forEach(f => {
+    f.className = 'feedback';
+    f.style.display = 'none';
+  });
+
+  // Highlight selected
+  el.style.background = correct ? 'var(--success-light)' : 'var(--danger-light)';
+
+  // Show feedback
+  fb.style.display = 'block';
+  fb.className = correct ? 'feedback correct' : 'feedback wrong';
+
+  if (id === 's1') {
+    if (correct) {
+      fb.innerHTML = '<strong>✅ Correto!</strong> <code>withoutGlobalScope(TenantScope::class)</code> remove exatamente o filtro de segurança. Essa query retorna pedidos de <strong>todos os tenants</strong>. O fato de estar no Controller é ruim (viola separação de camadas), mas o data leak é o problema <em>grave</em>. Se a intenção era um painel admin global, o código deveria ser explícito: extrair para uma Action <code>ListAllTenantsOrders</code> com nome que deixe claro que atravessa tenants.';
+    } else {
+      fb.innerHTML = '<strong>❌ Incorreto.</strong> O comando <code>withoutGlobalScope(TenantScope::class)</code> remove o filtro <code>WHERE tenant_id = ?</code> de <strong>todas</strong> as queries seguintes. Isso expõe dados de todos os tenants. É a violação mais grave possível na fronteira de segurança.';
+    }
+  } else if (id === 's2') {
+    if (correct) {
+      fb.innerHTML = '<strong>✅ Correto!</strong> Global Scopes no Laravel se aplicam a <strong>queries</strong> (SELECT, UPDATE, DELETE), mas o <code>create()</code> é um INSERT — o scope não injeta <code>tenant_id</code> automaticamente no array de atributos. Você precisa incluir explicitamente. Uma trait <code>BelongsToTenant</code> pode facilitar isso com um boot que faz <code>static::creating(fn ($model) => $model->tenant_id ??= TenantContext::id())</code>.';
+    } else {
+      fb.innerHTML = '<strong>❌ Incorreto.</strong> Global Scopes afetam <strong>queries</strong> (cláusulas WHERE em SELECT/UPDATE/DELETE), não o array de atributos passado para <code>create()</code> ou <code>fill()</code>. Para INSERTs, o <code>tenant_id</code> precisa ser passado explicitamente ou injetado via event <code>creating</code> no model.';
+    }
+  } else if (id === 's3') {
+    if (correct) {
+      fb.innerHTML = '<strong>✅ Correto!</strong> O <code>TenantScope</code> no <code>Order</code> e <code>Invoice</code> só se aplica quando você querya <strong>esses models diretamente</strong>. Ao fazer <code>Attachment::with(\'attachable\')->get()</code>, a query principal é sobre <code>Attachment</code> (sem scope), e o eager load carrega os parents — mas o scope nos parents <strong>não</strong> filtra quais <code>Attachment</code>s foram retornados. Soluções: (a) adicionar <code>tenant_id</code> na tabela <code>attachments</code> e aplicar scope lá também; (b) usar <code>whereHasMorph</code> com restrição de tenant; (c) nunca queryar models polimórficos sem uma restrição adicional.';
+    } else {
+      fb.innerHTML = '<strong>❌ Incorreto.</strong> O scope está nos models <code>Order</code> e <code>Invoice</code>, mas a query principal é <code>Attachment::with(\'attachable\')</code>. O scope nos parents filtra o eager load (se o parent não for do tenant, o eager load retorna null para aquele attachment) — mas os <strong>attachments em si</strong> não são filtrados. Você ainda vê attachments de outros tenants, só que sem o parent carregado. É um data leak parcial mas real.';
+    }
+  } else if (id === 's4') {
+    if (correct) {
+      fb.innerHTML = '<strong>✅ Correto!</strong> Jobs rodam em um processo worker separado — não têm acesso à request HTTP, sessão, ou ao container populado pelo middleware. O <code>TenantContext::id()</code> retorna <code>null</code> e o scope não filtra nada (ou pior, filtra por <code>tenant_id = NULL</code>). Solução: serializar o <code>tenant_id</code> no construtor do Job e restaurá-lo no <code>handle()</code>: <code>app()->instance(Tenant::class, Tenant::find($this->tenantId))</code>.';
+    } else {
+      fb.innerHTML = '<strong>❌ Incorreto.</strong> O container do Laravel é reiniciado para cada Job no worker da fila. O <code>app(Tenant::class)</code> que o middleware injetou durante a request HTTP <strong>não existe mais</strong>. Você precisa serializar o tenant_id explicitamente no payload do Job.';
+    }
+  } else if (id === 's5') {
+    if (correct) {
+      fb.innerHTML = '<strong>✅ Correto!</strong> <code>withoutGlobalScopes()</code> é um método de <code>Eloquent\Builder</code>, não uma classe que você importa. Arch tests do Pest verificam <strong>dependências entre namespaces/classes</strong> e <strong>estrutura de classes</strong> (métodos, traits, interfaces). Eles não analisam chamadas de método em runtime. A proteção correta para essa camada é: (1) arch test que verifica que models têm <code>BelongsToTenant</code> trait; (2) convenção de que <code>withoutGlobalScopes()</code> só aparece em comandos de console com flag <code>--all-tenants</code>; (3) revisão de código (CAFE da Lição 0007) para pegar usos indevidos.';
+    } else {
+      fb.innerHTML = '<strong>❌ Incorreto.</strong> Pest Arch tests operam em nível de <strong>dependências de classes</strong> e <strong>estrutura</strong> (traits, interfaces, herança, métodos). Eles não fazem análise estática de chamadas de método dentro do corpo das funções. <code>withoutGlobalScopes</code> não é uma classe — é um método. Você não pode proibi-lo com <code>not->toUse()</code>.';
+    }
+  }
+}
+</script>
+
+</body>
+</html>

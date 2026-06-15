@@ -1,0 +1,1101 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lição 0009 — Jobs e Filas: trabalho assíncrono na arquitetura</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #7c3aed;
+      --accent-soft: #ede9fe;
+      --accent-dark: #5b21b6;
+      --good: #047857;
+      --good-bg: #ecfdf5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+      --code: #111827;
+
+      --pill-action: #fce7f3;
+      --pill-service: #d1fae5;
+      --pill-job: #ede9fe;
+      --pill-model: #dbeafe;
+      --pill-http: #f1f5f9;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at top right, #ede9fe 0, transparent 36rem), var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* ── Header ── */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #4c1d95 50%, #7c3aed 100%);
+      color: white;
+      border-radius: 28px;
+      padding: 40px 36px;
+      margin-bottom: 32px;
+      box-shadow: 0 24px 80px rgba(15, 23, 42, 0.18);
+    }
+    .hero .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      font-size: .78rem;
+      font-weight: 800;
+      color: #c4b5fd;
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      font-size: clamp(1.8rem, 4.5vw, 3rem);
+      line-height: 1.14;
+      margin-bottom: 14px;
+    }
+    .hero p { color: #ede9fe; max-width: 680px; font-size: 1.06rem; }
+
+    /* ── Cards ── */
+    .card {
+      background: rgba(255, 255, 255, .94);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 12px 40px rgba(15, 23, 42, .06);
+    }
+    .card h2 {
+      font-size: 1.35rem;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .card h2 .emoji { font-size: 1.5rem; }
+    .card h3 {
+      font-size: 1.1rem;
+      margin: 20px 0 10px;
+      color: var(--ink);
+    }
+    .card p { margin-bottom: 12px; color: var(--muted); }
+    .card ul, .card ol { margin: 0 0 16px 24px; color: var(--muted); }
+    .card li { margin-bottom: 6px; }
+
+    /* ── Pills ── */
+    .pill {
+      display: inline-block;
+      font-size: .78rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 99px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .pill-action { background: var(--pill-action); color: #9d174d; }
+    .pill-service { background: var(--pill-service); color: #065f46; }
+    .pill-job { background: var(--pill-job); color: #5b21b6; }
+    .pill-model { background: var(--pill-model); color: #1e40af; }
+    .pill-http { background: var(--pill-http); color: #334155; }
+
+    .badge {
+      display: inline-block;
+      font-size: .74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+      text-transform: uppercase;
+    }
+    .badge-action { background: #fce7f3; color: #9d174d; }
+    .badge-service { background: #d1fae5; color: #065f46; }
+    .badge-job { background: #ede9fe; color: #5b21b6; }
+
+    /* ── Code ── */
+    pre {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 18px 22px;
+      border-radius: 16px;
+      font-size: .84rem;
+      font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
+      line-height: 1.55;
+      overflow-x: auto;
+      margin-bottom: 16px;
+    }
+    pre .kw { color: #c084fc; }
+    pre .fn { color: #60a5fa; }
+    pre .str { color: #fbbf24; }
+    pre .cmt { color: #64748b; font-style: italic; }
+    pre .var { color: #fde68a; }
+    pre .cls { color: #22d3ee; }
+
+    code.inline {
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: .85rem;
+      font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
+    }
+
+    /* ── Tables ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .88rem;
+      margin-bottom: 12px;
+    }
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border-bottom: 2px solid var(--line);
+      font-weight: 700;
+      color: var(--ink);
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      vertical-align: top;
+    }
+
+    /* ── Decision Tree ── */
+    .decision-tree {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 24px;
+      margin: 16px 0;
+      font-size: .88rem;
+    }
+    .decision-tree .node {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 16px;
+      margin: 8px 0 8px 24px;
+      display: inline-block;
+    }
+    .decision-tree .root {
+      margin-left: 0;
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 700;
+    }
+    .decision-tree .sync { border-left: 3px solid #ec4899; }
+    .decision-tree .async { border-left: 3px solid #7c3aed; }
+
+    /* ── Scenarios ── */
+    .scenario {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px 24px;
+      margin: 18px 0;
+      background: #fafafa;
+    }
+    .scenario h3 {
+      margin-top: 0;
+      font-size: 1.05rem;
+      color: var(--ink);
+    }
+    .scenario .code-snippet {
+      margin: 12px 0;
+    }
+    .scenario .ask {
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+    .scenario label {
+      display: block;
+      padding: 8px 12px;
+      margin: 4px 0;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: .89rem;
+      color: var(--muted);
+      background: white;
+      border: 1px solid transparent;
+      transition: background .12s, border-color .12s;
+    }
+    .scenario label:hover { background: #f1f5f9; border-color: var(--line); }
+    .scenario input { margin-right: 8px; accent-color: var(--accent); }
+
+    .btn {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 8px 20px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: .88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .btn:hover { background: var(--accent-dark); }
+
+    .reveal {
+      display: none;
+      margin-top: 12px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      font-size: .89rem;
+      line-height: 1.55;
+    }
+    .reveal.show { display: block; }
+    .reveal.correct { background: var(--good-bg); color: var(--good); border: 1px solid #a7f3d0; }
+    .reveal.incorrect { background: var(--bad-bg); color: var(--bad); border: 1px solid #fecaca; }
+
+    /* ── Note callout ── */
+    .note {
+      background: #fef9c3;
+      border: 1px solid #fde68a;
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: .89rem;
+      color: #854d0e;
+      margin-bottom: 16px;
+    }
+    .note strong { color: #713f12; }
+
+    /* ── Checklist ── */
+    .checklist {
+      list-style: none;
+      margin-left: 0 !important;
+    }
+    .checklist li {
+      padding: 6px 0 6px 28px;
+      position: relative;
+      color: var(--muted);
+      font-size: .89rem;
+    }
+    .checklist li::before {
+      content: "☐";
+      position: absolute;
+      left: 0;
+      color: var(--line);
+      font-size: 1rem;
+    }
+    .checklist li.done { color: var(--good); }
+    .checklist li.done::before { content: "☑"; color: var(--good); }
+
+    /* ── Layer diagram ── */
+    .layer-diagram {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 16px 0;
+    }
+    .layer-diagram .layer {
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: .86rem;
+      font-weight: 600;
+      text-align: center;
+      border: 1px solid transparent;
+    }
+    .layer-http { background: var(--pill-http); color: #334155; }
+    .layer-action { background: var(--pill-action); color: #9d174d; }
+    .layer-service { background: var(--pill-service); color: #065f46; }
+    .layer-job { background: var(--pill-job); color: #5b21b6; border: 2px dashed #7c3aed; }
+    .layer-bg { background: #1e293b; color: #94a3b8; font-size: .8rem; }
+
+    /* ── Footer ── */
+    .footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: .82rem;
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+    .footer a { color: var(--accent); }
+  </style>
+</head>
+<body>
+<main>
+
+  <!-- ═══════════ HERO ═══════════ -->
+  <header class="hero">
+    <div class="eyebrow">Lição 0009</div>
+    <h1>Jobs e Filas: trabalho assíncrono na arquitetura</h1>
+    <p>
+      Quando extrair uma operação para um Job, onde dispatchar, como estruturar
+      o construtor para serialização segura, e como testar sem subir fila real.
+    </p>
+  </header>
+
+  <!-- ═══════════ CONTEXT ═══════════ -->
+  <article class="card">
+    <h2><span class="emoji">🧭</span> Onde estamos na jornada</h2>
+    <p>
+      Você já sabe projetar uma feature vertical completa — Controller → FormRequest → DTO →
+      Action → Service → Model/VO → Resource → Inertia Page. Sabe também proteger essa
+      arquitetura com testes arch e revisar código de IA com o método CAFE.
+    </p>
+    <p>
+      O que está <strong>faltando</strong>: o <span class="pill pill-job">Job</span> apareceu no diagrama
+      da feature vertical (Lição 0005), foi mencionado como "trabalho assíncrono" na distinção
+      Action vs Service (Lição 0003), e foi sinalizado como ponto de atenção para serialização
+      de tenant na lição de multi-tenancy (0008). Mas a pergunta arquitetural central
+      <strong>não foi respondida</strong>:
+    </p>
+    <div class="note">
+      <strong>"Tenho essa lógica — ela deve rodar síncrona em uma Action ou assíncrona em um Job?"</strong><br>
+      Essa é a pergunta que esta lição responde.
+    </div>
+  </article>
+
+  <!-- ═══════════ 1. DECISION TREE ═══════════ -->
+  <article class="card">
+    <h2><span class="emoji">🌳</span> 1. Decision Tree: Síncrono (Action) ou Assíncrono (Job)?</h2>
+    <p>
+      Nem tudo que é "lento" precisa de fila. Nem tudo que é "rápido" pode ficar síncrono.
+      A decisão passa por 4 perguntas — e a ordem importa:
+    </p>
+
+    <div class="decision-tree">
+      <div class="node root">
+        ⚡ Operação identificada — onde executar?
+      </div>
+
+      <div class="node sync">
+        <strong>P1: O resultado é necessário para o HTTP response?</strong><br>
+        <small>Sim → <span class="pill pill-action">Action</span> síncrona. O usuário precisa ver isso.</small>
+      </div>
+
+      <div class="node sync">
+        <strong>P2: Precisa de atomicidade com a operação principal?</strong><br>
+        <small>Sim → <span class="pill pill-action">Action</span> síncrona (ou listener pós-commit). Se falhar em parte, o todo falha.</small>
+      </div>
+
+      <div class="node async">
+        <strong>P3: Precisa de retry automático em caso de falha?</strong><br>
+        <small>Sim → <span class="pill pill-job">Job</span>. Filas têm retry nativo com backoff exponencial.</small>
+      </div>
+
+      <div class="node async">
+        <strong>P4: O tempo de execução é imprevisível ou > 2s?</strong><br>
+        <small>Sim → <span class="pill pill-job">Job</span>. Não bloqueie o usuário em algo que pode demorar. | Não → <span class="pill pill-action">Action</span>. Se é rápido e determinístico, fila é overengineering.</small>
+      </div>
+
+      <!-- Special case: defer() -->
+      <div class="node" style="border-left: 3px solid #f59e0b; margin-top: 12px; background: #fffbeb;">
+        <strong>⚠️ Caso especial — fire-and-forget trivial</strong><br>
+        <small>Logs, analytics, page views... use <code class="inline">defer()</code> em vez de Job. Roda após o response, sem overhead de fila.<br>
+        <a href="https://laravel.com/docs/helpers#deferred-functions" target="_blank">Laravel Docs: defer()</a></small>
+      </div>
+    </div>
+
+    <h3>Exemplos concretos</h3>
+    <table>
+      <thead>
+        <tr><th>Operação</th><th>P1 (resposta?)</th><th>P2 (atomicidade?)</th><th>P3 (retry?)</th><th>P4 (lento?)</th><th>Decisão</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Enviar e-mail de boas-vindas</td>
+          <td>❌</td><td>❌</td><td>✅</td><td>✅</td>
+          <td><span class="pill pill-job">Job</span></td>
+        </tr>
+        <tr>
+          <td>Gerar thumbnail de imagem</td>
+          <td>❌</td><td>❌</td><td>✅</td><td>✅</td>
+          <td><span class="pill pill-job">Job</span></td>
+        </tr>
+        <tr>
+          <td>Sincronizar com ERP externo</td>
+          <td>❌</td><td>❌</td><td>✅</td><td>✅</td>
+          <td><span class="pill pill-job">Job</span></td>
+        </tr>
+        <tr>
+          <td>Calcular total do pedido</td>
+          <td>✅</td><td>✅</td><td>❌</td><td>❌</td>
+          <td><span class="pill pill-action">Action</span></td>
+        </tr>
+        <tr>
+          <td>Reservar estoque</td>
+          <td>✅</td><td>✅</td><td>❌</td><td>❌</td>
+          <td><span class="pill pill-action">Action</span></td>
+        </tr>
+        <tr>
+          <td>Processar pagamento</td>
+          <td>✅</td><td>✅</td><td>⚠️</td><td>⚠️</td>
+          <td><span class="pill pill-action">Action</span> + <span class="pill pill-job">Job</span> p/ reconciliação</td>
+        </tr>
+        <tr>
+          <td>Registrar page view</td>
+          <td>❌</td><td>❌</td><td>❌</td><td>❌</td>
+          <td><code class="inline">defer()</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p class="note"><strong>Regra de ouro:</strong> se o usuário está esperando a resposta, é Action. Se o usuário já recebeu a resposta e o trabalho pode acontecer depois, é Job.</p>
+  </article>
+
+  <!-- ═══════════ 2. LAYER HIERARCHY ═══════════ -->
+  <article class="card">
+    <h2><span class="emoji">🏗️</span> 2. Onde o Job se encaixa na hierarquia de camadas</h2>
+    <p>
+      O Job <strong>não substitui</strong> a Action nem o Service. Ele é um <em>mecanismo de transporte</em> —
+      empacota a lógica para execução em background. A lógica de negócio continua onde sempre esteve:
+    </p>
+
+    <div class="layer-diagram">
+      <div class="layer layer-http">Controller — ponto de entrada HTTP</div>
+      <div class="layer layer-action">Action — orquestra o caso de uso; decide SE e QUANDO dispatchar</div>
+      <div class="layer layer-service">Service — capacidade técnica; é chamado DENTRO do Job</div>
+      <div class="layer layer-job">Job — transporte assíncrono; recebe IDs, carrega models, chama Service</div>
+      <div class="layer layer-bg">Queue Worker — processo de fundo que executa o Job</div>
+    </div>
+
+    <p style="margin-top:16px;"><strong>O Job NÃO deve:</strong></p>
+    <ul>
+      <li>Conter regras de negócio — delegue para Actions e Services</li>
+      <li>Ser dispatchado direto do Controller sem passar pela Action (perde rastreabilidade)</li>
+      <li>Substituir a Action — um Job não é "uma Action assíncrona"; é um <em>veículo</em> para rodar lógica em background</li>
+    </ul>
+
+    <h3>Padrão correto: Action decide, Job transporta</h3>
+<pre><span class="cmt">// ✅ Action orquestra e dispatcha</span>
+<span class="kw">final readonly class</span> <span class="cls">CreateOrderAction</span>
+{
+    <span class="kw">public function</span> <span class="fn">execute</span>(<span class="cls">CreateOrderDTO</span> <span class="var">$dto</span>): <span class="cls">Order</span>
+    {
+        <span class="var">$order</span> = <span class="cls">Order</span>::create([...]);
+
+        <span class="cmt">// Ação síncrona — necessária para o response</span>
+        <span class="var">$this</span>->inventory->reserve(<span class="var">$order</span>);
+
+        <span class="cmt">// Ações assíncronas — o usuário não precisa esperar</span>
+        <span class="cls">SendOrderConfirmation</span>::dispatch(<span class="var">$order</span>->id);
+        <span class="cls">SyncOrderToErp</span>::dispatch(<span class="var">$order</span>->id);
+
+        <span class="kw">return</span> <span class="var">$order</span>;
+    }
+}</pre>
+
+<pre><span class="cmt">// ❌ Controller dispatchando direto — perde a orquestração</span>
+<span class="kw">class</span> <span class="cls">OrderController</span>
+{
+    <span class="kw">public function</span> <span class="fn">store</span>(<span class="cls">StoreOrderRequest</span> <span class="var">$request</span>)
+    {
+        <span class="var">$order</span> = <span class="cls">Order</span>::create(...);
+        <span class="cls">SendOrderConfirmation</span>::dispatch(<span class="var">$order</span>->id); <span class="cmt">// 😬 quem decide?</span>
+        <span class="kw">return</span> <span class="var">$order</span>;
+    }
+}</pre>
+  </article>
+
+  <!-- ═══════════ 3. JOB ANATOMY ═══════════ -->
+  <article class="card">
+    <h2><span class="emoji">🧬</span> 3. Anatomia de um Job bem estruturado</h2>
+
+    <h3>3.1 O construtor: só IDs e primitivos</h3>
+    <p>
+      Quando um Job é dispatchado, ele é <strong>serializado</strong> (JSON) e salvo no driver da fila
+      (database, Redis, SQS). Na hora de executar, é <strong>desserializado</strong>. Isso significa:
+    </p>
+
+    <div class="note">
+      <strong>Nunca passe um Model Eloquent no construtor do Job.</strong><br>
+      Passe apenas o ID e carregue o model no <code class="inline">handle()</code>. Models podem ter estado
+      interno (relations carregadas, atributos modificados) que não sobrevivem à serialização.
+      Além disso, se o model for deletado entre o dispatch e o handle, o Job falha de forma obscura.
+    </div>
+
+<pre><span class="cmt">// ✅ Correto — só ID no construtor</span>
+<span class="kw">class</span> <span class="cls">SendOrderConfirmation</span> <span class="kw">implements</span> <span class="cls">ShouldQueue</span>
+{
+    <span class="kw">public function</span> <span class="fn">__construct</span>(
+        <span class="kw">private readonly int</span> <span class="var">$orderId</span>,
+    ) {}
+
+    <span class="kw">public function</span> <span class="fn">handle</span>(<span class="cls">MailService</span> <span class="var">$mail</span>): <span class="kw">void</span>
+    {
+        <span class="var">$order</span> = <span class="cls">Order</span>::findOrFail(<span class="var">$this</span>->orderId);
+        <span class="cmt">// ... lógica que usa $order</span>
+    }
+}</pre>
+
+<pre><span class="cmt">// ❌ Errado — Model no construtor</span>
+<span class="kw">class</span> <span class="cls">SendOrderConfirmation</span> <span class="kw">implements</span> <span class="cls">ShouldQueue</span>
+{
+    <span class="kw">public function</span> <span class="fn">__construct</span>(
+        <span class="kw">private</span> <span class="cls">Order</span> <span class="var">$order</span>, <span class="cmt">// ⚠️ serializa o model inteiro</span>
+    ) {}
+}</pre>
+
+    <p style="margin-top:12px;">
+      <strong>Exceção:</strong> se o model usa <code class="inline">SerializesModels</code> trait (padrão no Laravel),
+      o framework serializa só o ID e reidrata automaticamente. Mas isso cria <strong>dependência invisível</strong>
+      da trait e esconde que o Job depende de um model que pode não existir mais. Prefira ser explícito com IDs.
+    </p>
+
+    <h3>3.2 O handle(): lógica delegada, não inline</h3>
+    <p>
+      O método <code class="inline">handle()</code> é o ponto de entrada do Job. Ele deve ser
+      <strong>fino</strong> — carregar dados do construtor, injetar dependências, e delegar.
+    </p>
+
+<pre><span class="cmt">// ✅ handle() fino — delega para Service</span>
+<span class="kw">public function</span> <span class="fn">handle</span>(<span class="cls">MailService</span> <span class="var">$mail</span>, <span class="cls">AuditLogger</span> <span class="var">$audit</span>): <span class="kw">void</span>
+{
+    <span class="var">$order</span> = <span class="cls">Order</span>::findOrFail(<span class="var">$this</span>->orderId);
+    <span class="var">$mail</span>->sendOrderConfirmation(<span class="var">$order</span>);
+    <span class="var">$audit</span>->log(<span class="str">'order_confirmation_sent'</span>, <span class="var">$order</span>);
+}</pre>
+
+<pre><span class="cmt">// ❌ handle() gordo — lógica de negócio inline</span>
+<span class="kw">public function</span> <span class="fn">handle</span>(): <span class="kw">void</span>
+{
+    <span class="var">$order</span> = <span class="cls">Order</span>::findOrFail(<span class="var">$this</span>->orderId);
+    <span class="var">$template</span> = <span class="var">$order</span>->total > 1000
+        ? <span class="str">'emails.vip-confirmation'</span>
+        : <span class="str">'emails.confirmation'</span>;    <span class="cmt">// regra de negócio no Job 😬</span>
+    <span class="cls">Mail</span>::to(<span class="var">$order</span>->user)->send(<span class="kw">new</span> <span class="cls">OrderConfirmed</span>(<span class="var">$order</span>, <span class="var">$template</span>));
+}</pre>
+
+    <h3>3.3 Propriedades essenciais</h3>
+    <table>
+      <thead><tr><th>Propriedade</th><th>O que faz</th><th>Quando usar</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code class="inline">$tries</code></td>
+          <td>Número máximo de tentativas</td>
+          <td>Sempre defina. Default é 1 — defina ≥ 3 para Jobs que chamam APIs externas.</td>
+        </tr>
+        <tr>
+          <td><code class="inline">$backoff</code></td>
+          <td>Array de segundos entre retries</td>
+          <td>APIs externas: <code class="inline">[1, 5, 10]</code> evita martelar o serviço.</td>
+        </tr>
+        <tr>
+          <td><code class="inline">$timeout</code></td>
+          <td>Tempo máximo de execução (segundos)</td>
+          <td>Operações longas. <code class="inline">retry_after</code> da fila deve ser MAIOR que <code class="inline">$timeout</code>.</td>
+        </tr>
+        <tr>
+          <td><code class="inline">$maxExceptions</code></td>
+          <td>Máximo de exceções antes de falhar</td>
+          <td>Use em vez de <code class="inline">$tries</code> quando releases manuais não contam como tentativa.</td>
+        </tr>
+        <tr>
+          <td><code class="inline">$deleteWhenMissingModels</code></td>
+          <td>Descarta o Job se o model não existir</td>
+          <td><code class="inline">true</code> quando usa <code class="inline">SerializesModels</code>. Evita falha fantasma.</td>
+        </tr>
+      </tbody>
+    </table>
+  </article>
+
+  <!-- ═══════════ 4. DISPATCH PATTERNS ═══════════ -->
+  <article class="card">
+    <h2><span class="emoji">📬</span> 4. Onde dispatchar: 3 padrões</h2>
+
+    <h3>Padrão A — Dispatch da Action (recomendado)</h3>
+    <p>
+      A Action orquestra o caso de uso e decide quais Jobs disparar. É o ponto central
+      de decisão — se você quiser saber "quais side effects essa feature tem?", abre a Action.
+    </p>
+<pre><span class="kw">final readonly class</span> <span class="cls">CancelOrderAction</span>
+{
+    <span class="kw">public function</span> <span class="fn">execute</span>(<span class="cls">CancelOrderDTO</span> <span class="var">$dto</span>): <span class="cls">Order</span>
+    {
+        <span class="var">$order</span>->cancel();
+        <span class="var">$this</span>->inventory->release(<span class="var">$order</span>);           <span class="cmt">// síncrono</span>
+        <span class="cls">SendCancellationEmail</span>::dispatch(<span class="var">$order</span>->id);  <span class="cmt">// assíncrono</span>
+        <span class="cls">RefundPayment</span>::dispatch(<span class="var">$order</span>->id);          <span class="cmt">// assíncrono</span>
+        <span class="kw">return</span> <span class="var">$order</span>;
+    }
+}</pre>
+
+    <h3>Padrão B — Dispatch de um Listener (event-driven)</h3>
+    <p>
+      Use quando o Job é um side effect que <strong>não pertence a um caso de uso específico</strong>.
+      Ex: "sempre que um pedido for criado, sincronize com o ERP" — nenhuma Action deveria
+      saber disso.
+    </p>
+<pre><span class="cmt">// Event</span>
+<span class="kw">class</span> <span class="cls">OrderCreated</span> { ... }
+
+<span class="cmt">// Listener que dispatcha o Job</span>
+<span class="kw">class</span> <span class="cls">SyncOrderToErpListener</span>
+{
+    <span class="kw">public function</span> <span class="fn">handle</span>(<span class="cls">OrderCreated</span> <span class="var">$event</span>): <span class="kw">void</span>
+    {
+        <span class="cls">SyncOrderToErp</span>::dispatch(<span class="var">$event</span>->orderId);
+    }
+}</pre>
+
+    <h3>Padrão C — Dispatch do Controller (use com critério)</h3>
+    <p>
+      Só use quando a operação é <strong>puramente infraestrutural</strong> e não tem lógica de negócio
+      associada — logs, analytics, tracking. E mesmo assim, prefira <code class="inline">defer()</code>.
+    </p>
+<pre><span class="cmt">// Aceitável — tracking não é caso de uso</span>
+<span class="kw">public function</span> <span class="fn">show</span>(<span class="cls">Product</span> <span class="var">$product</span>)
+{
+    <span class="kw">defer</span>(<span class="kw">fn</span> () => <span class="cls">ProductView</span>::create([<span class="str">'product_id'</span> => <span class="var">$product</span>->id]));
+    <span class="kw">return</span> <span class="cls">Inertia</span>::render(<span class="str">'Product/Show'</span>, [...]);    <span class="cmt">// bem melhor que um Job!</span>
+}</pre>
+  </article>
+
+  <!-- ═══════════ 5. TESTING ═══════════ -->
+  <article class="card">
+    <h2><span class="emoji">🧪</span> 5. Testando Jobs</h2>
+
+    <h3>5.1 Teste de dispatch — "o Job foi enviado?"</h3>
+    <p>
+      Use <code class="inline">Bus::fake()</code> para interceptar dispatches sem executar.
+      Sempre chame <strong>depois</strong> de criar os dados de setup (factories).
+    </p>
+<pre><span class="cmt">// ✅ Assert que o Job foi dispatchado</span>
+<span class="cls">Bus</span>::fake();
+
+<span class="var">$this</span>->post(route(<span class="str">'orders.store'</span>), [...])
+    ->assertRedirect();
+
+<span class="cls">Bus</span>::assertDispatched(<span class="cls">SendOrderConfirmation</span>::<span class="kw">class</span>);
+<span class="cls">Bus</span>::assertDispatched(<span class="cls">SyncOrderToErp</span>::<span class="kw">class</span>, <span class="kw">fn</span> (<span class="cls">SyncOrderToErp</span> <span class="var">$job</span>) =>
+    <span class="var">$job</span>->orderId === <span class="var">$order</span>->id
+);</pre>
+
+    <h3>5.2 Teste de execução — "o Job faz o que deveria?"</h3>
+    <p>
+      Teste a <strong>lógica interna</strong> do Job chamando <code class="inline">handle()</code> diretamente
+      (sem fila). É um teste de unidade — rápido e determinístico. Não precisa de <code class="inline">Bus::fake()</code>.
+    </p>
+<pre><span class="var">$order</span> = <span class="cls">Order</span>::factory()->create();
+
+<span class="var">$job</span> = <span class="kw">new</span> <span class="cls">SendOrderConfirmation</span>(<span class="var">$order</span>->id);
+<span class="var">$job</span>->handle(<span class="var">$this</span>->app->make(<span class="cls">MailService</span>::<span class="kw">class</span>));
+
+<span class="cmt">// Assert side effects</span>
+<span class="var">$this</span>->assertDatabaseHas(<span class="str">'audit_logs'</span>, [
+    <span class="str">'action'</span> => <span class="str">'order_confirmation_sent'</span>,
+    <span class="str">'subject_id'</span> => <span class="var">$order</span>->id,
+]);</pre>
+
+    <h3>5.3 Teste de falha — "o Job lida com erros?"</h3>
+<pre><span class="var">$job</span> = <span class="kw">new</span> <span class="cls">SyncOrderToErp</span>(<span class="var">$order</span>->id);
+
+<span class="kw">try</span> {
+    <span class="var">$job</span>->handle(<span class="var">$erpService</span>);
+    <span class="var">$this</span>->fail(<span class="str">'Expected exception not thrown'</span>);
+} <span class="kw">catch</span> (<span class="cls">ErpUnavailableException</span> <span class="var">$e</span>) {
+    <span class="cmt">// O Job deve lançar a exceção para o worker retentar</span>
+    <span class="var">$this</span>->assertStringContainsString(<span class="str">'ERP'</span>, <span class="var">$e</span>->getMessage());
+}</pre>
+
+    <p class="note">
+      <strong>Resumo de testing:</strong><br>
+      1. <code class="inline">Bus::fake()</code> → "a Action dispatchou o Job certo?"<br>
+      2. <code class="inline">$job->handle(...)</code> → "o Job faz o que deveria?"<br>
+      3. <code class="inline">$job->failed($e)</code> → "o Job registra falha corretamente?"
+    </p>
+  </article>
+
+  <!-- ═══════════ 6. SCENARIOS ═══════════ -->
+  <article class="card">
+    <h2><span class="emoji">🎯</span> 6. Pratique: 5 cenários de decisão</h2>
+    <p>Para cada cenário, escolha a melhor abordagem e clique em <strong>Verificar</strong>.</p>
+
+    <!-- Scenario 1 -->
+    <div class="scenario" id="scenario1">
+      <h3>Cenário A — "Gerar relatório fiscal e enviar por e-mail"</h3>
+      <div class="code-snippet"><pre>// O controller de backoffice recebe uma requisição POST para gerar
+// um relatório fiscal do mês. O processo:
+// 1. Agrega dados de vendas, impostos e notas fiscais (consulta pesada)
+// 2. Gera um PDF de 40 páginas
+// 3. Envia por e-mail para o contador
+// 4. Registra no audit log
+// O usuário NÃO precisa esperar o PDF ficar pronto — ele vê uma
+// mensagem "Relatório sendo gerado, você receberá por e-mail".</pre></div>
+      <p class="ask">Onde a orquestração desses passos deve morar?</p>
+      <label><input type="radio" name="s1" value="action-job" /> <span class="pill pill-action">Action</span> síncrona que dispatcha um <span class="pill pill-job">Job</span> para o trabalho pesado</label>
+      <label><input type="radio" name="s1" value="job-only" /> Só um <span class="pill pill-job">Job</span> — o Controller dispatcha direto</label>
+      <label><input type="radio" name="s1" value="action-only" /> Só uma <span class="pill pill-action">Action</span> síncrona — o usuário espera</label>
+      <button class="btn" onclick="check('s1', 'action-job', 's1-feedback')">Verificar</button>
+      <div id="s1-feedback" class="reveal"></div>
+    </div>
+
+    <!-- Scenario 2 -->
+    <div class="scenario" id="scenario2">
+      <h3>Cenário B — Bug: Model no construtor</h3>
+      <div class="code-snippet"><pre>class NotifyTeamAboutNewMember implements ShouldQueue
+{
+    public function __construct(
+        private Workspace $workspace,
+        private User $newMember,
+    ) {}
+
+    public function handle(SlackNotifier $slack): void
+    {
+        $slack->notifyChannel(
+            $this->workspace->slack_channel,
+            "{$this->newMember->name} joined {$this->workspace->name}"
+        );
+    }
+}</pre></div>
+      <p class="ask">Qual o problema com esse Job e como corrigir?</p>
+      <label><input type="radio" name="s2" value="ok" /> Está correto — o Laravel usa <code class="inline">SerializesModels</code> automaticamente</label>
+      <label><input type="radio" name="s2" value="ids" /> Passar apenas IDs no construtor e carregar os models no <code class="inline">handle()</code></label>
+      <label><input type="radio" name="s2" value="dto" /> Criar um DTO e passar no construtor em vez dos models</label>
+      <button class="btn" onclick="check('s2', 'ids', 's2-feedback')">Verificar</button>
+      <div id="s2-feedback" class="reveal"></div>
+    </div>
+
+    <!-- Scenario 3 -->
+    <div class="scenario" id="scenario3">
+      <h3>Cenário C — Onde dispatchar?</h3>
+      <div class="code-snippet"><pre>// Feature: "Convidar membro para o workspace"
+// Passos:
+// 1. Validar email e role (FormRequest)
+// 2. Criar o Member (persistência)
+// 3. Enviar email de convite (pode ser assíncrono)
+// 4. Notificar canal do Slack (pode ser assíncrono)
+// 5. Registrar audit log (fire-and-forget)
+//
+// Pergunta: quem deve ser responsável por decidir QUAIS
+// desses passos são assíncronos?</pre></div>
+      <p class="ask">Onde a decisão de dispatchar Jobs deve acontecer?</p>
+      <label><input type="radio" name="s3" value="controller" /> No Controller — é o ponto de entrada</label>
+      <label><input type="radio" name="s3" value="action" /> Na <code class="inline">InviteMemberAction</code> — ela orquestra o caso de uso</label>
+      <label><input type="radio" name="s3" value="model" /> No Model <code class="inline">Member</code> — via eventos do Eloquent</label>
+      <button class="btn" onclick="check('s3', 'action', 's3-feedback')">Verificar</button>
+      <div id="s3-feedback" class="reveal"></div>
+    </div>
+
+    <!-- Scenario 4 -->
+    <div class="scenario" id="scenario4">
+      <h3>Cenário D — Teste: qual assertion usar?</h3>
+      <div class="code-snippet"><pre>// Você escreveu um teste para CreateOrderAction.
+// Quer verificar que, após criar o pedido, o Job
+// SendOrderConfirmation foi dispatchado com o ID correto.
+//
+// O setup do teste:
+$user = User::factory()->create();
+$dto = new CreateOrderDTO(items: [...], userId: $user->id);
+
+$action = app(CreateOrderAction::class);
+$order = $action->execute($dto);</pre></div>
+      <p class="ask">Como verificar que o Job foi dispatchado corretamente?</p>
+      <label><input type="radio" name="s4" value="fake" /> <code class="inline">Bus::fake()</code> antes, depois <code class="inline">Bus::assertDispatched(SendOrderConfirmation::class)</code></label>
+      <label><input type="radio" name="s4" value="sync" /> Usar queue driver <code class="inline">sync</code> e verificar side effects no banco</label>
+      <label><input type="radio" name="s4" value="count" /> Verificar <code class="inline">jobs</code> table com <code class="inline">assertDatabaseHas</code></label>
+      <button class="btn" onclick="check('s4', 'fake', 's4-feedback')">Verificar</button>
+      <div id="s4-feedback" class="reveal"></div>
+    </div>
+
+    <!-- Scenario 5 — anti-pattern -->
+    <div class="scenario" id="scenario5">
+      <h3>Cenário E — Job gordo (anti-pattern)</h3>
+      <div class="code-snippet"><pre>class ProcessOrderFulfillment implements ShouldQueue
+{
+    public $tries = 3;
+    public $backoff = [1, 5, 10];
+
+    public function __construct(private int $orderId) {}
+
+    public function handle(): void
+    {
+        $order = Order::findOrFail($this->orderId);
+
+        // Valida se o pedido está pago
+        if ($order->status !== 'paid') { return; }
+
+        // Reserva estoque
+        foreach ($order->items as $item) {
+            $inventory = Inventory::where('product_id', $item->product_id)
+                ->lockForUpdate()->first();
+            if ($inventory->quantity < $item->quantity) {
+                throw new InsufficientStockException();
+            }
+            $inventory->decrement('quantity', $item->quantity);
+        }
+
+        // Gera etiqueta de envio
+        $label = Http::withToken(config('shipping.api_key'))
+            ->post('https://api.carrier.com/labels', [...]);
+        $order->update(['tracking_number' => $label['number']]);
+
+        // Envia e-mail
+        Mail::to($order->user)->send(new OrderShipped($order));
+    }
+}</pre></div>
+      <p class="ask">Esse Job tem ~30 linhas de lógica de negócio no <code class="inline">handle()</code>. Qual o problema?</p>
+      <label><input type="radio" name="s5" value="ok" /> Está correto — Jobs existem para conter lógica de processamento</label>
+      <label><input type="radio" name="s5" value="fat" /> Job gordo — deveria delegar para Services (<code class="inline">InventoryService</code>, <code class="inline">ShippingService</code>, <code class="inline">MailService</code>)</label>
+      <label><input type="radio" name="s5" value="action" /> Deveria ser uma Action síncrona — o usuário precisa esperar o fulfillment</label>
+      <button class="btn" onclick="check('s5', 'fat', 's5-feedback')">Verificar</button>
+      <div id="s5-feedback" class="reveal"></div>
+    </div>
+
+    <script>
+      const explanations = {
+        s1: {
+          'action-job': '✅ Correto! A Action síncrona valida permissões, cria um registro de "relatório solicitado" e retorna a mensagem ao usuário. O Job assíncrono faz a consulta pesada, gera o PDF e envia o e-mail. Separação clara: resposta rápida ao usuário + trabalho pesado em background.',
+          'job-only': '⚠️ O Controller não deveria decidir sozinho que um relatório será gerado. Faltam: validação de permissão, registro de auditoria de que o relatório foi solicitado, e potencialmente um DTO. A Action é a camada que orquestra essas decisões.',
+          'action-only': '❌ O usuário ficaria 30+ segundos esperando o PDF ser gerado e enviado. Isso é exatamente o caso em que a regra de ouro se aplica: se o usuário já recebeu a resposta, o resto pode ser Job.'
+        },
+        s2: {
+          'ok': '⚠️ Embora o Laravel serialize models via SerializesModels trait, isso é uma dependência implícita. Se alguém remover a trait, quebra. Se o Workspace for deletado entre dispatch e handle, o Job falha com ModelNotFoundException. Além disso, o Job acessa $workspace->slack_channel — um atributo que pode não estar disponível após reidratação.',
+          'ids': '✅ Correto! Passe apenas <code class="inline">int $workspaceId, int $newMemberId</code> no construtor e use <code class="inline">findOrFail()</code> no <code class="inline">handle()</code>. Isso torna explícito que o Job depende da existência desses models e evita surpresas de serialização.',
+          'dto': '⚠️ Um DTO no construtor do Job é overengineering. DTOs são contratos entre camadas (ex: Controller → Action). Dentro do Job, apenas IDs ou value objects simples bastam. Criar um DTO aqui adiciona uma camada extra sem benefício.'
+        },
+        s3: {
+          'controller': '❌ O Controller não sabe o que é um "caso de uso completo". Se ele dispatcha Jobs, você perde o ponto central de decisão. Quando alguém perguntar "quais side effects tem o convite de membro?", terá que ler Controller + Listener + Model — em vez de só abrir a Action.',
+          'action': '✅ Correto! A <code class="inline">InviteMemberAction</code> é o ponto canônico de orquestração. Ela decide: (a) criar o Member (síncrono, necessário), (b) dispatchar Jobs para e-mail e Slack (assíncrono, não-bloqueante), (c) usar defer() para audit log (fire-and-forget). A Action é o "índice" da feature.',
+          'model': '⚠️ Eventos do Eloquent (created, updated...) são úteis para side effects cross-cutting (ex: "sempre que um Member for criado, limpe o cache"). Mas o caso de uso específico — convidar membro — deve ser orquestrado na Action. Misturar os dois leva a dispatches-surpresa difíceis de rastrear.'
+        },
+        s4: {
+          'fake': '✅ Correto! <code class="inline">Bus::fake()</code> intercepta todos os dispatches e permite assertions precisas. É o padrão Laravel para testar que Jobs foram dispatchados sem executá-los. Coloque <code class="inline">Bus::fake()</code> ANTES de chamar a Action.',
+          'sync': '⚠️ Funciona, mas é frágil. Se o Job tem efeitos colaterais que você não quer no teste (ex: chamar API externa), o teste quebra por razões erradas. Além disso, o teste fica mais lento. Use sync driver apenas em testes específicos do Job, não no teste da Action.',
+          'count': '⚠️ <code class="inline">assertDatabaseHas</code> na tabela jobs testa o mecanismo interno do Laravel, não o comportamento do seu código. Se você trocar de database para Redis, o teste quebra. <code class="inline">Bus::fake()</code> é agnóstico ao driver.'
+        },
+        s5: {
+          'ok': '❌ Este Job tem 4 responsabilidades distintas: validação de status, reserva de estoque, integração com carrier, e envio de e-mail. Isso torna impossível testar isoladamente, reutilizar qualquer pedaço, ou trocar uma parte sem reescrever tudo.',
+          'fat': '✅ Correto! O <code class="inline">handle()</code> deveria ser: carregar Order → delegar para <code class="inline">InventoryService::reserve()</code> → delegar para <code class="inline">ShippingService::createLabel()</code> → delegar para <code class="inline">MailService::send()</code>. O Job transporta; os Services executam. Isso está alinhado com a hierarquia: Action → Service, com Job como veículo.',
+          'action': '⚠️ Fulfillment de pedido É um caso de uso que o usuário quer ver o resultado? Depende. Se for um SaaS em que o fulfillment é acionado manualmente e o usuário espera confirmação, sim — seria Action síncrona. Se for automático pós-pagamento e o usuário recebe notificação depois, Job é correto. O problema aqui não é ser Job — é ser um Job GORDO.'
+        }
+      };
+
+      function check(groupName, correctAnswer, feedbackId) {
+        const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+        const feedback = document.getElementById(feedbackId);
+        if (!selected) {
+          feedback.className = 'reveal show incorrect';
+          feedback.innerHTML = '⚠️ Selecione uma opção antes de verificar.';
+          return;
+        }
+        if (selected.value === correctAnswer) {
+          feedback.className = 'reveal show correct';
+          feedback.innerHTML = explanations[groupName][correctAnswer];
+        } else {
+          feedback.className = 'reveal show incorrect';
+          const correct = explanations[groupName][correctAnswer];
+          let chosen = explanations[groupName][selected.value] || 'Opção não reconhecida.';
+          feedback.innerHTML = chosen + '<br><br><strong>Resposta correta:</strong> ' + correct;
+        }
+      }
+    </script>
+  </article>
+
+  <!-- ═══════════ 7. COMPARISON TABLE ═══════════ -->
+  <article class="card">
+    <h2><span class="emoji">📊</span> 7. Tabela comparativa: Action × Service × Job</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Critério</th>
+          <th><span class="pill pill-action">Action</span></th>
+          <th><span class="pill pill-service">Service</span></th>
+          <th><span class="pill pill-job">Job</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Propósito</strong></td>
+          <td>Executar um caso de uso</td>
+          <td>Encapsular uma capacidade técnica</td>
+          <td>Transportar trabalho para background</td>
+        </tr>
+        <tr>
+          <td><strong>Execução</strong></td>
+          <td>Síncrona (mesmo processo)</td>
+          <td>Síncrona (chamada pela Action ou Job)</td>
+          <td>Assíncrona (outro processo)</td>
+        </tr>
+        <tr>
+          <td><strong>Retry</strong></td>
+          <td>Manual (try/catch)</td>
+          <td>Não tem — quem chama decide</td>
+          <td>Automático com backoff</td>
+        </tr>
+        <tr>
+          <td><strong>Interface</strong></td>
+          <td><code class="inline">execute(DTO): Result</code></td>
+          <td>Múltiplos métodos coesos</td>
+          <td><code class="inline">handle(): void</code></td>
+        </tr>
+        <tr>
+          <td><strong>Nome</strong></td>
+          <td>Verbo no imperativo + Action</td>
+          <td>Substantivo + Service/er</td>
+          <td>Verbo no imperativo</td>
+        </tr>
+        <tr>
+          <td><strong>Dependências</strong></td>
+          <td>DTOs, Services, outros Jobs</td>
+          <td>Interfaces, HTTP clients, drivers</td>
+          <td>IDs no construtor, Services no handle()</td>
+        </tr>
+        <tr>
+          <td><strong>Teste principal</strong></td>
+          <td>Feature test (HTTP → Action)</td>
+          <td>Unit test (mock de interface)</td>
+          <td><code class="inline">Bus::fake()</code> + teste do handle()</td>
+        </tr>
+        <tr>
+          <td><strong>Quando usar</strong></td>
+          <td>Usuário espera resposta</td>
+          <td>Lógica reutilizada em ≥ 2 lugares</td>
+          <td>Usuário NÃO espera resposta</td>
+        </tr>
+      </tbody>
+    </table>
+  </article>
+
+  <!-- ═══════════ 8. CHECKLIST ═══════════ -->
+  <article class="card">
+    <h2><span class="emoji">✅</span> 8. Checklist: Job bem arquitetado</h2>
+    <ul class="checklist">
+      <li>O construtor só recebe IDs e primitivos — nunca Models ou DTOs complexos</li>
+      <li>O <code class="inline">handle()</code> tem ≤ 10 linhas e delega para Services</li>
+      <li>Implementa <code class="inline">ShouldQueue</code> (se não implementar, roda síncrono — perde o propósito)</li>
+      <li>Tem <code class="inline">$tries ≥ 3</code> e <code class="inline">$backoff</code> definidos quando chama APIs externas</li>
+      <li>Tem método <code class="inline">failed()</code> para log e atualização de status</li>
+      <li>É dispatchado da Action (ou Listener), não direto do Controller</li>
+      <li>Tem teste de dispatch (<code class="inline">Bus::fake()</code>) E teste de execução (<code class="inline">$job->handle()</code>)</li>
+      <li>Se o model pode ser deletado entre dispatch e handle, o Job lida com <code class="inline">ModelNotFoundException</code></li>
+      <li>O <code class="inline">retry_after</code> da conexão de fila é maior que o <code class="inline">$timeout</code> do Job</li>
+      <li>Não contém regras de negócio inline — elas estão nos Services e Actions</li>
+    </ul>
+  </article>
+
+  <!-- ═══════════ 9. ANTI-PADRÕES ═══════════ -->
+  <article class="card">
+    <h2><span class="emoji">🚫</span> 9. Anti-padrões comuns</h2>
+    <table>
+      <thead><tr><th>Anti-padrão</th><th>Por que é ruim</th><th>Como corrigir</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>Job Deus</strong></td>
+          <td>handle() com 30+ linhas, múltiplas responsabilidades, regras de negócio inline. Impossível testar ou reutilizar partes.</td>
+          <td>Quebrar em Services. O Job vira 5 linhas: carregar model → chamar Service A → Service B → Service C.</td>
+        </tr>
+        <tr>
+          <td><strong>Model no construtor</strong></td>
+          <td>Serialização obscura. Se o model mudar entre dispatch e handle, bugs sutis.</td>
+          <td>Passar ID. Carregar model no handle() com <code class="inline">findOrFail()</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Dispatch fantasma</strong></td>
+          <td>Controller (ou pior, Blade) dispatcha Job sem passar pela Action. Side effect invisível.</td>
+          <td>Sempre passar pela Action. Se for cross-cutting, usar Listener com evento explícito.</td>
+        </tr>
+        <tr>
+          <td><strong>Job síncrono disfarçado</strong></td>
+          <td>Job sem <code class="inline">ShouldQueue</code> roda no mesmo processo. Engana o time — parece assíncrono mas não é.</td>
+          <td>Sempre implementar <code class="inline">ShouldQueue</code>. Se não for assíncrono, é Action, não Job.</td>
+        </tr>
+        <tr>
+          <td><strong>Fila sem failed()</strong></td>
+          <td>Job falha silenciosamente. O banco fica inconsistente e ninguém sabe.</td>
+          <td>Sempre implementar <code class="inline">failed()</code> com log + atualização de status.</td>
+        </tr>
+        <tr>
+          <td><strong>Sem backoff em API externa</strong></td>
+          <td>Retry imediato martela a API. Piora a situação (rate limit, custos).</td>
+          <td><code class="inline">public $backoff = [1, 5, 10];</code> — exponencial é o padrão.</td>
+        </tr>
+      </tbody>
+    </table>
+  </article>
+
+  <!-- ═══════════ 10. PROMPT TEMPLATE ═══════════ -->
+  <article class="card">
+    <h2><span class="emoji">🤖</span> 10. Template de prompt para IA</h2>
+    <p>Use este prompt quando for pedir para um agente de IA criar ou modificar Jobs:</p>
+<pre><span class="cmt"># Prompt: Criar Job para [nome da operação]</span>
+
+Contexto arquitetural:
+- O Job NÃO contém regras de negócio — ele delega para Services
+- O construtor só recebe IDs e primitivos
+- O handle() carrega models e chama Services
+- A Action é responsável por dispatchar o Job
+- O Job implementa ShouldQueue, tem $tries, $backoff e failed()
+
+Requisitos:
+1. Nome do Job: [Verbo no imperativo, ex: SendOrderConfirmation]
+2. Dados de entrada: [IDs ou primitivos que o Job precisa]
+3. Services que o Job deve chamar: [ex: MailService, AuditLogger]
+4. Retry: [número de tentativas e backoff]
+5. Tratamento de falha: [o que fazer se falhar — log? atualizar status?]
+
+Gere:
+- A classe Job com construtor, handle() e failed()
+- O dispatch na Action
+- Os testes: Bus::fake() + assertDispatched E teste do handle()
+
+Não faça:
+- Colocar regra de negócio inline no handle()
+- Passar Model no construtor
+- Dispatchar do Controller
+- Esquecer de implementar ShouldQueue</pre>
+  </article>
+
+  <!-- ═══════════ RESOURCES ═══════════ -->
+  <article class="card">
+    <h2><span class="emoji">📚</span> 11. Para ir mais fundo</h2>
+    <ul>
+      <li>
+        <a href="https://laravel.com/docs/queues" target="_blank">Laravel Docs: Queues</a>
+        — Documentação oficial completa sobre filas, Jobs, supervisores e Horizon.
+      </li>
+      <li>
+        <a href="https://laravel.com/docs/queues#job-events" target="_blank">Laravel Docs: Job Events</a>
+        — Eventos de ciclo de vida do Job para logging e monitoramento.
+      </li>
+      <li>
+        <a href="https://laravel.com/docs/queues#job-batching" target="_blank">Laravel Docs: Job Batching</a>
+        — Processar lotes de Jobs com then/catch/finally.
+      </li>
+      <li>
+        <a href="https://laravel.com/docs/horizon" target="_blank">Laravel Horizon</a>
+        — Dashboard e configuração avançada de filas com Redis.
+      </li>
+    </ul>
+
+    <div class="note" style="margin-top:16px;">
+      <strong>💬 Tem dúvidas?</strong> Pergunte ao agente! Ele pode:<br>
+      • Criar um Job real para um cenário do seu projeto<br>
+      • Revisar um Job existente contra este checklist<br>
+      • Explicar batching, chaining, Horizon ou filas com Redis<br>
+      • Ajudar a decidir se uma operação específica deve ser Job ou Action
+    </div>
+  </article>
+
+  <!-- ═══════════ FOOTER ═══════════ -->
+  <footer class="footer">
+    <p>
+      <strong>Referência complementar:</strong>
+      <a href="../reference/0010-jobs-e-filas-cheat-sheet.html">Cheat Sheet de Jobs e Filas</a>
+      — consulte antes de criar ou revisar Jobs.
+    </p>
+    <p style="margin-top:8px;">
+      Lição 0009 · Arquitetura de Software com Laravel · 
+      <a href="../MISSION.md">Mission</a>
+    </p>
+  </footer>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lição 0013 — Webhooks: Entrada Externa como Fronteira Insegura</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #0f766e;
+      --accent-soft: #ccfbf1;
+      --accent-dark: #115e59;
+      --good: #047857;
+      --good-bg: #ecfdf5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+      --pill-webhook: #fef3c7;
+      --pill-job: #ede9fe;
+      --pill-action: #fce7f3;
+      --pill-service: #dbeafe;
+      --pill-dto: #dbeafe;
+      --pill-test: #dcfce7;
+      --pill-signature: #fee2e2;
+      --pill-verify: #ccfbf1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at top right, #ccfbf1 0, transparent 34rem), var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.65;
+    }
+
+    main { max-width: 980px; margin: 0 auto; padding: 40px 24px 80px; }
+
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #134e4a 52%, #0f766e 100%);
+      color: white;
+      border-radius: 28px;
+      padding: 40px 36px;
+      margin-bottom: 32px;
+      box-shadow: 0 24px 80px rgba(15, 23, 42, .18);
+    }
+    .hero .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      font-size: .78rem;
+      font-weight: 800;
+      color: #99f6e4;
+      margin-bottom: 10px;
+    }
+    .hero h1 { font-size: clamp(1.7rem, 4vw, 2.6rem); line-height: 1.14; margin-bottom: 14px; }
+    .hero p { color: #ccfbf1; max-width: 760px; font-size: 1.06rem; }
+
+    .card {
+      background: rgba(255, 255, 255, .94);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 12px 40px rgba(15, 23, 42, .06);
+    }
+    .card h2 { font-size: 1.35rem; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+    .card h2 .emoji { font-size: 1.5rem; }
+    .card h3 { font-size: 1.08rem; margin: 20px 0 10px; color: var(--ink); }
+    .card p { margin-bottom: 12px; color: var(--muted); }
+    .card ul, .card ol { margin: 0 0 16px 24px; color: var(--muted); }
+    .card li { margin-bottom: 6px; }
+    .card a { color: var(--accent-dark); font-weight: 650; }
+
+    .pill {
+      display: inline-block;
+      font-size: .72rem;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: 99px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      line-height: 1.55;
+    }
+    .pill-webhook { background: var(--pill-webhook); color: #92400e; }
+    .pill-job { background: var(--pill-job); color: #5b21b6; }
+    .pill-action { background: var(--pill-action); color: #9d174d; }
+    .pill-service { background: var(--pill-service); color: #1e40af; }
+    .pill-dto { background: var(--pill-dto); color: #1e40af; }
+    .pill-test { background: var(--pill-test); color: #166534; }
+    .pill-signature { background: var(--pill-signature); color: #991b1b; }
+    .pill-verify { background: var(--pill-verify); color: #115e59; }
+
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; margin-bottom: 14px; }
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      background: #f1f5f9;
+      border-bottom: 2px solid var(--line);
+      font-weight: 800;
+      font-size: .82rem;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--muted);
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--muted); }
+
+    pre {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 16px 20px;
+      border-radius: 12px;
+      font-size: .78rem;
+      font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
+      line-height: 1.55;
+      overflow-x: auto;
+      margin-bottom: 14px;
+    }
+    code.inline {
+      background: #f1f5f9;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: .84rem;
+      font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
+    }
+
+    .decision-grid { display: flex; gap: 14px; flex-wrap: wrap; margin: 12px 0; }
+    .decision-grid .opt {
+      flex: 1;
+      min-width: 200px;
+      padding: 16px 18px;
+      border-radius: 14px;
+      font-size: .86rem;
+    }
+
+    .note {
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: .84rem;
+      margin: 12px 0;
+    }
+    .note-good { background: var(--good-bg); border: 1px solid #86efac; color: var(--good); }
+    .note-bad { background: var(--bad-bg); border: 1px solid #fca5a5; color: var(--bad); }
+    .note-warn { background: var(--warn-bg); border: 1px solid #fcd34d; color: var(--warn); }
+    .note-info { background: var(--accent-soft); border: 1px solid #5eead4; color: #115e59; }
+
+    /* interactive scenario */
+    .scenario {
+      background: #f8fafc;
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      padding: 22px;
+      margin: 16px 0;
+    }
+    .scenario h3 { margin-top: 0; font-size: 1.05rem; display: flex; align-items: center; gap: 10px; }
+    .scenario h3 .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      background: var(--accent);
+      color: white;
+      border-radius: 50%;
+      font-size: .8rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .scenario .options { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+    .scenario .options button {
+      flex: 1;
+      min-width: 140px;
+      padding: 10px 14px;
+      border: 2px solid var(--line);
+      border-radius: 10px;
+      background: white;
+      cursor: pointer;
+      font-size: .84rem;
+      font-family: inherit;
+      text-align: left;
+      transition: all .18s;
+    }
+    .scenario .options button:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .scenario .options button.correct { border-color: var(--good); background: var(--good-bg); color: var(--good); font-weight: 700; }
+    .scenario .options button.incorrect { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
+    .scenario .feedback { margin-top: 14px; padding: 14px 18px; border-radius: 10px; font-size: .86rem; line-height: 1.55; display: none; }
+    .scenario .feedback.show { display: block; }
+    .scenario .feedback.good { background: var(--good-bg); border: 1px solid #86efac; color: var(--good); }
+    .scenario .feedback.bad { background: var(--bad-bg); border: 1px solid #fca5a5; color: var(--bad); }
+
+    .flow-diagram {
+      background: #f1f5f9;
+      border-radius: 16px;
+      padding: 20px 24px;
+      margin: 14px 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: .82rem;
+      font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
+      justify-content: center;
+      line-height: 1.5;
+    }
+    .flow-diagram .step {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 12px;
+      text-align: center;
+      white-space: nowrap;
+      font-weight: 650;
+      font-size: .78rem;
+    }
+    .flow-diagram .arrow { color: var(--accent); font-weight: 800; font-size: 1.1rem; }
+
+    .layers {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .layers .layer {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: .84rem;
+    }
+    .layers .layer .tag {
+      font-weight: 800;
+      font-size: .72rem;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      white-space: nowrap;
+      min-width: 80px;
+      text-align: center;
+    }
+
+    .prompt-box {
+      background: #1e293b;
+      color: #e2e8f0;
+      border-radius: 14px;
+      padding: 18px 22px;
+      font-size: .8rem;
+      font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
+      line-height: 1.6;
+      margin: 12px 0;
+      white-space: pre-wrap;
+    }
+
+    .agent-reminder {
+      background: #dbeafe;
+      border: 1px solid #93c5fd;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-top: 28px;
+      font-size: .86rem;
+      color: #1e40af;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .agent-reminder strong { color: #1e3a8a; }
+
+    .footer { text-align: center; font-size: .76rem; color: var(--muted); margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+
+    @media print {
+      body { background: white; }
+      .card { box-shadow: none; break-inside: avoid; }
+      pre { background: #f1f5f9; color: var(--ink); }
+      .scenario .options button { background: white !important; border-color: var(--line) !important; }
+    }
+  </style>
+</head>
+<body>
+<main>
+
+  <!-- ========== HERO ========== -->
+  <header class="hero">
+    <div class="eyebrow">Lição 0013 — ~30 min</div>
+    <h1>Webhooks: Entrada Externa como Fronteira Insegura</h1>
+    <p>
+      A rota de webhook é a porta dos fundos da sua aplicação — sem login, sem sessão, sem CSRF.
+      A única defesa é código. Vamos aprender a tratá-la com a desconfiança que ela merece.
+    </p>
+  </header>
+
+  <!-- ========== SEÇÃO 1: MODELO MENTAL ========== -->
+  <article class="card">
+    <h2><span class="emoji">🧠</span> Modelo mental</h2>
+
+    <p>
+      Na <a href="0012-integracoes-externas-http-client-retries-timeouts-fakes.html">Lição 0012</a>, vimos
+      <strong>integrações de saída</strong>: seu sistema chamando APIs externas. Webhooks são o oposto:
+      <strong>integrações de entrada</strong> — um sistema externo batendo na sua porta sem avisar.
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Fronteira</th><th>Direção</th><th>Autenticação</th><th>Lição</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Usuário ↔ App (Inertia/API)</td><td>Entrada</td><td>Session / Sanctum / OAuth</td><td>0002, 0005</td>
+        </tr>
+        <tr>
+          <td>App ↔ API Externa (HTTP Client)</td><td>Saída</td><td>API Key / Bearer Token</td><td>0012</td>
+        </tr>
+        <tr>
+          <td><strong>Webhook → App</strong></td><td><strong>Entrada (insegura!)</strong></td><td><strong>Assinatura HMAC</strong></td><td><strong>← esta lição</strong></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="note note-warn">
+      <strong>A regra de ouro:</strong> uma rota de webhook <em>não</em> passa pelos middlewares de autenticação do usuário.
+      Se você aplicar <code class="inline">auth:sanctum</code> ou <code class="inline">auth</code>, o emissor não consegue chamar.
+      A única prova de autenticidade é a <strong>assinatura criptográfica</strong> no header (ex: <code class="inline">X-Signature</code>).
+    </div>
+
+    <h3>O webhook é uma fronteira hostil</h3>
+    <ul>
+      <li><strong>Não confie no formato do payload.</strong> O emissor pode mudar, quebrar ou mandar lixo.</li>
+      <li><strong>Não confie na ordem de chegada.</strong> Webhooks podem chegar fora de ordem.</li>
+      <li><strong>Não confie na unicidade.</strong> O mesmo evento pode ser enviado múltiplas vezes (retry do emissor).</li>
+      <li><strong>Não confie na latência.</strong> Processar no request thread é um risco de timeout.</li>
+      <li><strong>Não confie que o emissor é quem diz ser.</strong> Sem verificação de assinatura, qualquer um pode forjar.</li>
+    </ul>
+  </article>
+
+  <!-- ========== SEÇÃO 2: DECISION TREE ========== -->
+  <article class="card">
+    <h2><span class="emoji">🌳</span> Decision tree: Webhook vs Polling vs SSE</h2>
+
+    <div class="decision-grid">
+      <div class="opt" style="background:#fef3c7;">
+        <strong><span class="pill pill-webhook">Webhook</span></strong><br>
+        ✅ Event-driven; emissor empurra<br>
+        ✅ Baixa latência<br>
+        ✅ Sem polling desnecessário<br>
+        ❌ Expõe rota pública<br>
+        ❌ Exige verificação de assinatura
+      </div>
+      <div class="opt" style="background:#dbeafe;">
+        <strong><span class="pill pill-service">Polling</span></strong><br>
+        ✅ Simples; HTTP Client comum<br>
+        ✅ Sem rota exposta<br>
+        ❌ Latência alta<br>
+        ❌ Desperdício em silêncio<br>
+        ❌ Rate limits
+      </div>
+      <div class="opt" style="background:#dcfce7;">
+        <strong><span class="pill pill-test">Server-Sent Events</span></strong><br>
+        ✅ Streaming unidirecional<br>
+        ✅ Conexão persistente<br>
+        ❌ Complexo com PHP/FPM<br>
+        ❌ Precisa de queue/Redis
+      </div>
+    </div>
+
+    <div class="note note-info">
+      <strong>Regra prática:</strong> se o fornecedor externo oferece webhook, use webhook — mas aplique as 4 camadas de defesa abaixo.
+      Se você precisa consultar proativamente, use polling com Job agendado (<code class="inline">php artisan schedule</code>).
+    </div>
+  </article>
+
+  <!-- ========== SEÇÃO 3: AS 4 CAMADAS DE DEFESA ========== -->
+  <article class="card">
+    <h2><span class="emoji">🛡️</span> As 4 camadas de defesa</h2>
+
+    <p>
+      Cada camada protege contra uma classe diferente de ataque. Pular qualquer uma é risco real.
+    </p>
+
+    <div class="layers">
+      <div class="layer">
+        <span class="tag pill-signature">Camada 1</span>
+        <span><strong>Verificação de assinatura</strong> — Prova que o emissor é quem diz ser. Ex: HMAC-SHA256 do payload com o secret.</span>
+      </div>
+      <div class="layer" style="border-color: #fecaca;">
+        <span class="tag pill-signature" style="background:#fee2e2;">Camada 2</span>
+        <span><strong>Validação do payload</strong> — Nunca confiar que o formato está certo. Validar como se fosse input malicioso.</span>
+      </div>
+      <div class="layer" style="border-color: #fed7aa;">
+        <span class="tag pill-webhook">Camada 3</span>
+        <span><strong>Idempotência</strong> — Tolerar recebimento duplicado do mesmo evento (pelo event ID do emissor).</span>
+      </div>
+      <div class="layer" style="border-color: #bfdbfe;">
+        <span class="tag pill-job">Camada 4</span>
+        <span><strong>Reconhecimento rápido</strong> — Responder HTTP 200 imediatamente e processar no Job.</span>
+      </div>
+    </div>
+
+    <h3>Como as camadas se conectam na arquitetura</h3>
+
+    <div class="flow-diagram">
+      <span class="step">Emissor Externo</span>
+      <span class="arrow">→</span>
+      <span class="step" style="background:#fee2e2; border-color:#fca5a5;">Signature<br>Middleware</span>
+      <span class="arrow">→</span>
+      <span class="step" style="background:#fef3c7; border-color:#fcd34d;">Webhook<br>Controller</span>
+      <span class="arrow">→</span>
+      <span class="step" style="background:#fef3c7; border-color:#fcd34d;">Webhook<br>FormRequest</span>
+      <span class="arrow">→</span>
+      <span class="step" style="background:#ede9fe; border-color:#c4b5fd;">Job</span>
+      <span class="arrow">→</span>
+      <span class="step" style="background:#fce7f3; border-color:#f9a8d4;">Action</span>
+      <span class="arrow">→</span>
+      <span class="step" style="background:#dbeafe; border-color:#93c5fd;">Service</span>
+    </div>
+
+    <div class="note note-good">
+      <strong>Por que Controller → Job → Action?</strong> O Controller só valida e despacha. O Job processa assíncrono, com retry automático do Laravel se falhar. A Action contém a lógica de negócio (como sempre). Essa separação evita timeout no webhook e dá resiliência.
+    </div>
+  </article>
+
+  <!-- ========== SEÇÃO 4: ANATOMIA ========== -->
+  <article class="card">
+    <h2><span class="emoji">🔬</span> Anatomia de um webhook seguro</h2>
+
+    <h3>1. Rota — sem middleware de autenticação de usuário</h3>
+    <p>
+      Crie um arquivo separado <code class="inline">routes/webhooks.php</code> e registre no <code class="inline">bootstrap/app.php</code> sem os middlewares de sessão e CSRF.
+    </p>
+<pre>// routes/webhooks.php
+Route::prefix('webhooks')
+    ->middleware('verify.webhook.signature')  // ← o que importa
+    ->group(function () {
+        Route::post('stripe', [StripeWebhookController::class, 'handle']);
+        Route::post('github', [GitHubWebhookController::class, 'handle']);
+    });
+
+// bootstrap/app.php ->withMiddleware()
+->webhooks(web: __DIR__.'/../routes/webhooks.php');  // Laravel 11+</pre>
+    <div class="note note-info">
+      No Laravel 11, <code class="inline">->webhooks()</code> já remove automaticamente os middlewares de sessão, CSRF,
+      e cookies criptografados — deixando só o que você define explicitamente.
+    </div>
+
+    <h3>2. Middleware de verificação de assinatura</h3>
+<pre>namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+class VerifyWebhookSignature
+{
+    public function handle(Request $request, Closure $next, string $provider = null): mixed
+    {
+        $secret = config("services.{$provider}.webhook_secret");
+
+        if (! $secret) {
+            abort(500, "Webhook secret not configured for [{$provider}].");
+        }
+
+        $signature = $request->header('X-Signature');
+
+        if (! $signature) {
+            abort(401, 'Missing webhook signature header.');
+        }
+
+        $computed = hash_hmac('sha256', $request->getContent(), $secret);
+
+        if (! hash_equals($computed, Str::after($signature, 'sha256='))) {
+            abort(401, 'Invalid webhook signature.');
+        }
+
+        return $next($request);
+    }
+}</pre>
+
+    <div class="note note-warn">
+      <strong>Use <code class="inline">hash_equals()</code>, nunca <code class="inline">===</code>.</strong>
+      Comparação normal de strings é vulnerável a timing attacks. <code class="inline">hash_equals()</code> é constante no tempo.
+    </div>
+
+    <h3>3. Controller — validar, despachar, responder 200</h3>
+<pre>namespace App\Http\Controllers\Webhooks;
+
+use App\Jobs\HandleStripeWebhook;
+use App\Http\Requests\StripeWebhookRequest;
+use Illuminate\Http\JsonResponse;
+
+final class StripeWebhookController
+{
+    public function handle(StripeWebhookRequest $request): JsonResponse
+    {
+        // FormRequest já validou o payload mínimo
+
+        dispatch(new HandleStripeWebhook(
+            eventType: $request->string('type')->toString(),
+            eventId: (string) $request->string('id'),
+            payload: $request->validated(),
+        ));
+
+        return response()->json(['status' => 'received'], 200);
+    }
+}</pre>
+
+    <h3>4. FormRequest — validar sem confiar</h3>
+<pre>namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+final class StripeWebhookRequest extends FormRequest
+{
+    public function rules(): array
+    {
+        return [
+            'id'    => ['required', 'string', 'max:255'],
+            'type'  => ['required', 'string', 'max:255'],
+            'data.object.id' => ['required', 'string', 'max:255'],
+        ];
+    }
+}</pre>
+    <div class="note note-good">
+      Valide só o que precisa para despachar. O resto do payload vai como array para o Job — não é responsabilidade do Controller inspecionar a fundo.
+    </div>
+
+    <h3>5. Job — idempotência no handle</h3>
+<pre>namespace App\Jobs;
+
+use App\Models\WebhookEvent;
+use App\Actions\ProcessStripePayment;
+use Illuminate\Contracts\Queue\ShouldQueue;
+
+final class HandleStripeWebhook implements ShouldQueue
+{
+    public function __construct(
+        public readonly string $eventType,
+        public readonly string $eventId,
+        public readonly array $payload,
+    ) {}
+
+    public function handle(): void
+    {
+        // Camada 3: idempotência — já processamos esse evento?
+        if (WebhookEvent::where('external_id', $this->eventId)->exists()) {
+            return;
+        }
+
+        $event = WebhookEvent::create([
+            'external_id' => $this->eventId,
+            'provider'    => 'stripe',
+            'event_type'  => $this->eventType,
+            'payload'     => $this->payload,
+        ]);
+
+        // Delega para a Action apropriada
+        match ($this->eventType) {
+            'payment_intent.succeeded' => app(ProcessStripePayment::class)->handle($event),
+            'payment_intent.failed'    => app(HandleFailedPayment::class)->handle($event),
+            default                    => null, // eventos não tratados são ignorados
+        };
+    }
+}</pre>
+
+    <div class="note note-warn">
+      <strong>Ponto de atenção:</strong> use <code class="inline">WebhookEvent</code> com <code class="inline">unique</code> no <code class="inline">external_id</code>.
+      Mas como há race condition entre a query <code class="inline">exists()</code> e o <code class="inline">create()</code>,
+      o <strong>ideal</strong> é usar <code class="inline">firstOrCreate()</code> ou <code class="inline">unique</code> no banco como última linha de defesa.
+    </div>
+  </article>
+
+  <!-- ========== SEÇÃO 5: CENÁRIOS INTERATIVOS ========== -->
+  <article class="card">
+    <h2><span class="emoji">🎯</span> Cenários interativos</h2>
+    <p>Escolha a abordagem correta para cada cenário. Feedback instantâneo ao clicar.</p>
+
+    <!-- Cenário 1 -->
+    <div class="scenario" id="s1">
+      <h3><span class="num">1</span> Pagamento via Stripe — onde verificar a assinatura?</h3>
+      <p>Você está implementando um webhook do Stripe para receber notificações de pagamento. Onde colocar a verificação de assinatura?</p>
+      <div class="options">
+        <button onclick="check('s1', this, false)">No Controller, dentro do método handle()</button>
+        <button onclick="check('s1', this, true)">Em um middleware dedicado aplicado à rota</button>
+        <button onclick="check('s1', this, false)">No Job, antes de processar</button>
+        <button onclick="check('s1', this, false)">No Model WebhookEvent, com um mutator</button>
+      </div>
+      <div class="feedback" id="s1-fb"></div>
+    </div>
+
+    <!-- Cenário 2 -->
+    <div class="scenario" id="s2">
+      <h3><span class="num">2</span> GitHub envia o mesmo push webhook 3 vezes — o que acontece?</h3>
+      <p>O GitHub retryou o webhook e você recebeu o mesmo event ID 3 vezes. Qual é a defesa correta?</p>
+      <div class="options">
+        <button onclick="check('s2', this, false)">Rate limit por IP no middleware</button>
+        <button onclick="check('s2', this, false)">Ignorar — o Job com retry do Laravel resolve</button>
+        <button onclick="check('s2', this, true)">Idempotência via event ID: WebhookEvent com external_id único</button>
+        <button onclick="check('s2', this, false)">Verificar assinatura de novo no Job</button>
+      </div>
+      <div class="feedback" id="s2-fb"></div>
+    </div>
+
+    <!-- Cenário 3 -->
+    <div class="scenario" id="s3">
+      <h3><span class="num">3</span> Webhook pesado (relatório assíncrono) — onde processar?</h3>
+      <p>Um SaaS de analytics manda um webhook avisando que um relatório grande ficou pronto. O processamento envolve baixar um CSV de 50 MB. Onde?</p>
+      <div class="options">
+        <button onclick="check('s3', this, false)">No Controller, antes de retornar 200</button>
+        <button onclick="check('s3', this, true)">No Job, despachado pelo Controller com IDs/primitivos</button>
+        <button onclick="check('s3', this, false)">No FormRequest, no método after()</button>
+        <button onclick="check('s3', this, false)">Em um Listener de evento do Eloquent</button>
+      </div>
+      <div class="feedback" id="s3-fb"></div>
+    </div>
+
+    <!-- Cenário 4 -->
+    <div class="scenario" id="s4">
+      <h3><span class="num">4</span> Payload malicioso — o emissor mandou um campo extra de 10 MB</h3>
+      <p>Um atacante forja um payload com um campo <code class="inline">description</code> de 10 MB. Sua defesa:</p>
+      <div class="options">
+        <button onclick="check('s4', this, false)">Confiar na assinatura — se passou, o payload é legítimo</button>
+        <button onclick="check('s4', this, false)">Apenas logar e ignorar</button>
+        <button onclick="check('s4', this, true)">Validar o payload no FormRequest (max, tipos) + confiar só nos campos validados</button>
+        <button onclick="check('s4', this, false)">Deixar o banco de dados rejeitar — é responsabilidade do MySQL</button>
+      </div>
+      <div class="feedback" id="s4-fb"></div>
+    </div>
+
+    <!-- Cenário 5 -->
+    <div class="scenario" id="s5">
+      <h3><span class="num">5</span> Teste de webhook — como simular a assinatura?</h3>
+      <p>Você quer testar que o endpoint de webhook do Stripe funciona corretamente, incluindo a verificação de assinatura.</p>
+      <div class="options">
+        <button onclick="check('s5', this, false)">Desabilitar o middleware de assinatura nos testes</button>
+        <button onclick="check('s5', this, false)">Usar uma chave real do Stripe em modo teste</button>
+        <button onclick="check('s5', this, true)">Calcular a assinatura HMAC no teste com a mesma chave do config de teste</button>
+        <button onclick="check('s5', this, false)">Testar só o Controller isolado, sem o middleware</button>
+      </div>
+      <div class="feedback" id="s5-fb"></div>
+    </div>
+  </article>
+
+  <!-- ========== SEÇÃO 6: TESTES ========== -->
+  <article class="card">
+    <h2><span class="emoji">🧪</span> Testando webhooks</h2>
+
+    <h3>Teste de feature: assinatura válida</h3>
+<pre>use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Str;
+
+beforeEach(function () {
+    Bus::fake();
+    config()->set('services.stripe.webhook_secret', 'whsec_test');
+    // Rota webhook não tem CSRF — removemos do middleware de teste também
+});
+
+it('accepts a valid webhook and dispatches a job', function () {
+    $payload = json_encode([
+        'id'   => 'evt_123',
+        'type' => 'payment_intent.succeeded',
+        'data' => ['object' => ['id' => 'pi_456']],
+    ]);
+
+    $signature = 'sha256=' . hash_hmac('sha256', $payload, 'whsec_test');
+
+    $response = $this
+        ->withHeader('X-Signature', $signature)
+        ->postJson('/webhooks/stripe', json_decode($payload, true));
+
+    $response->assertOk()->assertJson(['status' => 'received']);
+
+    Bus::assertDispatched(HandleStripeWebhook::class, function ($job) {
+        return $job->eventId === 'evt_123'
+            && $job->eventType === 'payment_intent.succeeded';
+    });
+});</pre>
+
+    <h3>Teste de feature: assinatura inválida</h3>
+<pre>it('rejects webhook with invalid signature', function () {
+    $response = $this
+        ->withHeader('X-Signature', 'sha256=nope')
+        ->postJson('/webhooks/stripe', ['id' => 'evt_123', 'type' => 'test']);
+
+    $response->assertUnauthorized();
+    Bus::assertNotDispatched(HandleStripeWebhook::class);
+});</pre>
+
+    <h3>Teste de Job: idempotência</h3>
+<pre>use App\Models\WebhookEvent;
+
+it('skips processing if event was already handled', function () {
+    WebhookEvent::create([
+        'external_id' => 'evt_123',
+        'provider'    => 'stripe',
+        'event_type'  => 'payment_intent.succeeded',
+        'payload'     => [],
+    ]);
+
+    $job = new HandleStripeWebhook(
+        eventType: 'payment_intent.succeeded',
+        eventId: 'evt_123',
+        payload: [],
+    );
+
+    $job->handle(); // deve sair sem erro e sem duplicar
+
+    expect(WebhookEvent::where('external_id', 'evt_123')->count())->toBe(1);
+});</pre>
+  </article>
+
+  <!-- ========== SEÇÃO 7: ANTI-PADRÕES ========== -->
+  <article class="card">
+    <h2><span class="emoji">🚫</span> Anti-padrões</h2>
+    <ul>
+      <li><strong>Processar no Controller.</strong> O emissor espera 200 em segundos. Seu processamento pode levar 30s e causar timeout + retry em cascata.</li>
+      <li><strong>Sem verificação de assinatura.</strong> Qualquer pessoa com o endpoint pode forjar payloads. Equivale a deixar um formulário público que atualiza pedidos.</li>
+      <li><strong>Comparar assinatura com <code class="inline">===</code>.</strong> Vulnerável a timing attack. Use sempre <code class="inline">hash_equals()</code>.</li>
+      <li><strong>Sem idempotência.</strong> Um retry legítimo do emissor pode criar pedido duplicado, cobrar 2x, enviar 2 emails.</li>
+      <li><strong><code class="inline">WebhookEvent</code> com <code class="inline">exists()</code> sem constraint unique no banco.</strong> Race condition: dois workers podem passar o <code class="inline">exists()</code> ao mesmo tempo.</li>
+      <li><strong>Payload inteiro no log sem proteção.</strong> Webhooks podem conter PII, tokens, dados de cartão. Use <code class="inline">Log::info()</code> só com campos seguros.</li>
+      <li><strong>Webhook como substituto de API.</strong> Webhook é notificação assíncrona, não é API síncrona. Se você precisa de resposta imediata, chame a API diretamente.</li>
+    </ul>
+  </article>
+
+  <!-- ========== SEÇÃO 8: CHECKLIST ========== -->
+  <article class="card">
+    <h2><span class="emoji">✅</span> Checklist de PR — Webhook</h2>
+    <ol>
+      <li>Rota em <code class="inline">routes/webhooks.php</code>, registrada sem middlewares de sessão/CSRF/cookie.</li>
+      <li>Middleware de verificação de assinatura usa <code class="inline">hash_equals()</code>.</li>
+      <li>Segredo do webhook está em <code class="inline">config/services.php</code>, nunca hardcoded.</li>
+      <li>Payload validado no FormRequest — campos esperados com tipos e tamanhos máximos.</li>
+      <li>Controller responde HTTP 200 imediatamente; processamento está no Job.</li>
+      <li>Job usa <code class="inline">ShouldQueue</code> e recebe apenas IDs/primitivos no construtor.</li>
+      <li>Idempotência garantida: <code class="inline">WebhookEvent</code> tem <code class="inline">unique</code> em <code class="inline">external_id</code> + <code class="inline">firstOrCreate()</code>.</li>
+      <li>Eventos não tratados são ignorados silenciosamente (não falham o Job).</li>
+      <li>Testes cobrem: assinatura válida, assinatura inválida, payload malformado, idempotência.</li>
+      <li>Logs não expõem dados sensíveis do payload.</li>
+    </ol>
+  </article>
+
+  <!-- ========== SEÇÃO 9: PROMPT PARA IA ========== -->
+  <article class="card">
+    <h2><span class="emoji">🤖</span> Template de prompt para IA</h2>
+    <p>Use este prompt para pedir a um agente de código que implemente um webhook seguro:</p>
+
+    <div class="prompt-box">Crie um webhook handler para {provedor} no Laravel 11.
+
+1. Rota em routes/webhooks.php registrada com ->webhooks().
+2. Middleware VerifyWebhookSignature que usa hash_hmac + hash_equals()
+   com segredo de config/services.php.
+3. WebhookController que:
+   - Recebe FormRequest dedicado com regras de validação mínimas
+   - Despacha Job ShouldQueue com IDs/primitivos
+   - Retorna JSON 200 imediatamente
+4. Job Handle{Provedor}Webhook que:
+   - Verifica idempotência via model WebhookEvent (external_id único)
+   - Usa firstOrCreate para evitar race condition
+   - Faz match/case por event_type e delega para a Action correta
+   - Ignora eventos desconhecidos sem falhar
+5. Tests Pest:
+   - Feature test com assinatura HMAC calculada no teste
+   - Testa rejeição com assinatura inválida
+   - Testa rejeição com payload inválido
+   - Unit test do Job para idempotência (evento já processado)
+   - Usa Bus::fake() para assertions de dispatch
+
+Não coloque regra de negócio no Controller. Não confie no payload.
+Toda lógica de processamento vai na Action chamada pelo Job.</div>
+  </article>
+
+  <!-- ========== AGENT REMINDER ========== -->
+  <div class="agent-reminder">
+    💡 <span><strong>Dúvidas?</strong> O agente é seu professor. Pergunte sobre qualquer cenário que não ficou claro — por exemplo: "Como seria o webhook de um gateway de pagamento brasileiro tipo Pagar.me?" ou "E se eu precisar processar o webhook em ordem garantida com FIFO?"</span>
+  </div>
+
+  <div class="footer">
+    Lição 0013 — Webhooks: Entrada Externa como Fronteira Insegura &nbsp;·&nbsp;
+    <a href="../reference/0014-webhooks-cheat-sheet.html">Referência 0014 (Cheat Sheet)</a>
+  </div>
+
+</main>
+
+<script>
+function check(scenarioId, btn, isCorrect) {
+  const scenario = document.getElementById(scenarioId);
+  const buttons = scenario.querySelectorAll('button');
+  const fb = document.getElementById(scenarioId + '-fb');
+
+  // Reset
+  buttons.forEach(b => { b.classList.remove('correct', 'incorrect'); b.disabled = false; });
+  fb.classList.remove('show', 'good', 'bad');
+
+  // Mark the clicked button
+  btn.disabled = true;
+  buttons.forEach(b => { if (b !== btn) b.disabled = true; });
+
+  if (isCorrect) {
+    btn.classList.add('correct');
+    fb.className = 'feedback show good';
+
+    const feedbacks = {
+      's1': '✅ Correto! A assinatura é uma <strong>preocupação de infraestrutura HTTP</strong>, não de negócio. O middleware rejeita requests inválidos antes mesmo de chegar ao Controller. Se falhar, o Controller nem roda — exatamente como <code class="inline">auth</code> faz para usuários.',
+      's2': '✅ Correto! Idempotência via event ID é a defesa certa. O emissor pode retryar — você precisa garantir que processar o mesmo evento 3x tem o mesmo efeito que processar 1x. Um model <code class="inline">WebhookEvent</code> com <code class="inline">external_id</code> único resolve isso.',
+      's3': '✅ Correto! O Controller responde 200 em milissegundos. O Job baixa o CSV de 50 MB assíncrono, com retry do Laravel se falhar. Se você processar no Controller, o emissor recebe timeout e retrya — efeito cascata.',
+      's4': '✅ Correto! Assinatura válida não significa payload inofensivo. O FormRequest valida tipos e tamanhos. Depois, use apenas <code class="inline">$request->validated()</code> — campos fora das regras são descartados automaticamente. O payload bruto vai para o Job como array, mas a Action trabalha só com os campos validados.',
+      's5': '✅ Correto! Calcule a assinatura no teste com a mesma chave do config de teste (<code class="inline">hash_hmac</code> + <code class="inline">config()->set()</code>). Isso testa o fluxo completo: middleware → controller → job dispatch — exatamente como em produção. Desabilitar o middleware de assinatura no teste seria testar um sistema diferente do que vai pra produção.'
+    };
+
+    fb.innerHTML = feedbacks[scenarioId];
+  } else {
+    btn.classList.add('incorrect');
+    fb.className = 'feedback show bad';
+
+    const wrongs = {
+      's1': '❌ Não é a melhor escolha. A assinatura é uma <strong>preocupação de infraestrutura</strong>, como autenticação. O lugar certo é um middleware aplicado à rota — assim o Controller nem sabe que assinatura existe. Se colocar no Controller, cada webhook duplica a lógica. Se colocar no Job, o request malicioso já entrou no sistema e ocupou fila.',
+      's2': '❌ Não resolve. Rate limit não distingue retry legítimo de ataque. Job com retry do Laravel é sobre falha de processamento, não sobre duplicação. A única defesa correta é <strong>idempotência</strong>: armazenar que aquele event ID já foi processado.',
+      's3': '❌ O Controller bloqueia o request thread. Se o CSV demora 30 segundos, o emissor recebe timeout e retrya — efeito cascata. FormRequest é para validação, não processamento. Listener de evento seria possível, mas o Job é mais direto: Controller → dispatch → 200. Simples e resiliente.',
+      's4': '❌ Assinatura válida não garante payload seguro. O emissor pode ter um bug, um funcionário mal-intencionado, ou o webhook pode ser de um ambiente de teste do provedor. Sempre valide. E nunca confie no banco como validador — isso é defesa em profundidade ao contrário.',
+      's5': '❌ Desabilitar o middleware nos testes significa que você <strong>não está testando o sistema real</strong>. Um bug no middleware passaria despercebido. Testar só o Controller isolado também perde a integração. A abordagem correta é simular a assinatura como ela é de verdade.'
+    };
+
+    fb.innerHTML = wrongs[scenarioId];
+  }
+}
+</script>
+
+</body>
+</html>

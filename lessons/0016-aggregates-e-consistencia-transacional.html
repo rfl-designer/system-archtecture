@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lição 0016 — Aggregates e Consistência Transacional</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #7c3aed;
+      --accent-soft: #ede9fe;
+      --accent-dark: #6d28d9;
+      --good: #047857;
+      --good-bg: #ecfdf5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+      --pill-aggregate: #ede9fe;
+      --pill-root: #dbeafe;
+      --pill-transaction: #dcfce7;
+      --pill-eventual: #ccfbf1;
+      --pill-domain: #fef3c7;
+      --pill-external: #ffedd5;
+      --pill-test: #fce7f3;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at top right, #ede9fe 0, transparent 34rem), var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.65;
+    }
+
+    main { max-width: 980px; margin: 0 auto; padding: 40px 24px 80px; }
+
+    .hero {
+      background: linear-gradient(135deg, #2e1065 0%, #5b21b6 42%, #7c3aed 100%);
+      color: white;
+      border-radius: 28px;
+      padding: 40px 36px;
+      margin-bottom: 32px;
+      box-shadow: 0 24px 80px rgba(46, 16, 101, .22);
+    }
+    .hero .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      font-size: .78rem;
+      font-weight: 800;
+      color: #c4b5fd;
+      margin-bottom: 10px;
+    }
+    .hero h1 { font-size: clamp(1.5rem, 3.6vw, 2.35rem); line-height: 1.14; margin-bottom: 14px; }
+    .hero p { color: #ddd6fe; max-width: 780px; font-size: 1.02rem; }
+
+    .card {
+      background: rgba(255, 255, 255, .94);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 12px 40px rgba(15, 23, 42, .06);
+    }
+    .card h2 { font-size: 1.35rem; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+    .card h2 .emoji { font-size: 1.5rem; }
+    .card h3 { font-size: 1.08rem; margin: 20px 0 10px; color: var(--ink); }
+    .card p { margin-bottom: 12px; color: var(--muted); }
+    .card ul, .card ol { margin: 0 0 16px 24px; color: var(--muted); }
+    .card li { margin-bottom: 6px; }
+    .card a { color: var(--accent-dark); font-weight: 650; }
+
+    .pill {
+      display: inline-block;
+      font-size: .72rem;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: 99px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      line-height: 1.55;
+      white-space: nowrap;
+    }
+    .pill-aggregate { background: var(--pill-aggregate); color: #5b21b6; }
+    .pill-root { background: var(--pill-root); color: #1e40af; }
+    .pill-transaction { background: var(--pill-transaction); color: #166534; }
+    .pill-eventual { background: var(--pill-eventual); color: #115e59; }
+    .pill-domain { background: var(--pill-domain); color: #92400e; }
+    .pill-external { background: var(--pill-external); color: #9a3412; }
+    .pill-test { background: var(--pill-test); color: #9d174d; }
+
+    table { width: 100%; border-collapse: collapse; font-size: .86rem; margin-bottom: 14px; }
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      background: #f1f5f9;
+      border-bottom: 2px solid var(--line);
+      font-weight: 800;
+      font-size: .82rem;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--muted);
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--muted); }
+
+    pre {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 16px 20px;
+      border-radius: 12px;
+      font-size: .77rem;
+      font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
+      line-height: 1.55;
+      overflow-x: auto;
+      margin-bottom: 14px;
+    }
+    code.inline {
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: .86em;
+      color: #334155;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+    }
+
+    .note {
+      padding: 14px 16px;
+      border-radius: 14px;
+      margin: 16px 0;
+      font-size: .92rem;
+    }
+    .note-info { background: var(--accent-soft); border: 1px solid #c4b5fd; color: #4c1d95; }
+    .note-good { background: var(--good-bg); border: 1px solid #86efac; color: var(--good); }
+    .note-warn { background: var(--warn-bg); border: 1px solid #fde68a; color: #854d0e; }
+    .note-bad { background: var(--bad-bg); border: 1px solid #fecaca; color: var(--bad); }
+
+    .grid { display: grid; gap: 16px; }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .mini-card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      background: #ffffff;
+    }
+    .mini-card h3 { margin-top: 0; font-size: 1rem; }
+    .mini-card p, .mini-card li { font-size: .9rem; }
+
+    .flow {
+      display: grid;
+      gap: 12px;
+      margin: 12px 0 18px;
+    }
+    .flow-step {
+      display: grid;
+      grid-template-columns: 42px 1fr;
+      gap: 12px;
+      align-items: start;
+      padding: 14px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+    }
+    .num {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      font-weight: 900;
+    }
+    .flow-step strong { color: var(--ink); }
+    .flow-step p { margin: 2px 0 0; font-size: .92rem; }
+
+    .quiz-card {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 20px;
+      margin: 16px 0;
+      background: #fff;
+    }
+    .quiz-card h3 { margin-top: 0; }
+    .options { display: grid; gap: 10px; margin-top: 12px; }
+    button.option {
+      text-align: left;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      color: var(--ink);
+      cursor: pointer;
+      font: inherit;
+      transition: .15s ease;
+    }
+    button.option:hover { border-color: #c4b5fd; background: #f5f3ff; }
+    button.option.correct { border-color: #86efac; background: #ecfdf5; }
+    button.option.wrong { border-color: #fecaca; background: #fef2f2; }
+    .feedback {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: .92rem;
+    }
+    .feedback.good { display: block; background: var(--good-bg); color: var(--good); border: 1px solid #86efac; }
+    .feedback.bad { display: block; background: var(--bad-bg); color: var(--bad); border: 1px solid #fecaca; }
+
+    .diagram {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+    .lane {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      min-width: 760px;
+      border-bottom: 1px solid var(--line);
+    }
+    .lane:last-child { border-bottom: 0; }
+    .lane-label {
+      padding: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      background: #f8fafc;
+      border-right: 1px solid var(--line);
+    }
+    .lane-content { padding: 12px; color: var(--muted); }
+    .box {
+      display: inline-block;
+      padding: 7px 10px;
+      border-radius: 10px;
+      margin: 3px;
+      font-size: .84rem;
+      font-weight: 700;
+    }
+    .box-tx { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .box-event { background: #ccfbf1; color: #115e59; border: 1px solid #5eead4; }
+    .box-external { background: #ffedd5; color: #9a3412; border: 1px solid #fed7aa; }
+
+    .footer {
+      text-align: center;
+      font-size: .84rem;
+      color: var(--muted);
+      margin-top: 34px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    @media (max-width: 820px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      main { padding: 24px 16px 60px; }
+      .hero, .card { padding: 24px; }
+    }
+
+    @media print {
+      body { background: white; }
+      .card, .mini-card, .quiz-card { box-shadow: none; break-inside: avoid; }
+      pre { background: #f1f5f9; color: var(--ink); white-space: pre-wrap; }
+      button.option { border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+<main>
+
+  <header class="hero">
+    <div class="eyebrow">Lição 0016 · DDD pragmático em Laravel</div>
+    <h1>Aggregates e consistência transacional</h1>
+    <p>Aprenda a decidir <strong>o que precisa estar no mesmo commit</strong>, o que deve virar evento after-commit, e quando uma transação cruzando domínios é um cheiro arquitetural.</p>
+  </header>
+
+  <section class="card">
+    <h2><span class="emoji">🎯</span> A única habilidade desta aula</h2>
+    <p>No fim desta lição, você deve conseguir olhar para uma feature — por exemplo <em>criar pedido</em>, <em>reservar estoque</em>, <em>gerar fatura</em> — e desenhar uma linha clara:</p>
+    <div class="grid grid-3">
+      <div class="mini-card">
+        <h3><span class="pill pill-transaction">mesma transação</span></h3>
+        <p>Dados que precisam mudar juntos ou falhar juntos para manter uma regra de negócio imediata.</p>
+      </div>
+      <div class="mini-card">
+        <h3><span class="pill pill-eventual">after-commit</span></h3>
+        <p>Reações que podem acontecer depois: email, invoice, indexação, analytics, notificações.</p>
+      </div>
+      <div class="mini-card">
+        <h3><span class="pill pill-domain">redesenhar</span></h3>
+        <p>Quando a regra “precisa” cruzar muitos domínios, talvez a fronteira do domínio/aggregate esteja errada.</p>
+      </div>
+    </div>
+    <div class="note note-info">
+      <strong>Contexto assumido:</strong> Laravel monolítico com banco relacional, como na missão deste workspace. Não vamos para microservices; vamos aprender a usar transações, eventos e boundaries com disciplina.
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="emoji">📚</span> Fontes usadas nesta lição</h2>
+    <ul>
+      <li><a href="https://www.domainlanguage.com/ddd/" target="_blank" rel="noreferrer">Eric Evans — <em>Domain-Driven Design</em></a>: aggregate como fronteira de consistência e linguagem do domínio.</li>
+      <li><a href="https://martinfowler.com/bliki/DDD_Aggregate.html" target="_blank" rel="noreferrer">Martin Fowler — DDD Aggregate</a>: aggregate como cluster de objetos tratado como unidade para alterações.</li>
+      <li><a href="https://laravel.com/docs/database" target="_blank" rel="noreferrer">Laravel Docs — Database</a>: <code class="inline">DB::transaction</code>, rollback e transações.</li>
+      <li><a href="https://laravel.com/docs/queries#pessimistic-locking" target="_blank" rel="noreferrer">Laravel Docs — Pessimistic Locking</a>: <code class="inline">lockForUpdate()</code> para invariantes concorrentes.</li>
+      <li><a href="https://laravel.com/docs/events" target="_blank" rel="noreferrer">Laravel Docs — Events</a> e <a href="https://laravel.com/docs/queues" target="_blank" rel="noreferrer">Queues</a>: eventos/listeners/jobs que devem rodar depois do commit.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2><span class="emoji">🧱</span> Aggregate em uma frase</h2>
+    <p><strong>Aggregate é o menor conjunto de objetos que precisa ser consistente imediatamente após uma mudança.</strong></p>
+    <p>Esse conjunto tem uma porta de entrada: o <strong>Aggregate Root</strong>. Código de fora conversa com o root; não sai alterando filhos diretamente.</p>
+
+    <div class="grid grid-2">
+      <div class="mini-card">
+        <h3><span class="pill pill-aggregate">Aggregate</span> Pedido</h3>
+        <ul>
+          <li><code class="inline">Order</code> é o root.</li>
+          <li><code class="inline">OrderItem</code> pertence ao pedido.</li>
+          <li>Total do pedido precisa bater com os itens.</li>
+          <li>Não pode adicionar item depois de pago/cancelado.</li>
+        </ul>
+      </div>
+      <div class="mini-card">
+        <h3>Não pertencem ao aggregate Pedido</h3>
+        <ul>
+          <li><code class="inline">Product</code> do Catálogo.</li>
+          <li><code class="inline">InventoryItem</code> do Estoque.</li>
+          <li><code class="inline">Invoice</code> do Faturamento.</li>
+          <li><code class="inline">Payment</code> de Pagamentos.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="note note-warn">
+      <strong>Armadilha Laravel:</strong> um model Eloquent não é automaticamente um aggregate. Ele vira aggregate root quando concentra invariantes e impede alterações externas perigosas. Se tudo ainda é feito por <code class="inline">$orderItem->update(...)</code> espalhado pelo app, o root não está protegendo nada.
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="emoji">🔒</span> A regra de ouro da transação</h2>
+    <p>Em DDD pragmático, a transação deve ser desenhada ao redor da <strong>regra que precisa ser verdadeira imediatamente</strong>, não ao redor de “tudo que acontece no caso de uso”.</p>
+
+    <div class="flow">
+      <div class="flow-step">
+        <div class="num">1</div>
+        <div><strong>Qual invariante precisa ser verdadeira agora?</strong><p>Ex.: “total do pedido = soma dos itens”, “cupom não pode ser usado duas vezes”, “estoque não pode ficar negativo”.</p></div>
+      </div>
+      <div class="flow-step">
+        <div class="num">2</div>
+        <div><strong>Qual root consegue proteger essa regra?</strong><p>Se é <code class="inline">Order</code>, a transação deve girar ao redor do pedido. Se é <code class="inline">InventoryItem</code>, cuidado para não esconder regra de estoque dentro de Order.</p></div>
+      </div>
+      <div class="flow-step">
+        <div class="num">3</div>
+        <div><strong>O que é apenas reação?</strong><p>Email, invoice, webhook de saída, analytics, search indexing e notificação normalmente são after-commit.</p></div>
+      </div>
+      <div class="flow-step">
+        <div class="num">4</div>
+        <div><strong>Se cruzou domínios, a consistência precisa mesmo ser imediata?</strong><p>Se a UI pode mostrar “processando”, prefira evento + listener/job. Se não pode, documente a exceção ou redesenhe o aggregate.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="emoji">🧭</span> Decision tree: transação, evento ou saga?</h2>
+    <table>
+      <thead>
+        <tr><th>Pergunta</th><th>Escolha inicial</th><th>Exemplo</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>A mudança afeta o root e seus filhos, com uma invariante imediata?</td>
+          <td><span class="pill pill-transaction">uma DB transaction</span></td>
+          <td>Criar Order + OrderItems + total.</td>
+        </tr>
+        <tr>
+          <td>A reação pode acontecer segundos depois?</td>
+          <td><span class="pill pill-eventual">Domain Event after-commit</span></td>
+          <td>OrderPlaced → enviar email, gerar invoice, atualizar CRM.</td>
+        </tr>
+        <tr>
+          <td>Precisa de resposta imediata de outro domínio, mas não precisa persistir tudo junto?</td>
+          <td><span class="pill pill-domain">Action síncrona</span></td>
+          <td>Orders consulta Pricing para calcular preço atual.</td>
+        </tr>
+        <tr>
+          <td>Precisa impedir concorrência em dado compartilhado?</td>
+          <td><span class="pill pill-transaction">transaction + constraint/lock</span></td>
+          <td>Reservar o último item em estoque com <code class="inline">lockForUpdate()</code>.</td>
+        </tr>
+        <tr>
+          <td>Tem chamada externa, email, pagamento, API ou fila lenta?</td>
+          <td><span class="pill pill-external">fora da transaction</span></td>
+          <td>Criar pagamento pendente, commit, depois chamar gateway com idempotência.</td>
+        </tr>
+        <tr>
+          <td>Fluxo longo com vários passos reversíveis?</td>
+          <td><span class="pill pill-eventual">Process Manager/Saga</span></td>
+          <td>Pedido → pagamento → estoque → envio, com compensação.</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note note-good"><strong>Heurística:</strong> comece com uma transação pequena. Aumente a fronteira só quando uma invariante real exigir — e deixe essa exigência explícita no nome da Action/teste.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="emoji">🛒</span> Exemplo: PlaceOrder em Laravel</h2>
+    <p>O caso de uso “criar pedido” tem duas partes: a parte atômica do aggregate <code class="inline">Order</code> e as reações after-commit.</p>
+
+    <div class="diagram" aria-label="Diagrama de fronteira transacional">
+      <div class="lane">
+        <div class="lane-label">Orders</div>
+        <div class="lane-content"><span class="box box-tx">DB transaction: Order + OrderItems + total + status</span></div>
+      </div>
+      <div class="lane">
+        <div class="lane-label">Inventory</div>
+        <div class="lane-content"><span class="box box-event">ReserveInventory: síncrono se precisa resposta</span> <span class="box box-event">ou listener se pode ser eventual</span></div>
+      </div>
+      <div class="lane">
+        <div class="lane-label">Billing</div>
+        <div class="lane-content"><span class="box box-event">OrderWasPlaced after-commit → CreateInvoice</span></div>
+      </div>
+      <div class="lane">
+        <div class="lane-label">External</div>
+        <div class="lane-content"><span class="box box-external">Email / Gateway / HTTP API: nunca dentro da DB transaction</span></div>
+      </div>
+    </div>
+
+<pre>use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
+use Illuminate\Support\Facades\DB;
+
+final class PlaceOrder
+{
+    public function handle(PlaceOrderData $data): Order
+    {
+        $order = DB::transaction(function () use ($data) {
+            $order = Order::createForCustomer(
+                tenantId: $data->tenantId,
+                customerId: $data->customerId,
+            );
+
+            foreach ($data->items as $item) {
+                // O root protege as invariantes do pedido:
+                // status permite item? total será recalculado? quantidade é válida?
+                $order->addItem(
+                    productId: $item->productId,
+                    description: $item->description,
+                    unitPriceInCents: $item->unitPriceInCents,
+                    quantity: $item->quantity,
+                );
+            }
+
+            $order->place();
+
+            return $order->fresh(['items']);
+        });
+
+        // Reações fora da transação do aggregate.
+        event(new OrderWasPlaced(
+            orderId: $order->id,
+            tenantId: $order->tenant_id,
+            totalInCents: $order->total_in_cents,
+        ));
+
+        return $order;
+    }
+}
+
+final class OrderWasPlaced implements ShouldDispatchAfterCommit
+{
+    public function __construct(
+        public readonly int $orderId,
+        public readonly int $tenantId,
+        public readonly int $totalInCents,
+    ) {}
+}</pre>
+
+    <div class="note note-info">
+      <strong>Por que <code class="inline">ShouldDispatchAfterCommit</code>?</strong> Se um listener cria invoice, dispara email ou enfileira job antes do commit, ele pode observar dados ainda não persistidos ou executar um efeito colateral mesmo se a transação der rollback. O evento after-commit respeita a fronteira transacional.
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="emoji">🚧</span> Quando a regra cruza aggregates</h2>
+    <p>Essa é a parte que mais causa dúvida. “Pedido não pode ser criado sem estoque” parece simples, mas envolve pelo menos dois conceitos: <code class="inline">Order</code> e <code class="inline">InventoryItem</code>.</p>
+
+    <table>
+      <thead>
+        <tr><th>Situação</th><th>Design mais saudável</th><th>Tradeoff</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Estoque pode ser reservado alguns segundos depois.</td>
+          <td>Order fica <code class="inline">pending_inventory</code>; Event + Queued Listener reserva estoque; UI mostra progresso.</td>
+          <td>Consistência eventual, UX precisa lidar com estado intermediário.</td>
+        </tr>
+        <tr>
+          <td>Não pode vender sem estoque de jeito nenhum.</td>
+          <td>Action síncrona chama <code class="inline">ReserveInventory</code>; use constraint/lock no aggregate de estoque.</td>
+          <td>Mais acoplamento, mas preserva invariante forte.</td>
+        </tr>
+        <tr>
+          <td>Pedido e estoque sempre mudam como uma única coisa no negócio.</td>
+          <td>Reavalie a fronteira: talvez exista um aggregate <code class="inline">Reservation</code> ou um processo de checkout mais explícito.</td>
+          <td>Mais modelagem, menos gambiarra transacional.</td>
+        </tr>
+        <tr>
+          <td>Pagamento externo precisa ser cobrado.</td>
+          <td>Crie intenção/pagamento pendente no banco, commit, depois chame gateway com idempotency key.</td>
+          <td>Não há rollback real de API externa; precisa compensação/idempotência.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="note note-warn">
+      <strong>Importante:</strong> uma transação cruzando domínios em um monólito Laravel não é “proibida”. Mas ela é uma decisão arquitetural forte. Se você fizer, faça por uma invariante explícita, com teste, constraint/lock quando houver concorrência, e sem efeitos externos dentro da transação.
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="emoji">🔐</span> Concorrência: quando transaction sozinha não basta</h2>
+    <p><code class="inline">DB::transaction</code> garante atomicidade para o que ocorre dentro dela. Mas se duas requisições leem “estoque = 1” ao mesmo tempo e ambas gravam depois, você precisa proteger a leitura concorrente.</p>
+
+<pre>final class ReserveInventory
+{
+    public function handle(int $inventoryItemId, int $quantity): void
+    {
+        DB::transaction(function () use ($inventoryItemId, $quantity) {
+            $item = InventoryItem::query()
+                ->whereKey($inventoryItemId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $item->reserve($quantity); // root protege: não deixar ficar negativo
+            $item->save();
+        });
+    }
+}</pre>
+
+    <div class="grid grid-2">
+      <div class="mini-card">
+        <h3>Use para invariantes fortes</h3>
+        <ul>
+          <li>última unidade de estoque;</li>
+          <li>uso único de cupom;</li>
+          <li>sequência financeira;</li>
+          <li>saldo que não pode ficar negativo.</li>
+        </ul>
+      </div>
+      <div class="mini-card">
+        <h3>Combine com o banco</h3>
+        <ul>
+          <li><code class="inline">unique</code> para idempotência;</li>
+          <li><code class="inline">foreign key</code> para integridade;</li>
+          <li><code class="inline">check constraint</code> quando fizer sentido;</li>
+          <li><code class="inline">lockForUpdate()</code> para leitura+escrita concorrente.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="emoji">🧪</span> Testes que provam a fronteira</h2>
+    <p>Teste de aggregate/transação não é “testar o framework”. É provar sua regra de negócio e sua decisão arquitetural.</p>
+
+<pre>it('creates an order with items and consistent total', function () {
+    $order = app(PlaceOrder::class)->handle(new PlaceOrderData(
+        tenantId: $this->tenant->id,
+        customerId: $this->customer->id,
+        items: [
+            new PlaceOrderItemData(productId: 10, description: 'Mouse', unitPriceInCents: 5000, quantity: 2),
+            new PlaceOrderItemData(productId: 11, description: 'Pad', unitPriceInCents: 2500, quantity: 1),
+        ],
+    ));
+
+    expect($order->total_in_cents)->toBe(12500);
+    expect($order->items)->toHaveCount(2);
+
+    $this->assertDatabaseHas('orders', [
+        'id' => $order->id,
+        'total_in_cents' => 12500,
+        'status' => 'placed',
+    ]);
+});
+
+it('dispatches billing reactions after the order is placed', function () {
+    Event::fake([OrderWasPlaced::class]);
+
+    $order = app(PlaceOrder::class)->handle($this->validOrderData());
+
+    Event::assertDispatched(OrderWasPlaced::class, fn ($event) =>
+        $event->orderId === $order->id
+        && $event->tenantId === $order->tenant_id
+    );
+});</pre>
+
+    <div class="note note-good">
+      <strong>Nomeie o teste como regra.</strong> “creates order” é fraco. “creates an order with items and consistent total” revela a invariante protegida pelo aggregate.
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="emoji">🧨</span> Anti-padrões de IA para revisar</h2>
+    <table>
+      <thead><tr><th>Cheiro</th><th>Por que é perigoso</th><th>Correção mínima</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Controller abre <code class="inline">DB::transaction</code> gigante e chama 5 domínios.</td>
+          <td>A fronteira transacional fica acidental e difícil de testar.</td>
+          <td>Action do caso de uso é dona da transação; eventos para reações.</td>
+        </tr>
+        <tr>
+          <td>Transaction envolve <code class="inline">Http::post()</code>, email ou gateway.</td>
+          <td>Banco pode dar rollback; API externa não volta magicamente.</td>
+          <td>Commit primeiro; job/listener after-commit com idempotência.</td>
+        </tr>
+        <tr>
+          <td>Qualquer model filho é alterado diretamente em qualquer lugar.</td>
+          <td>Aggregate root não protege invariantes.</td>
+          <td>Métodos explícitos no root: <code class="inline">$order->addItem()</code>, <code class="inline">$order->cancel()</code>.</td>
+        </tr>
+        <tr>
+          <td>Evento carrega model Eloquent inteiro.</td>
+          <td>Dados stale, serialização pesada e acoplamento entre domínios.</td>
+          <td>Evento carrega IDs/primitivos; listener recarrega o que precisa.</td>
+        </tr>
+        <tr>
+          <td>“Consistência forte” sem constraint, lock ou teste de concorrência.</td>
+          <td>A regra passa em teste feliz e quebra em tráfego real.</td>
+          <td>Use índice único, constraint, <code class="inline">lockForUpdate()</code> e teste de falha.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2><span class="emoji">🧩</span> Prática rápida: escolha a fronteira</h2>
+    <p>Para cada cenário, escolha o desenho mais saudável. Clique e receba feedback imediato.</p>
+
+    <div class="quiz-card" data-quiz>
+      <h3>1) Criar pedido com 3 itens</h3>
+      <p>Regra: se qualquer item falhar, o pedido não pode existir; total precisa ser a soma dos itens.</p>
+      <div class="options">
+        <button class="option" data-correct="true">Uma transaction dentro da Action <code>PlaceOrder</code>, protegendo Order + OrderItems.</button>
+        <button class="option" data-correct="false">Criar Order, depois disparar Event para criar os itens.</button>
+        <button class="option" data-correct="false">Criar itens no Controller e deixar o total ser recalculado por Observer.</button>
+      </div>
+      <div class="feedback" data-feedback></div>
+    </div>
+
+    <div class="quiz-card" data-quiz>
+      <h3>2) Depois que o pedido foi criado, enviar email e criar invoice</h3>
+      <p>Regra: pedido precisa existir; email e invoice podem acontecer logo depois.</p>
+      <div class="options">
+        <button class="option" data-correct="false">Fazer email e invoice dentro da mesma DB transaction do pedido.</button>
+        <button class="option" data-correct="true">Disparar <code>OrderWasPlaced</code> after-commit; listeners criam invoice/enviam email.</button>
+        <button class="option" data-correct="false">Colocar tudo no Observer <code>Order::created</code> sem teste.</button>
+      </div>
+      <div class="feedback" data-feedback></div>
+    </div>
+
+    <div class="quiz-card" data-quiz>
+      <h3>3) Usar cupom de uso único por cliente</h3>
+      <p>Regra: duas requisições simultâneas não podem aplicar o mesmo cupom para o mesmo cliente.</p>
+      <div class="options">
+        <button class="option" data-correct="false">Verificar com <code>exists()</code> antes e depois inserir sem índice único.</button>
+        <button class="option" data-correct="true">Criar <code>CouponRedemption</code> com unique constraint e transaction; usar lock se houver saldo/limite concorrente.</button>
+        <button class="option" data-correct="false">Aplicar cupom por queued listener porque cupom é detalhe secundário.</button>
+      </div>
+      <div class="feedback" data-feedback></div>
+    </div>
+
+    <div class="quiz-card" data-quiz>
+      <h3>4) Chamar gateway de pagamento</h3>
+      <p>Regra: gateway externo pode demorar/falhar; você não controla rollback dele.</p>
+      <div class="options">
+        <button class="option" data-correct="false">Abrir DB transaction, criar pedido e chamar gateway antes do commit.</button>
+        <button class="option" data-correct="true">Criar Payment pendente, commit, enfileirar cobrança after-commit com idempotency key.</button>
+        <button class="option" data-correct="false">Chamar gateway no model <code>Order::place()</code>.</button>
+      </div>
+      <div class="feedback" data-feedback></div>
+    </div>
+
+    <div class="quiz-card" data-quiz>
+      <h3>5) Pedido depende de estoque disponível</h3>
+      <p>Regra de negócio: a empresa decidiu que não pode vender sem reservar estoque.</p>
+      <div class="options">
+        <button class="option" data-correct="false">Criar pedido confirmado e torcer para o listener de estoque conseguir reservar depois.</button>
+        <button class="option" data-correct="true">Chamar <code>ReserveInventory</code> de forma síncrona; proteger estoque com transaction/lock/constraint. Se isso virar rotina em muitos domínios, reavaliar o modelo.</button>
+        <button class="option" data-correct="false">Deixar o frontend bloquear o botão quando o estoque aparece como zero.</button>
+      </div>
+      <div class="feedback" data-feedback></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="emoji">🤖</span> Prompt reutilizável para IA</h2>
+    <p>Use este prompt quando pedir para um agente implementar uma feature com consistência transacional:</p>
+
+<pre>Implemente a feature [NOME] em Laravel seguindo DDD pragmático.
+
+Antes de codar, liste:
+1. Aggregate root principal.
+2. Invariantes que precisam ser verdadeiras imediatamente.
+3. Quais writes entram na mesma DB::transaction.
+4. Quais reações devem ser after-commit via Event/Listener/Job.
+5. Se alguma regra cruza domínios, explique por que precisa ser síncrona
+   ou proponha consistência eventual com status intermediário.
+
+Regras obrigatórias:
+- A Action do caso de uso é dona da transação; Controller não abre transaction.
+- Não faça HTTP, email, gateway, storage externo ou job lento dentro da DB transaction.
+- Eventos carregam IDs/primitivos, nunca Models Eloquent inteiros.
+- Se houver concorrência em estoque/cupom/saldo, use constraint/lock adequado.
+- Escreva testes Pest provando a invariante e o evento after-commit.</pre>
+  </section>
+
+  <section class="card">
+    <h2><span class="emoji">🧠</span> Fechamento</h2>
+    <p>Guarde esta frase:</p>
+    <div class="note note-good">
+      <strong>Aggregate decide a fronteira de consistência; DB transaction implementa essa fronteira; Domain Event comunica o que aconteceu depois que a fronteira foi persistida.</strong>
+    </div>
+    <p>Se algo ficou nebuloso, pergunte ao agente com um caso concreto: “neste fluxo, o que deveria ficar na mesma transação?”. Essa é uma das melhores formas de calibrar sua intuição arquitetural.</p>
+    <p>Referência rápida: <a href="../reference/0017-aggregates-e-consistencia-transacional-cheat-sheet.html">0017 — Aggregates e Consistência Transacional Cheat Sheet</a>.</p>
+  </section>
+
+  <footer class="footer">
+    Lição 0016 · Arquitetura Laravel/Inertia · Aggregates e consistência transacional
+  </footer>
+
+</main>
+
+<script>
+  const goodMessages = [
+    'Correto. Você desenhou a fronteira ao redor da invariante imediata, não ao redor de tudo que acontece no fluxo.',
+    'Boa. Isso mantém a transaction pequena e joga reações para o ponto certo.',
+    'Exato. Consistência forte precisa de proteção no banco quando há concorrência real.',
+    'Certo. Efeitos externos não participam do rollback do banco; precisam de after-commit e idempotência.',
+    'Perfeito. Quando a regra é forte, a chamada síncrona é aceitável — desde que seja explícita e protegida.'
+  ];
+
+  document.querySelectorAll('[data-quiz]').forEach((quiz, index) => {
+    const feedback = quiz.querySelector('[data-feedback]');
+    quiz.querySelectorAll('button.option').forEach(button => {
+      button.addEventListener('click', () => {
+        quiz.querySelectorAll('button.option').forEach(btn => {
+          btn.classList.remove('correct', 'wrong');
+        });
+
+        const isCorrect = button.dataset.correct === 'true';
+        button.classList.add(isCorrect ? 'correct' : 'wrong');
+        feedback.className = `feedback ${isCorrect ? 'good' : 'bad'}`;
+        feedback.innerHTML = isCorrect
+          ? `<strong>Acertou.</strong> ${goodMessages[index]}`
+          : '<strong>Revise a fronteira.</strong> Pergunte: qual regra precisa ser verdadeira imediatamente? Há efeito externo? Há concorrência? A resposta correta minimiza a transação sem perder a invariante.';
+      });
+    });
+  });
+</script>
+</body>
+</html>

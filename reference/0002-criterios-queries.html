@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Referência 0002 — Critérios de Posicionamento de Queries</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --good: #047857;
+      --warn: #b45309;
+      --code: #111827;
+      --pill-ct: #dbeafe;
+      --pill-sc: #d1fae5;
+      --pill-ac: #fef3c7;
+      --pill-qo: #ede9fe;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+    }
+    main { max-width: 880px; margin: 0 auto; padding: 32px 20px; }
+
+    .hero {
+      background: linear-gradient(135deg, #0f172a, #1d4ed8);
+      color: white;
+      border-radius: 24px;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 16px 60px rgba(15, 23, 42, 0.15);
+    }
+    .hero .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: .13em;
+      font-size: .74rem;
+      font-weight: 800;
+      color: #bfdbfe;
+      margin-bottom: 6px;
+    }
+    .hero h1 { font-size: 1.7rem; margin-bottom: 8px; }
+    .hero p { color: #dbeafe; font-size: .94rem; }
+
+    .card {
+      background: rgba(255,255,255,.94);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 22px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 30px rgba(15,23,42,.05);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 750;
+      font-size: .8rem;
+      white-space: nowrap;
+    }
+    .pill-ct { background: var(--pill-ct); color: #1e3a8a; }
+    .pill-sc { background: var(--pill-sc); color: #065f46; }
+    .pill-ac { background: var(--pill-ac); color: #92400e; }
+    .pill-qo { background: var(--pill-qo); color: #5b21b6; }
+
+    .tree {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: .92rem;
+    }
+    .tree-node {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+    }
+    .tree-node .q { font-weight: 800; color: var(--accent); min-width: 130px; }
+    .tree-node .arrow-label { font-weight: 700; color: var(--muted); margin: 0 6px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--paper);
+      border-radius: 14px;
+      overflow: hidden;
+      font-size: .9rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 10px 12px;
+      vertical-align: top;
+      text-align: left;
+    }
+    th {
+      background: #f1f5f9;
+      color: #334155;
+      font-size: .73rem;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+    tr:last-child td { border-bottom: 0; }
+
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    pre {
+      overflow: auto;
+      background: var(--code);
+      color: #e5e7eb;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: .82rem;
+      line-height: 1.5;
+    }
+
+    .note {
+      border-left: 4px solid var(--accent);
+      background: #eff6ff;
+      padding: 10px 14px;
+      border-radius: 12px;
+      color: #1e3a8a;
+      font-size: .9rem;
+    }
+
+    .col2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 640px) {
+      .col2 { grid-template-columns: 1fr; }
+      main { padding: 20px 12px; }
+    }
+
+    @media print {
+      body { background: white; font-size: 11px; }
+      main { padding: 0; max-width: none; }
+      .card, .hero { box-shadow: none; break-inside: avoid; }
+      .hero { color: var(--ink); background: white; border: 1px solid var(--line); }
+      .hero p, .hero .eyebrow { color: var(--muted); }
+      a { color: var(--ink); text-decoration: underline; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <p class="eyebrow">Referência 0002 · Cheat Sheet</p>
+      <h1>Critérios de Posicionamento de Queries</h1>
+      <p>Decision tree rápido. Imprima e cole do lado do monitor. Quando a IA te entregar uma query, valide com esta página.</p>
+    </header>
+
+    <!-- Decision Tree compacto -->
+    <section class="card">
+      <h2 style="font-size:1.1rem; margin-bottom:12px;">Decision Tree</h2>
+      <div class="tree">
+        <div class="tree-node">
+          <span class="q">① Reutilizada?</span>
+          <span>Mesma condição em ≥ 2 lugares?</span>
+          <span class="arrow-label">Sim → ②</span>
+          <span class="arrow-label">Não → ④</span>
+        </div>
+        <div class="tree-node">
+          <span class="q">② Estado do modelo?</span>
+          <span>Descreve propriedade natural da entidade?</span>
+          <span class="arrow-label">Sim →</span>
+          <span class="pill pill-sc">Scope</span>
+          <span class="arrow-label">Não → ③</span>
+        </div>
+        <div class="tree-node">
+          <span class="q">③ Complexa?</span>
+          <span>≥ 4 cláusulas, joins, agregações, when?</span>
+          <span class="arrow-label">Sim →</span>
+          <span class="pill pill-qo">Query Object</span>
+          <span class="arrow-label">Não →</span>
+          <span class="pill pill-sc">Scope</span>
+        </div>
+        <div class="tree-node">
+          <span class="q">④ Caso de uso?</span>
+          <span>Query + side effects (persistir, notificar)?</span>
+          <span class="arrow-label">Sim →</span>
+          <span class="pill pill-ac">Action</span>
+          <span class="arrow-label">Não →</span>
+          <span class="pill pill-ct">Controller</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="col2">
+      <!-- Tabela comparativa compacta -->
+      <section class="card">
+        <h2 style="font-size:1.1rem; margin-bottom:10px;">Resumo</h2>
+        <table>
+          <thead><tr><th>Destino</th><th>Quando</th></tr></thead>
+          <tbody>
+            <tr><td><span class="pill pill-ct">Controller</span></td><td>Simples, única, ≤ 2 cláusulas</td></tr>
+            <tr><td><span class="pill pill-sc">Scope</span></td><td>Reutilizável, nomeia estado do modelo</td></tr>
+            <tr><td><span class="pill pill-ac">Action</span></td><td>Parte de caso de uso com side effects</td></tr>
+            <tr><td><span class="pill pill-qo">Query Object</span></td><td>Complexa (≥ 4 cláusulas) ou testável isolada</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- Sinais de alerta -->
+      <section class="card">
+        <h2 style="font-size:1.1rem; margin-bottom:10px;">Sinais de alerta</h2>
+        <table>
+          <thead><tr><th>Sintoma</th><th>Mover para</th></tr></thead>
+          <tbody>
+            <tr><td>Query copiada em 3+ lugares</td><td><span class="pill pill-sc">Scope</span></td></tr>
+            <tr><td>Controller > 15 linhas de query</td><td><span class="pill pill-qo">Query Object</span></td></tr>
+            <tr><td>Model com 20+ scopes</td><td><span class="pill pill-qo">Query Object</span></td></tr>
+            <tr><td>create/update/dispatch no controller</td><td><span class="pill pill-ac">Action</span></td></tr>
+            <tr><td>Scope com joins/having</td><td><span class="pill pill-qo">Query Object</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <!-- Prompt template -->
+    <section class="card">
+      <h2 style="font-size:1.1rem; margin-bottom:10px;">Template de prompt para IA</h2>
+      <pre>Regras de query:
+- Model Scopes → condições reutilizáveis que expressam estado da entidade.
+- Query Objects → ≥ 4 cláusulas, joins, agregações, filtros dinâmicos.
+- Controller → queries simples e específicas da rota (≤ 2 cláusulas).
+- Action → queries que acompanham side effects do caso de uso.
+- Testes: Query Object = unit test dedicado; Scope = model test;
+  Controller = feature test.</pre>
+    </section>
+
+    <p class="note">📎 Lição completa: <code>lessons/0001-decisao-queries-controller-scope-action-query-object.html</code></p>
+  </main>
+</body>
+</html>

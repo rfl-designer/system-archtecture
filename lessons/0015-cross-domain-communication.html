@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lição 0015 — Comunicação entre Domínios: Actions, Events, ACL e Consistência Eventual</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #7c3aed;
+      --accent-soft: #ede9fe;
+      --accent-dark: #6d28d9;
+      --good: #047857;
+      --good-bg: #ecfdf5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+      --pill-domain: #ede9fe;
+      --pill-action: #fce7f3;
+      --pill-event: #ccfbf1;
+      --pill-job: #e0e7ff;
+      --pill-acl: #fef3c7;
+      --pill-saga: #ffedd5;
+      --pill-test: #dcfce7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at top right, #ede9fe 0, transparent 34rem), var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.65;
+    }
+
+    main { max-width: 980px; margin: 0 auto; padding: 40px 24px 80px; }
+
+    .hero {
+      background: linear-gradient(135deg, #2e1065 0%, #5b21b6 40%, #7c3aed 100%);
+      color: white;
+      border-radius: 28px;
+      padding: 40px 36px;
+      margin-bottom: 32px;
+      box-shadow: 0 24px 80px rgba(46, 16, 101, .22);
+    }
+    .hero .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      font-size: .78rem;
+      font-weight: 800;
+      color: #c4b5fd;
+      margin-bottom: 10px;
+    }
+    .hero h1 { font-size: clamp(1.5rem, 3.6vw, 2.3rem); line-height: 1.14; margin-bottom: 14px; }
+    .hero p { color: #ddd6fe; max-width: 760px; font-size: 1.02rem; }
+
+    .card {
+      background: rgba(255, 255, 255, .94);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 12px 40px rgba(15, 23, 42, .06);
+    }
+    .card h2 { font-size: 1.35rem; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+    .card h2 .emoji { font-size: 1.5rem; }
+    .card h3 { font-size: 1.08rem; margin: 20px 0 10px; color: var(--ink); }
+    .card p { margin-bottom: 12px; color: var(--muted); }
+    .card ul, .card ol { margin: 0 0 16px 24px; color: var(--muted); }
+    .card li { margin-bottom: 6px; }
+    .card a { color: var(--accent-dark); font-weight: 650; }
+
+    .pill {
+      display: inline-block;
+      font-size: .72rem;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: 99px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      line-height: 1.55;
+    }
+    .pill-action { background: var(--pill-action); color: #9d174d; }
+    .pill-event { background: var(--pill-event); color: #115e59; }
+    .pill-job { background: var(--pill-job); color: #3730a3; }
+    .pill-acl { background: var(--pill-acl); color: #92400e; }
+    .pill-saga { background: var(--pill-saga); color: #9a3412; }
+    .pill-domain { background: var(--pill-domain); color: #5b21b6; }
+    .pill-test { background: var(--pill-test); color: #166534; }
+
+    table { width: 100%; border-collapse: collapse; font-size: .86rem; margin-bottom: 14px; }
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      background: #f1f5f9;
+      border-bottom: 2px solid var(--line);
+      font-weight: 800;
+      font-size: .82rem;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--muted);
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--muted); }
+
+    pre {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 16px 20px;
+      border-radius: 12px;
+      font-size: .77rem;
+      font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
+      line-height: 1.55;
+      overflow-x: auto;
+      margin-bottom: 14px;
+    }
+    code.inline {
+      background: #f1f5f9;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: .84rem;
+      font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
+    }
+
+    .note {
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: .82rem;
+      margin: 12px 0;
+    }
+    .note-good { background: var(--good-bg); border: 1px solid #86efac; color: var(--good); }
+    .note-bad { background: var(--bad-bg); border: 1px solid #fca5a5; color: var(--bad); }
+    .note-warn { background: var(--warn-bg); border: 1px solid #fcd34d; color: var(--warn); }
+    .note-info { background: var(--accent-soft); border: 1px solid #c4b5fd; color: #5b21b6; }
+
+    .decision-grid { display: flex; gap: 14px; flex-wrap: wrap; margin: 12px 0; }
+    .decision-grid .opt {
+      flex: 1;
+      min-width: 180px;
+      padding: 16px 18px;
+      border-radius: 14px;
+      font-size: .84rem;
+    }
+
+    .compare {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin: 12px 0;
+    }
+    .compare > div {
+      flex: 1;
+      min-width: 280px;
+      padding: 16px 18px;
+      border-radius: 14px;
+      font-size: .82rem;
+    }
+
+    /* Interactive scenario */
+    .scenario {
+      background: #f8fafc;
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      padding: 22px;
+      margin: 16px 0;
+    }
+    .scenario h3 { margin-top: 0; font-size: 1.05rem; display: flex; align-items: center; gap: 10px; }
+    .scenario h3 .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      background: var(--accent);
+      color: white;
+      border-radius: 50%;
+      font-size: .8rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .scenario .options { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+    .scenario .options button {
+      flex: 1;
+      min-width: 140px;
+      padding: 10px 14px;
+      border: 2px solid var(--line);
+      border-radius: 10px;
+      background: white;
+      cursor: pointer;
+      font-size: .84rem;
+      font-family: inherit;
+      text-align: left;
+      transition: all .18s;
+    }
+    .scenario .options button:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .scenario .options button.correct { border-color: var(--good); background: var(--good-bg); color: var(--good); font-weight: 700; }
+    .scenario .options button.incorrect { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
+    .scenario .feedback { margin-top: 14px; padding: 14px 18px; border-radius: 10px; font-size: .86rem; line-height: 1.55; display: none; }
+    .scenario .feedback.show { display: block; }
+    .scenario .feedback.good { background: var(--good-bg); border: 1px solid #86efac; color: var(--good); }
+    .scenario .feedback.bad { background: var(--bad-bg); border: 1px solid #fca5a5; color: var(--bad); }
+
+    .flow-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 14px 0;
+      justify-content: center;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: .8rem;
+    }
+    .flow-row .step {
+      padding: 8px 14px;
+      border-radius: 10px;
+      text-align: center;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    .flow-row .arrow { font-weight: 800; color: #7c3aed; font-size: 1.1rem; }
+
+    .prompt-box {
+      background: #1e293b;
+      color: #e2e8f0;
+      border-radius: 14px;
+      padding: 18px 22px;
+      font-size: .8rem;
+      font-family: "JetBrains Mono", ui-monospace, "Fira Code", monospace;
+      line-height: 1.6;
+      margin: 12px 0;
+      white-space: pre-wrap;
+    }
+
+    .agent-reminder {
+      background: #dbeafe;
+      border: 1px solid #93c5fd;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-top: 28px;
+      font-size: .86rem;
+      color: #1e40af;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .agent-reminder strong { color: #1e3a8a; }
+
+    .footer { text-align: center; font-size: .76rem; color: var(--muted); margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+
+    @media print {
+      body { background: white; }
+      .card { box-shadow: none; break-inside: avoid; }
+      pre { background: #f1f5f9; color: var(--ink); }
+    }
+  </style>
+</head>
+<body>
+<main>
+
+  <!-- ========== HERO ========== -->
+  <header class="hero">
+    <div class="eyebrow">Lição 0015 — ~30 min</div>
+    <h1>Comunicação entre Domínios: Actions, Events, ACL e Consistência Eventual</h1>
+    <p>
+      A lição 0014 mostrou <em>onde</em> cada coisa mora. Agora vamos aprofundar <em>como</em> os domínios
+      conversam — e o que acontece quando um pedido cancelado precisa liberar estoque, atualizar faturamento
+      e notificar o cliente sem que um domínio saiba da existência do outro.
+    </p>
+  </header>
+
+  <!-- ========== SEÇÃO 1: MODELO MENTAL ========== -->
+  <article class="card">
+    <h2><span class="emoji">🧠</span> O espectro de acoplamento</h2>
+
+    <p>
+      Toda comunicação entre domínios é uma <strong>troca entre coesão e acoplamento</strong>.
+      Quanto mais direta a chamada, mais simples de entender — mas mais frágil a mudanças.
+      Quanto mais indireta, mais resiliente — mas mais difícil de depurar.
+    </p>
+
+    <table>
+      <thead>
+        <tr><th>Mecanismo</th><th>Acoplamento</th><th>Latência</th><th>Debug</th><th>Use quando...</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="pill pill-action">Action síncrona</span></td>
+          <td>Médio</td>
+          <td>Imediata</td>
+          <td>Fácil (stack trace)</td>
+          <td>Precisa da resposta pra continuar; a operação falha se o outro domínio falhar.</td>
+        </tr>
+        <tr>
+          <td><span class="pill pill-event">Domain Event</span></td>
+          <td>Baixo</td>
+          <td>Imediata (se listener síncrono)</td>
+          <td>Médio</td>
+          <td>Um domínio notifica um fato; outros reagem sem bloquear o fluxo principal.</td>
+        </tr>
+        <tr>
+          <td><span class="pill pill-event">Domain Event + Queued Listener</span></td>
+          <td>Muito baixo</td>
+          <td>Alguns segundos</td>
+          <td>Difícil (filas)</td>
+          <td>Reação pode ser lenta ou falhar sem impactar o fluxo principal.</td>
+        </tr>
+        <tr>
+          <td><span class="pill pill-acl">Anti-Corruption Layer</span></td>
+          <td>Baixo</td>
+          <td>Depende</td>
+          <td>Médio</td>
+          <td>O outro domínio tem linguagem/modelo muito diferente do seu.</td>
+        </tr>
+        <tr>
+          <td><span class="pill pill-saga">Saga / Process Manager</span></td>
+          <td>Muito baixo</td>
+          <td>Minutos/horas</td>
+          <td>Difícil</td>
+          <td>Fluxo longo com múltiplos passos e compensação se algo falhar.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="note note-info">
+      <strong>Regra de bolso:</strong> comece com Action síncrona. Se sentir dor (domínios se acoplando demais),
+      migre pra Domain Event. Se a reação for lenta ou puder falhar, coloque o listener na fila.
+      ACL e Saga são pra casos específicos — não saia implementando antes de sentir a dor real.
+    </div>
+  </article>
+
+  <!-- ========== SEÇÃO 2: DECISION TREE EXPANDIDO ========== -->
+  <article class="card">
+    <h2><span class="emoji">🌳</span> Decision tree expandido: qual mecanismo usar?</h2>
+
+    <div class="decision-grid">
+      <div class="opt" style="background:#fce7f3;">
+        <strong><span class="pill pill-action">1. Action síncrona</span></strong><br>
+        ✅ A resposta é necessária AGORA<br>
+        ✅ Se o outro domínio falhar, este também deve falhar<br>
+        ✅ Ex: CreateOrder precisa do preço do produto<br>
+        ❌ Acoplamento: Orders conhece a Action de Products
+      </div>
+      <div class="opt" style="background:#ccfbf1;">
+        <strong><span class="pill pill-event">2. Domain Event</span></strong><br>
+        ✅ "Aconteceu X" — quem se importa que reaja<br>
+        ✅ Emissor não sabe quantos listeners existem<br>
+        ✅ Ex: OrderWasPlaced → CreateInvoice, SendEmail<br>
+        ❌ Debug: stack trace termina no dispatch
+      </div>
+      <div class="opt" style="background:#e0e7ff;">
+        <strong><span class="pill pill-job">3. Queued Listener</span></strong><br>
+        ✅ Reação pode ser lenta (HTTP externo, PDF, CSV)<br>
+        ✅ Pode falhar e retryar sem impactar o fluxo<br>
+        ✅ Ex: OrderWasPlaced → GenerateInvoicePdf (30s)<br>
+        ❌ Consistência eventual — o PDF não existe ainda
+      </div>
+      <div class="opt" style="background:#fef3c7;">
+        <strong><span class="pill pill-acl">4. ACL</span></strong><br>
+        ✅ O outro domínio tem linguagem muito diferente<br>
+        ✅ Traduz conceitos (ex: "cliente" externo → "User")<br>
+        ✅ Ex: Billing recebe evento do Stripe e traduz pra domínio interno<br>
+        ❌ Camada extra — só justifica quando há atrito real
+      </div>
+      <div class="opt" style="background:#ffedd5;">
+        <strong><span class="pill pill-saga">5. Saga</span></strong><br>
+        ✅ Processo longo com múltiplos passos<br>
+        ✅ Cada passo tem um passo de compensação<br>
+        ✅ Ex: Onboarding de tenant → criar DB → provisionar → enviar email<br>
+        ❌ Complexidade alta — último recurso
+      </div>
+    </div>
+  </article>
+
+  <!-- ========== SEÇÃO 3: ACTION SÍNCRONA APROFUNDADO ========== -->
+  <article class="card">
+    <h2><span class="emoji">⚡</span> Action síncrona: quando e como</h2>
+
+    <p>
+      A Action de um domínio pode chamar a Action de outro domínio diretamente. Isso é <strong>acoplamento explícito e intencional</strong>.
+      O truque é nunca acessar o Model do outro domínio.
+    </p>
+
+    <h3>Exemplo: CreateOrder (Orders) precisa do preço do produto (Products)</h3>
+
+<pre>// app/Domains/Orders/Actions/CreateOrder.php
+namespace App\Domains\Orders\Actions;
+
+use App\Domains\Orders\DTOs\OrderData;
+use App\Domains\Orders\Models\Order;
+use App\Domains\Products\Actions\GetProductPricing;  // ← dependência explícita
+
+final class CreateOrder
+{
+    public function handle(OrderData $data): Order
+    {
+        $pricing = app(GetProductPricing::class)->handle($data->productId);
+        // ↑ Action retorna DTO, não Model!
+
+        $order = Order::create([
+            'tenant_id'   => $data->tenantId,
+            'customer_id' => $data->customerId,
+            'total'       => $pricing->currentPrice * $data->quantity, // ← DTO
+        ]);
+
+        // ... cria OrderItems, etc.
+
+        return $order;
+    }
+}</pre>
+
+    <div class="note note-good">
+      <strong>Por que isso é ok?</strong> <code>CreateOrder</code> depende da <strong>Action</strong> de Products, não do <strong>Model</strong>.
+      Se Products mudar seu schema interno, a Action <code>GetProductPricing</code> absorve o impacto — o DTO de saída continua estável.
+    </div>
+
+    <h3>Quando NÃO usar Action síncrona</h3>
+    <ul>
+      <li>A chamada é lenta (HTTP externo, geração de PDF, processamento pesado).</li>
+      <li>O outro domínio pode estar indisponível (ex: microsserviço separado).</li>
+      <li>Você está criando uma cadeia longa (A chama B que chama C que chama D).</li>
+      <li>O fluxo principal não precisa da resposta pra continuar (ex: enviar email de confirmação).</li>
+    </ul>
+  </article>
+
+  <!-- ========== SEÇÃO 4: DOMAIN EVENTS APROFUNDADO ========== -->
+  <article class="card">
+    <h2><span class="emoji">📡</span> Domain Events: o contrato entre domínios</h2>
+
+    <p>
+      Um Domain Event é um <strong>fato que aconteceu no domínio</strong>. Ele carrega apenas os dados
+      necessários para quem ouve — IDs, não entidades inteiras. O emissor <strong>não sabe</strong> quem está ouvindo.
+    </p>
+
+    <h3>Anatomia de um Domain Event limpo</h3>
+<pre>// app/Domains/Orders/Events/OrderWasPlaced.php
+namespace App\Domains\Orders\Events;
+
+use Illuminate\Foundation\Events\Dispatchable;
+
+final class OrderWasPlaced
+{
+    use Dispatchable;
+
+    public function __construct(
+        public readonly int $orderId,         // ← IDs, não Models
+        public readonly int $tenantId,
+        public readonly int $customerId,
+        public readonly int $totalInCents,    // ← primitivo, não Money VO
+        public readonly array $itemIds,       // ← array de IDs
+    ) {}
+}</pre>
+
+    <div class="note note-warn">
+      <strong>Nunca coloque Model no construtor do Event.</strong> O Event vai pra fila (se listener for queued).
+      Se o Model for serializado e o registro mudar antes do listener processar, você processa dados stale.
+      Passe IDs — o listener busca o Model fresco quando precisar.
+    </div>
+
+    <h3>Dispatcher: a Action é a dona do fluxo</h3>
+<pre>// app/Domains/Orders/Actions/CreateOrder.php
+public function handle(OrderData $data): Order
+{
+    $order = Order::create([...]);
+
+    // Dispara o evento ANTES do retorno (não depois!)
+    event(new OrderWasPlaced(
+        orderId: $order->id,
+        tenantId: $order->tenant_id,
+        customerId: $order->customer_id,
+        totalInCents: $order->total,
+        itemIds: $order->items->pluck('id')->all(),
+    ));
+
+    return $order;
+}</pre>
+
+    <h3>Listener: reagindo ao fato</h3>
+<pre>// app/Domains/Invoices/Listeners/CreateInvoiceForOrder.php
+namespace App\Domains\Invoices\Listeners;
+
+use App\Domains\Orders\Events\OrderWasPlaced;
+use App\Domains\Invoices\Actions\CreateInvoice;
+
+final class CreateInvoiceForOrder
+{
+    public function handle(OrderWasPlaced $event): void
+    {
+        app(CreateInvoice::class)->handle(
+            orderId: $event->orderId,      // ← IDs do evento
+            tenantId: $event->tenantId,
+            amountInCents: $event->totalInCents,
+        );
+    }
+}</pre>
+
+    <div class="note note-info">
+      <strong>O Listener mora no domínio que REAGE, não no que emite.</strong>
+      <code>CreateInvoiceForOrder</code> está em <code>Invoices/Listeners/</code>, não em <code>Orders/Listeners/</code>.
+      Isso mantém o domínio Invoices dono da sua própria lógica.
+    </div>
+  </article>
+
+  <!-- ========== SEÇÃO 5: ACL ========== -->
+  <article class="card">
+    <h2><span class="emoji">🛡️</span> Anti-Corruption Layer (ACL)</h2>
+
+    <p>
+      O ACL é um <strong>tradutor</strong> entre dois modelos de domínio diferentes. Ele existe quando
+      um domínio não pode (ou não deve) depender da linguagem do outro. É comum em integrações externas
+      e quando dois bounded contexts evoluíram separadamente com linguagens distintas.
+    </p>
+
+    <h3>Exemplo: Stripe fala "payment_intent.succeeded" — seu domínio fala "Order"</h3>
+
+<pre>// app/Integrations/Stripe/WebhookAcl.php
+namespace App\Integrations\Stripe;
+
+use App\Domains\Orders\Events\OrderWasPlaced;
+use App\Domains\Payments\Actions\ConfirmPayment;
+use App\Domains\Payments\DTOs\PaymentConfirmationData;
+
+final class WebhookAcl
+{
+    /**
+     * Traduz o payload do Stripe para a linguagem do domínio Payments.
+     */
+    public function translate(array $stripeEvent): void
+    {
+        // Só processa eventos conhecidos
+        match ($stripeEvent['type'] ?? '') {
+            'payment_intent.succeeded' => $this->handlePaymentSucceeded($stripeEvent),
+            'payment_intent.failed'    => $this->handlePaymentFailed($stripeEvent),
+            default                    => null,  // eventos irrelevantes são ignorados
+        };
+    }
+
+    private function handlePaymentSucceeded(array $event): void
+    {
+        // ACL traduz a nomenclatura externa para interna
+        $data = new PaymentConfirmationData(
+            externalId: $event['data']['object']['id'],         // Stripe: pi_xxx
+            amountInCents: $event['data']['object']['amount'],  // Stripe: amount
+            status: 'confirmed',                                 // seu domínio: confirmed
+        );
+
+        // Agora chama a Action do domínio Payments
+        app(ConfirmPayment::class)->handle($data);
+    }
+}</pre>
+
+    <div class="compare">
+      <div style="background:#fef2f2; border:1px solid #fca5a5;">
+        <strong>❌ Sem ACL</strong>
+        <p style="font-size:.8rem; margin-top:8px;">
+          O Controller de webhook traduz na mão, espalhando <code>payment_intent.metadata.order_id</code>
+          pelo código. Se o Stripe mudar o formato, você caça 15 arquivos.
+        </p>
+      </div>
+      <div style="background:#ecfdf5; border:1px solid #86efac;">
+        <strong>✅ Com ACL</strong>
+        <p style="font-size:.8rem; margin-top:8px;">
+          Toda a tradução Stripe→domínio está numa classe só. Se o Stripe mudar, mexe num lugar.
+          Os domínios internos nunca viram a palavra "payment_intent".
+        </p>
+      </div>
+    </div>
+
+    <div class="note note-warn">
+      <strong>ACL não é pra tudo.</strong> Se dois domínios internos já compartilham linguagem parecida
+      (ex: Orders e Invoices ambos falam de "total em centavos"), não crie ACL — é overengineering.
+      ACL brilha na fronteira com sistemas externos ou domínios legados com linguagem muito diferente.
+    </div>
+  </article>
+
+  <!-- ========== SEÇÃO 6: CONSISTÊNCIA EVENTUAL ========== -->
+  <article class="card">
+    <h2><span class="emoji">⏳</span> Consistência eventual: a realidade do Event + Queue</h2>
+
+    <p>
+      Quando você usa <strong>Queued Listener</strong>, o processamento não é instantâneo.
+      O pedido está criado, mas a nota fiscal ainda não. O pagamento foi autorizado, mas o email ainda não saiu.
+      Isso <strong>não é bug — é design</strong>. Mas exige cuidado.
+    </p>
+
+    <h3>O problema clássico: UI mostra estado inconsistente</h3>
+
+    <div class="flow-row">
+      <span class="step" style="background:#ede9fe;">Usuário faz pedido</span>
+      <span class="arrow">→</span>
+      <span class="step" style="background:#dcfce7;">Order criada (200 OK)</span>
+      <span class="arrow">→</span>
+      <span class="step" style="background:#fef3c7;">Inertia redireciona pra /orders/42</span>
+      <span class="arrow">→</span>
+      <span class="step" style="background:#fee2e2;">Invoice ainda não existe! (Job na fila)</span>
+    </div>
+
+    <div class="compare" style="margin-top:14px;">
+      <div style="background:#fef2f2; border:1px solid #fca5a5;">
+        <strong>❌ Solução ingênua</strong>
+        <p style="font-size:.8rem; margin-top:8px;">
+          "Vou usar <code>dispatchSync()</code> pra garantir que a invoice existe."<br>
+          → Agora o usuário espera 3 segundos. E se o gerador de PDF falhar? Pedido não é criado.
+        </p>
+      </div>
+      <div style="background:#ecfdf5; border:1px solid #86efac;">
+        <strong>✅ Solução correta</strong>
+        <p style="font-size:.8rem; margin-top:8px;">
+          A UI mostra "Nota fiscal sendo gerada..." (estado de loading).<br>
+          Polling leve (Inertia polling) ou broadcast (Laravel Echo) atualiza quando pronto.
+        </p>
+      </div>
+    </div>
+
+    <h3>Técnicas para lidar com consistência eventual</h3>
+    <table>
+      <thead><tr><th>Técnica</th><th>Quando usar</th><th>Ferramenta Laravel</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>Polling</strong></td>
+          <td>UI precisa saber quando o Job terminou</td>
+          <td><code class="inline">Inertia polling</code> ou <code class="inline">axios.get()</code> a cada 2s</td>
+        </tr>
+        <tr>
+          <td><strong>Broadcast</strong></td>
+          <td>Notificar o frontend em tempo real</td>
+          <td><code class="inline">Laravel Echo</code> + <code class="inline">event(new InvoiceReady(...))</code></td>
+        </tr>
+        <tr>
+          <td><strong>Status no Model</strong></td>
+          <td>Registrar progresso visível pra UI</td>
+          <td><code class="inline">$order->update(['status' => 'processing'])</code></td>
+        </tr>
+        <tr>
+          <td><strong>Webhook reverso</strong></td>
+          <td>Sistema externo precisa saber que terminou</td>
+          <td>Job chama <code class="inline">Http::post()</code> no callback (lição 0012)</td>
+        </tr>
+        <tr>
+          <td><strong>Idempotência</strong></td>
+          <td>Sempre — Jobs podem rodar 2x</td>
+          <td><code class="inline">firstOrCreate()</code> + <code class="inline">unique external_id</code> (lição 0013)</td>
+        </tr>
+      </tbody>
+    </table>
+  </article>
+
+  <!-- ========== SEÇÃO 7: CENÁRIOS ========== -->
+  <article class="card">
+    <h2><span class="emoji">🎯</span> Cenários interativos</h2>
+
+    <!-- C1 -->
+    <div class="scenario" id="s1">
+      <h3><span class="num">1</span> Calcular frete ao criar pedido — como?</h3>
+      <p>Ao criar um pedido, você precisa calcular o frete consultando uma API externa de transporte. O resultado afeta o total do pedido. Como comunicar?</p>
+      <div class="options">
+        <button onclick="check('s1', this, true)">Action síncrona — CreateOrder chama CalculateShipping (Action do domínio Shipping)</button>
+        <button onclick="check('s1', this, false)">Domain Event — CreateOrder dispara OrderCreated e um Listener calcula o frete depois</button>
+        <button onclick="check('s1', this, false)">Queued Listener — deixa o Job calcular o frete assíncrono e atualizar o pedido depois</button>
+        <button onclick="check('s1', this, false)">ACL — tradutor entre Orders e a API de transporte</button>
+      </div>
+      <div class="feedback" id="s1-fb"></div>
+    </div>
+
+    <!-- C2 -->
+    <div class="scenario" id="s2">
+      <h3><span class="num">2</span> Pedido cancelado — o que dispara o quê?</h3>
+      <p>Ao cancelar um pedido: (a) estoque volta, (b) invoice é cancelada, (c) email de cancelamento é enviado, (d) reembolso é processado. Qual o melhor desenho?</p>
+      <div class="options">
+        <button onclick="check('s2', this, false)">CancelOrder chama 4 Actions síncronas: RestoreInventory, CancelInvoice, SendEmail, ProcessRefund</button>
+        <button onclick="check('s2', this, true)">CancelOrder dispara OrderWasCancelled; cada domínio tem seu Listener independente</button>
+        <button onclick="check('s2', this, false)">CancelOrder chama um Job que orquestra os 4 passos em sequência</button>
+        <button onclick="check('s2', this, false)">Colocar toda lógica de cancelamento no domínio Orders — é tudo sobre pedido</button>
+      </div>
+      <div class="feedback" id="s2-fb"></div>
+    </div>
+
+    <!-- C3 -->
+    <div class="scenario" id="s3">
+      <h3><span class="num">3</span> Webhook do Stripe com nomenclatura externa — como isolar?</h3>
+      <p>O Stripe manda <code>payment_intent.succeeded</code> com <code>amount: 4990</code> e <code>metadata.order_id: 42</code>. Seu domínio Payments fala <code>ConfirmPayment(paymentId, amountInCents)</code>.</p>
+      <div class="options">
+        <button onclick="check('s3', this, false)">Controller do webhook traduz e chama ConfirmPayment direto</button>
+        <button onclick="check('s3', this, true)">ACL no WebhookAcl traduz o payload inteiro e chama a Action do domínio Payments</button>
+        <button onclick="check('s3', this, false)">Deixar o domínio Payments entender o formato do Stripe nativamente</button>
+        <button onclick="check('s3', this, false)">Criar um domínio Stripe/ separado com seus próprios Models</button>
+      </div>
+      <div class="feedback" id="s3-fb"></div>
+    </div>
+
+    <!-- C4 -->
+    <div class="scenario" id="s4">
+      <h3><span class="num">4</span> Consistência eventual: nota fiscal demora 30s — como a UI lida?</h3>
+      <p>Após criar o pedido, a nota fiscal é gerada por um Job que demora ~30 segundos. O usuário é redirecionado pra página do pedido. O que mostrar?</p>
+      <div class="options">
+        <button onclick="check('s4', this, false)">Fazer dispatchSync() — o usuário espera os 30s, mas a página carrega completa</button>
+        <button onclick="check('s4', this, true)">Mostrar "Nota fiscal sendo gerada..." com polling a cada 3s até ficar pronta</button>
+        <button onclick="check('s4', this, false)">Esconder a seção de nota fiscal até o usuário dar F5 manualmente</button>
+        <button onclick="check('s4', this, false)">Criar o pedido e a nota fiscal na mesma transação síncrona, sem Job</button>
+      </div>
+      <div class="feedback" id="s4-fb"></div>
+    </div>
+
+    <!-- C5 -->
+    <div class="scenario" id="s5">
+      <h3><span class="num">5</span> Event com Model no construtor — qual o perigo?</h3>
+      <p>Alguém escreveu <code>new OrderWasPlaced($order)</code> com o Model inteiro. O listener é queued. O que pode dar errado?</p>
+      <div class="options">
+        <button onclick="check('s5', this, false)">Nada — o Laravel serializa Models automaticamente com SerializesModels</button>
+        <button onclick="check('s5', this, true)">O Model é serializado quando vai pra fila. Se alguém alterar o pedido antes do listener rodar, o listener processa dados antigos (stale).</button>
+        <button onclick="check('s5', this, false)">O Job falha porque Model não pode ser serializado em JSON</button>
+        <button onclick="check('s5', this, false)">O Laravel automaticamente busca o Model fresco do banco</button>
+      </div>
+      <div class="feedback" id="s5-fb"></div>
+    </div>
+  </article>
+
+  <!-- ========== SEÇÃO 8: TESTES ========== -->
+  <article class="card">
+    <h2><span class="emoji">🧪</span> Testando comunicação cross-domain</h2>
+
+    <h3>Teste: Action chama Action de outro domínio</h3>
+<pre>it('CreateOrder chama GetProductPricing do domínio Products', function () {
+    // Arrange: preço do produto
+    $product = Product::factory()->create(['price' => 1990]);
+
+    $data = new OrderData(
+        tenantId: 1,
+        customerId: 5,
+        productId: $product->id,
+        quantity: 2,
+    );
+
+    // Act
+    $order = app(CreateOrder::class)->handle($data);
+
+    // Assert
+    expect($order->total)->toBe(3980)  // 1990 * 2
+        ->and($order->items)->toHaveCount(1);
+});</pre>
+
+    <h3>Teste: Event disparado e Listener reagiu</h3>
+<pre>use App\Domains\Orders\Events\OrderWasPlaced;
+use Illuminate\Support\Facades\Event;
+
+it('dispara OrderWasPlaced ao criar pedido', function () {
+    Event::fake([OrderWasPlaced::class]);
+
+    app(CreateOrder::class)->handle($data);
+
+    Event::assertDispatched(OrderWasPlaced::class, function ($event) {
+        return $event->tenantId === 1
+            && $event->totalInCents === 3980;
+    });
+});
+
+it('CreateInvoiceForOrder reage a OrderWasPlaced', function () {
+    $order = Order::factory()->create();
+
+    $event = new OrderWasPlaced(
+        orderId: $order->id,
+        tenantId: $order->tenant_id,
+        customerId: $order->customer_id,
+        totalInCents: $order->total,
+        itemIds: [],
+    );
+
+    // Chama o listener diretamente (teste unitário)
+    app(CreateInvoiceForOrder::class)->handle($event);
+
+    $this->assertDatabaseHas('invoices', [
+        'order_id' => $order->id,
+        'amount' => $order->total,
+    ]);
+});</pre>
+
+    <h3>Teste: ACL traduz corretamente</h3>
+<pre>it('WebhookAcl traduz payment_intent.succeeded para ConfirmPayment', function () {
+    $stripePayload = [
+        'type' => 'payment_intent.succeeded',
+        'data' => [
+            'object' => [
+                'id' => 'pi_123',
+                'amount' => 4990,
+                'metadata' => ['order_id' => '42'],
+            ],
+        ],
+    ];
+
+    // Mock da Action de Payments pra verificar que foi chamada
+    $this->mock(ConfirmPayment::class)
+        ->shouldReceive('handle')
+        ->once()
+        ->withArgs(function (PaymentConfirmationData $data) {
+            return $data->externalId === 'pi_123'
+                && $data->amountInCents === 4990;
+        });
+
+    app(WebhookAcl::class)->translate($stripePayload);
+});</pre>
+  </article>
+
+  <!-- ========== SEÇÃO 9: ANTI-PADRÕES ========== -->
+  <article class="card">
+    <h2><span class="emoji">🚫</span> Anti-padrões na comunicação entre domínios</h2>
+    <ul>
+      <li><strong>Event com Model no construtor + Queued Listener.</strong> O Model é serializado como JSON na fila. Se mudar antes do listener rodar, você processa dados stale.</li>
+      <li><strong>Listener no domínio errado.</strong> <code>SendOrderConfirmation</code> no domínio Orders ouvindo evento de Orders — isso não é cross-domain, é lógica interna. Listener cross-domain mora em quem REAGE.</li>
+      <li><strong>Cadeia de Actions síncronas.</strong> A→B→C→D em sequência síncrona. Se D falhar, o que acontece com A, B, C? Use Event + Listener ou Saga.</li>
+      <li><strong>ACL sem necessidade.</strong> Dois domínios internos que falam a mesma língua não precisam de camada de tradução.</li>
+      <li><strong>Ignorar consistência eventual na UI.</strong> "O pedido foi criado mas a nota fiscal não aparece" — isso é esperado, mas a UI precisa tratar, não esconder.</li>
+      <li><strong>Evento muito genérico.</strong> <code>SomethingHappened</code> com payload genérico <code>['data' => $array]</code>. Cada evento deve ter nome específico e propriedades tipadas.</li>
+    </ul>
+  </article>
+
+  <!-- ========== SEÇÃO 10: CHECKLIST ========== -->
+  <article class="card">
+    <h2><span class="emoji">✅</span> Checklist de PR — Comunicação Cross-Domain</h2>
+    <ol>
+      <li>Mecanismo escolhido é o mais simples que resolve (Action → Event → Queued Listener → ACL → Saga).</li>
+      <li>Se Action síncrona, o domínio A depende da <strong>Action</strong> de B, não do Model de B.</li>
+      <li>Se Domain Event, o construtor só recebe IDs/primitivos, nunca Models.</li>
+      <li>O Event é disparado pela Action (fluxo principal), não pelo Controller.</li>
+      <li>Listeners cross-domain moram no domínio que <strong>reage</strong>, não no que emite.</li>
+      <li>Se Queued Listener, a UI trata o estado intermediário (loading, polling, broadcast).</li>
+      <li>Se ACL, a classe de tradução é o único ponto que conhece a nomenclatura externa.</li>
+      <li>Testes cobrem: Action→Action (mock/spy), Event→Listener (unitário), ACL (tradução correta).</li>
+      <li>Não há cadeia síncrona com +2 níveis sem tratamento de falha.</li>
+      <li>Idempotência nos Listeners queued (podem rodar 2x).</li>
+    </ol>
+  </article>
+
+  <!-- ========== SEÇÃO 11: PROMPT ========== -->
+  <article class="card">
+    <h2><span class="emoji">🤖</span> Template de prompt para IA</h2>
+
+    <div class="prompt-box">A codebase é Domain-Oriented Laravel: app/Domains/{Domain}/.
+Comunicação cross-domain via Actions (síncrono) ou Domain Events (assíncrono).
+Nunca use Model de outro domínio diretamente.
+
+Regras para comunicação:
+- Action pode chamar Action de outro domínio se precisa da resposta síncrona.
+- Event carrega apenas IDs/primitivos no construtor, nunca Models.
+- Listener cross-domain mora no domínio que reage.
+- Se o listener for queued, tratar consistência eventual na UI.
+- ACL só quando o outro sistema tem linguagem muito diferente (ex: Stripe, legado).
+- Testes: mock/spy de Action, Event::fake(), listener unitário.
+
+Implemente {descrição da feature} com comunicação entre os domínios {A} e {B}.
+Inclua testes e arch tests protegendo as fronteiras.</div>
+  </article>
+
+  <div class="agent-reminder">
+    💡 <span><strong>Dúvidas?</strong> Pergunte sobre: "Quando uma Saga é realmente necessária vs Event + Listener basta?", "Como testar um fluxo cross-domain ponta a ponta?", ou "E se dois domínios precisam de consistência transacional forte (tudo ou nada)?"</span>
+  </div>
+
+  <div class="footer">
+    Lição 0015 — Comunicação entre Domínios &nbsp;·&nbsp;
+    <a href="../reference/0016-cross-domain-communication-cheat-sheet.html">Referência 0016 (Cheat Sheet)</a>
+  </div>
+
+</main>
+
+<script>
+function check(scenarioId, btn, isCorrect) {
+  const scenario = document.getElementById(scenarioId);
+  const buttons = scenario.querySelectorAll('button');
+  const fb = document.getElementById(scenarioId + '-fb');
+
+  buttons.forEach(b => { b.classList.remove('correct', 'incorrect'); b.disabled = false; });
+  fb.classList.remove('show', 'good', 'bad');
+
+  btn.disabled = true;
+  buttons.forEach(b => { if (b !== btn) b.disabled = true; });
+
+  if (isCorrect) {
+    btn.classList.add('correct');
+    fb.className = 'feedback show good';
+
+    const feedbacks = {
+      's1': '✅ Correto! O frete <strong>determina o total do pedido</strong> — você precisa da resposta antes de gravar. Action síncrona é o mecanismo certo. Se usar Event, o pedido seria criado com total errado e corrigido depois — complexidade desnecessária. Queued Listener é pior ainda: o usuário vê um total e depois ele muda.',
+      's2': '✅ Correto! <strong>Cada reação é independente.</strong> Se o email falhar, o estoque já voltou e a invoice já foi cancelada — e isso é correto. Um Listener com falha não impede os outros. Se você amarrar tudo síncrono, uma falha no envio de email bloquearia o cancelamento inteiro. A exceção é reembolso: se for crítico, pode ser síncrono ou ter retry dedicado.',
+      's3': '✅ Correto! O ACL é o <strong>ponto único de tradução</strong>. O Controller do webhook só despacha — não sabe nada de Payments. O domínio Payments nunca vê <code>payment_intent</code>. Se o Stripe mudar o formato, você mexe só no ACL. Domínio Stripe separado seria overengineering pra um webhook.',
+      's4': '✅ Correto! <strong>Polling é a técnica mais simples e robusta.</strong> A UI mostra o estado real ("gerando...") e atualiza automaticamente. Broadcast é mais elegante (tempo real) mas exige WebSockets. dispatchSync() penaliza o usuário. Esconder a seção finge que o problema não existe.',
+      's5': '✅ Correto! O <code>SerializesModels</code> do Laravel salva só o ID na fila e busca do banco ao processar — <strong>mas busca o estado atual, não o estado do momento do evento.</strong> Se o pedido foi cancelado entre o dispatch e o processamento, o listener vê um pedido cancelado e age errado. Por isso Events devem carregar dados primitivos no construtor: o estado no momento do fato.'
+    };
+
+    fb.innerHTML = feedbacks[scenarioId];
+  } else {
+    btn.classList.add('incorrect');
+    fb.className = 'feedback show bad';
+
+    const wrongs = {
+      's1': '❌ Event ou Queued Listener não funcionam aqui. O total do pedido depende do frete — você precisa da resposta <strong>antes de gravar</strong>. Se usar Event, o pedido seria criado com total provisório e corrigido depois, criando um estado intermediário confuso. ACL seria uma camada extra desnecessária — a API de transporte pode ser encapsulada num Client (lição 0012) chamado pela Action de Shipping.',
+      's2': '❌ Amarrar 4 chamadas síncronas em sequência é frágil — se o email falhar, o reembolso não processa. Job orquestrando tudo resolve o aspecto assíncrono mas centraliza a lógica de 4 domínios diferentes. Colocar tudo em Orders cria um god domain. O melhor: <strong>um Event, 4 Listeners independentes</strong> — cada domínio cuida da sua reação.',
+      's3': '❌ Traduzir no Controller espalha conhecimento do Stripe. Deixar Payments entender Stripe corrompe o domínio com linguagem externa. Domínio Stripe separado com Models próprios é overengineering pra um webhook (a menos que você tenha lógica de negócio complexa <em>sobre</em> o Stripe). O ACL é o ponto ideal: uma classe, responsabilidade única, fácil de testar.',
+      's4': '❌ dispatchSync() faz o usuário esperar e acopla o pedido ao Job — se o PDF falhar, o pedido não é criado. "Dar F5" é UX ruim. Criar tudo síncrono ignora que gerar PDF é lento. Polling é o meio-termo certo: simples de implementar, usuário vê progresso real, e o sistema permanece resiliente.',
+      's5': '❌ O Laravel <strong>serializa</strong> Models sim (via <code>SerializesModels</code>), mas isso não resolve o problema — ele salva o ID na fila e busca do banco no momento do processamento. Se o registro mudou nesse meio-tempo, você processa o estado novo, não o estado do momento do evento. Por isso a regra é: Event carrega dados primitivos, não Models.'
+    };
+
+    fb.innerHTML = wrongs[scenarioId];
+  }
+}
+</script>
+
+</body>
+</html>
